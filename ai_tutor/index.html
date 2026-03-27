@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Tutor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css" id="hl-light">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" id="hl-dark" disabled>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/lib/highlight.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/languages/cpp.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg:#f5f7fb;--panel:#fff;--soft:#eef3ff;--text:#172033;--muted:#5e6b84;--border:#dbe3f0;
+      --primary:#335cff;--primary-soft:#e8eeff;--accent:#8b5cf6;--warn:#d97706;--shadow:0 18px 50px rgba(29,42,70,.12);
+      --sidebar:300px;--r1:24px;--r2:18px;--r3:14px;
+    }
+    body.dark {
+      color-scheme: dark;
+      --bg:#0b1220;--panel:#121b2e;--soft:#18243c;--text:#e7eefc;--muted:#a6b4cf;--border:#24324d;
+      --primary:#7aa2ff;--primary-soft:#182b59;--accent:#b794ff;--warn:#fbbf24;--shadow:0 18px 50px rgba(0,0,0,.35);
+    }
+    *{box-sizing:border-box} html,body{margin:0;min-height:100%;font-family:Inter,system-ui,sans-serif;background:radial-gradient(circle at top,rgba(90,122,255,.12),transparent 30%),var(--bg);color:var(--text)}
+    button,input,select,textarea{font:inherit}
+    .app{display:grid;grid-template-columns:var(--sidebar) minmax(0,1fr);min-height:100vh}
+    .sidebar{position:sticky;top:0;height:100vh;overflow:auto;padding:24px 20px;border-right:1px solid var(--border);background:color-mix(in srgb,var(--panel) 88%,transparent);backdrop-filter:blur(18px);display:flex;flex-direction:column;gap:18px}
+    .brand{display:flex;gap:14px;align-items:flex-start}.badge{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,var(--primary),var(--accent));color:#fff;font-size:24px;box-shadow:var(--shadow)}
+    .brand h1{margin:0;font-size:20px}.brand p{margin:8px 0 0;color:var(--muted);font-size:13px;line-height:1.5}
+    .panel{background:var(--panel);border:1px solid var(--border);border-radius:var(--r2);padding:16px;box-shadow:var(--shadow)}
+    .panel h2,.panel h3{margin:0 0 10px;font-size:14px}.note{color:var(--muted);font-size:12px;line-height:1.6}
+    .mode-list{display:grid;gap:10px}.mode-btn{width:100%;text-align:left;padding:14px;border:1px solid var(--border);border-radius:16px;background:transparent;color:var(--text);cursor:pointer;transition:.18s}
+    .mode-btn:hover,.mode-btn.active{transform:translateY(-1px);border-color:var(--primary);background:var(--primary-soft);box-shadow:0 10px 24px rgba(51,92,255,.14)}
+    .mode-btn strong{display:block;font-size:14px;margin-bottom:6px}.mode-btn span{display:block;color:var(--muted);font-size:12px;line-height:1.45}
+    .field{display:grid;gap:8px;margin-bottom:12px}.field:last-child{margin-bottom:0}.field label{font-size:12px;font-weight:700;color:var(--muted)}
+    .input,.select,.textarea{width:100%;padding:12px 14px;border:1px solid var(--border);border-radius:14px;background:var(--panel);color:var(--text);outline:none}.textarea{resize:vertical;min-height:120px;line-height:1.6}
+    .input:focus,.select:focus,.textarea:focus{border-color:var(--primary);box-shadow:0 0 0 4px rgba(51,92,255,.14)}
+    .toolbar,.quick-buttons,.tags,.chat-actions{display:flex;flex-wrap:wrap;gap:10px}
+    .btn{padding:11px 14px;border-radius:14px;border:1px solid transparent;background:var(--soft);color:var(--text);font-weight:600;cursor:pointer;transition:.18s}.btn:hover{transform:translateY(-1px)}
+    .btn.primary{background:linear-gradient(135deg,var(--primary),var(--accent));color:#fff;box-shadow:0 12px 28px rgba(90,94,255,.28)}.btn.ghost{background:transparent;border-color:var(--border)}.btn.small{padding:8px 12px;font-size:13px;border-radius:12px}
+    .main{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:18px;padding:24px;min-width:0}
+    .hero{padding:24px;border:1px solid var(--border);border-radius:var(--r1);background:linear-gradient(135deg,color-mix(in srgb,var(--primary) 18%,var(--panel)),color-mix(in srgb,var(--accent) 18%,var(--panel)));box-shadow:var(--shadow)}
+    .hero-top{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}.hero h2{margin:0;font-size:28px}.hero p{margin:10px 0 0;max-width:860px;color:var(--muted);line-height:1.65}
+    .pill,.tag{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;background:var(--panel);border:1px solid var(--border);font-size:12px;font-weight:700;color:var(--muted)}
+    .grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}.span-7{grid-column:span 7}.span-5{grid-column:span 5}.span-12{grid-column:span 12}
+    .chat{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:430px;border:1px solid var(--border);border-radius:var(--r1);background:var(--panel);box-shadow:var(--shadow);overflow:hidden}
+    .chat-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--border);background:color-mix(in srgb,var(--soft) 80%,var(--panel))}
+    .chat-title{font-size:15px;font-weight:800}.chat-sub{font-size:12px;color:var(--muted);margin-top:4px}
+    .messages{padding:20px;overflow:auto;display:flex;flex-direction:column;gap:16px;background:linear-gradient(180deg,color-mix(in srgb,var(--soft) 24%,transparent),transparent 120px),var(--panel)}
+    .message{display:grid;grid-template-columns:42px minmax(0,1fr);gap:12px;align-items:flex-start}.avatar{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-weight:800;border:1px solid var(--border);background:var(--soft)}
+    .message-card{padding:14px 16px;border:1px solid var(--border);border-radius:18px;background:color-mix(in srgb,var(--panel) 94%,transparent)}
+    .message.user .avatar{color:var(--primary);background:color-mix(in srgb,var(--primary) 16%,var(--panel))}.message.assistant .avatar{color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--panel))}.message.system .avatar{color:var(--warn);background:color-mix(in srgb,var(--warn) 16%,var(--panel))}
+    .meta{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:var(--muted);margin-bottom:8px}.content{font-size:14px;line-height:1.72;overflow-wrap:anywhere}.content p:first-child{margin-top:0}.content p:last-child{margin-bottom:0}
+    .content pre{overflow:auto;padding:14px;border-radius:14px;border:1px solid var(--border);background:color-mix(in srgb,var(--soft) 70%,var(--panel))}.content code,.mono{font-family:"JetBrains Mono",Consolas,monospace}
+    .content table{width:100%;border-collapse:collapse;margin:12px 0;font-size:13px}.content th,.content td{border:1px solid var(--border);padding:8px 10px;text-align:left}
+    .typing{display:inline-flex;gap:6px;align-items:center;color:var(--muted);font-size:13px}.typing span{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.35;animation:blink 1.2s infinite ease-in-out}.typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}@keyframes blink{0%,80%,100%{opacity:.2;transform:translateY(0)}40%{opacity:1;transform:translateY(-2px)}}
+    .status{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:12px;padding:0 2px}.footer{text-align:center;color:var(--muted);font-size:12px;line-height:1.6;padding-bottom:8px}
+    @media (max-width:1160px){.app{grid-template-columns:1fr}.sidebar{position:relative;height:auto;border-right:none;border-bottom:1px solid var(--border)}.span-7,.span-5,.span-12{grid-column:span 12}}
+    @media (max-width:720px){.main{padding:16px}.hero-top,.chat-head{flex-direction:column;align-items:stretch}.messages{padding:14px}.message{grid-template-columns:1fr}.avatar{width:34px;height:34px;border-radius:12px}}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="badge">🧠</div>
+        <div>
+          <h1>AI Tutor</h1>
+          <p>面向 SJTU 程序设计 / 数据结构 + Stanford CS106L / CS106B 的一体化助教。</p>
+        </div>
+      </div>
+      <section class="panel"><h2>模式导航</h2><div class="mode-list" id="modeList"></div></section>
+      <section class="panel">
+        <h2>API 配置</h2>
+        <div class="field"><label for="apiKey">Anthropic API Key</label><input id="apiKey" class="input" type="password" placeholder="sk-ant-..." autocomplete="off"></div>
+        <div class="toolbar"><button class="btn small" id="saveKeyBtn">保存 Key</button><button class="btn small ghost" id="clearKeyBtn">清除 Key</button></div>
+        <p class="note" style="margin-top:10px;">Key 仅存储在本地浏览器。请求将直接发送至 Anthropic API：<span class="mono">https://api.anthropic.com/v1/messages</span></p>
+      </section>
+      <section class="panel">
+        <h2>会话工具</h2>
+        <div class="toolbar"><button class="btn small" id="newChatBtn">新建对话</button><button class="btn small ghost" id="exportBtn">导出 .md</button><button class="btn small ghost" id="themeBtn">切换主题</button></div>
+        <div class="tags" style="margin-top:10px;"><span class="tag">Model: claude-opus-4-5</span><span class="tag">Streaming</span><span class="tag">Markdown + Highlight</span></div>
+      </section>
+    </aside>
+
+    <main class="main">
+      <section class="hero">
+        <div class="hero-top">
+          <div>
+            <h2 id="heroTitle">📚 自由问答</h2>
+            <p id="heroDesc">自由提问，AI 会结合四门课程知识体系回答，并给出复杂度分析、课程标签与延伸章节建议。</p>
+          </div>
+          <div class="toolbar"><button class="btn primary" id="sendTopBtn">发送当前问题</button></div>
+        </div>
+        <div class="toolbar" style="margin-top:18px;"><span class="pill">课程覆盖：SJTU + Stanford</span><span class="pill">输出风格：中英混排 / 中文代码注释</span><span class="pill">标签：【SJTU 应试重点】/【Stanford 深度】</span></div>
+      </section>
+
+      <section class="grid">
+        <div class="panel span-7"><h3>模式参数</h3><div id="modeControls"></div></div>
+        <div class="panel span-5"><h3>快捷提问</h3><div class="quick-buttons" id="quickButtons"></div><p class="note" style="margin-top:10px;">会将快捷语句拼接到当前模式上下文中，适合二次追问、改写解释、期末导向复习。</p></div>
+      </section>
+
+      <section class="chat">
+        <div class="chat-head">
+          <div><div class="chat-title">对话面板</div><div class="chat-sub" id="chatSub">等待输入问题。支持流式输出与 Markdown 渲染。</div></div>
+          <div class="chat-actions"><button class="btn small ghost" id="stopBtn">停止生成</button><button class="btn small ghost" id="copyBtn">复制最后一条 AI 回复</button></div>
+        </div>
+        <div class="messages" id="messages"></div>
+      </section>
+
+      <section class="grid">
+        <div class="panel span-12">
+          <h3>输入区</h3>
+          <div class="field"><label for="userInput">你的问题 / 任务</label><textarea id="userInput" class="textarea" placeholder="例如：请用 CS106B 的算法思维 + SJTU 数据结构视角，讲解 Dijkstra 与堆优化的区别，并给我一道期末风格题。"></textarea></div>
+          <div class="toolbar"><button class="btn primary" id="sendBottomBtn">发送</button><button class="btn ghost" id="appendBtn">插入模式引导模板</button><button class="btn ghost" id="clearInputBtn">清空输入</button></div>
+        </div>
+      </section>
+
+      <div class="status"><div id="statusText">状态：就绪</div><div id="messageCount">消息数：0</div></div>
+      <div class="footer">单文件零依赖部署：直接浏览器打开即可。请确保网络可访问 CDN 与 Anthropic API。</div>
+    </main>
+  </div>
+
+  <script>
+    const SYSTEM_PROMPT = `你是一位同时精通以下四门课程的 AI 助教：
+1. 上海交通大学程序设计（C++，教材：《C++程序设计：思想与方法 慕课版 第4版》）
+2. 上海交通大学数据结构（教材：《数据结构思想与实现（第2版）》）
+3. Stanford CS106L（现代 C++ 特性）
+4. Stanford CS106B（算法思维）
+回答风格：中英混排，代码附中文注释，涉及算法给出复杂度分析，考点标注【SJTU 应试重点】，深度内容标注【Stanford 深度】，回答结束推荐 1-2 个相关章节。出题模式先出题再批改；代码调试要定位 bug、解释原因、标注知识点并给修复版；考前突击聚焦高频考点、模板、易错点与答题策略。`;
+
+    const MODES = [
+      {id:'free',icon:'📚',title:'自由问答',desc:'自由提问，AI 基于四门课知识体系回答',hero:'自由提问，跨课程整合回答。适合概念问答、对比分析、例题拆解与知识迁移。'},
+      {id:'chapter',icon:'🎯',title:'章节精讲',desc:'选择章节，AI 苏格拉底式引导深入讲解',hero:'选择具体章节，让 AI 先搭建框架，再用 Socratic guidance 层层追问与深入讲解。'},
+      {id:'quiz',icon:'📝',title:'出题考察',desc:'选择题型和难度，AI 出题→等待作答→批改+解析',hero:'自动按题型和难度出题；你作答后，AI 再进行评分、讲评、错因分析与改进建议。'},
+      {id:'debug',icon:'🐛',title:'代码调试',desc:'粘贴 C++ 代码，AI 找 bug、解释原因、标注知识点',hero:'把 C++ 代码贴进来，AI 会定位 bug、解释 root cause、提炼知识点并给出修复版。'},
+      {id:'cram',icon:'🔥',title:'考前突击',desc:'选 SJTU 程序设计或数据结构，AI 梳理高频考点',hero:'适合考前冲刺：高频考点、模板题、易错点、速记框架与答题策略一站式整理。'}
+    ];
+    const CHAPTERS = ['SJTU 程序设计 · 基础语法与控制流','SJTU 程序设计 · 函数、模块化、数组与字符串','SJTU 程序设计 · 指针、引用、类与对象','SJTU 程序设计 · 继承、多态、模板与 STL','SJTU 数据结构 · 线性表 / 栈 / 队列','SJTU 数据结构 · 树 / 二叉树 / 堆 / 优先队列','SJTU 数据结构 · 图 / 查找 / 排序 / 高级结构','Stanford CS106L · Streams / Containers / Iterators','Stanford CS106L · Templates / Lambdas / Move semantics / RAII','Stanford CS106B · Recursion / Backtracking','Stanford CS106B · Trees / Graphs / Algorithm Analysis','Stanford CS106B · Dynamic Programming / Algorithm Design'];
+    const QUICKS = ['帮我出一道本章综合题','分析我的错误原因','用更简单的方式解释','这个知识点期末怎么考'];
+    const state = {theme:localStorage.getItem('aiTutorTheme')||'light',mode:'free',messages:[],abortController:null,isGenerating:false,pendingQuiz:null};
+    const $ = id => document.getElementById(id);
+    const els = {body:document.body,modeList:$('modeList'),modeControls:$('modeControls'),heroTitle:$('heroTitle'),heroDesc:$('heroDesc'),chatSub:$('chatSub'),messages:$('messages'),userInput:$('userInput'),apiKey:$('apiKey'),statusText:$('statusText'),messageCount:$('messageCount'),hlLight:$('hl-light'),hlDark:$('hl-dark')};
+
+    marked.setOptions({breaks:true,gfm:true,highlight:(code,lang)=>lang&&hljs.getLanguage(lang)?hljs.highlight(code,{language:lang}).value:hljs.highlightAuto(code).value});
+    const t = () => new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    const esc = s => (s||'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
+    const status = s => els.statusText.textContent = `状态：${s}`;
+
+    function setTheme(theme){
+      state.theme=theme; const dark=theme==='dark'; els.body.classList.toggle('dark',dark); els.hlLight.disabled=dark; els.hlDark.disabled=!dark; localStorage.setItem('aiTutorTheme',theme); $('themeBtn').textContent=dark?'切换浅色':'切换深色';
+    }
+
+    function modeControls(){
+      const opt = CHAPTERS.map(v=>`<option value="${v}">${v}</option>`).join('');
+      return {
+        free:`<div class="field"><label for="freeFocus">知识重心</label><select id="freeFocus" class="select"><option>四门课程综合</option><option>偏 SJTU 程序设计</option><option>偏 SJTU 数据结构</option><option>偏 Stanford CS106L</option><option>偏 Stanford CS106B</option></select></div><div class="field"><label for="freeGoal">回答目标</label><select id="freeGoal" class="select"><option>概念讲解 + 示例 + 易错点</option><option>对比分析 + 复杂度</option><option>期末考试导向</option><option>现代 C++ 深度理解</option></select></div>`,
+        chapter:`<div class="field"><label for="chapterSelect">章节</label><select id="chapterSelect" class="select">${opt}</select></div><div class="field"><label for="chapterDepth">讲解深度</label><select id="chapterDepth" class="select"><option>从零入门</option><option>考试强化</option><option>深入到底层原理</option></select></div><div class="field"><label for="chapterStyle">引导风格</label><select id="chapterStyle" class="select"><option>苏格拉底式提问 + 分步启发</option><option>先总后分 + 配套例题</option></select></div>`,
+        quiz:`<div class="field"><label for="quizTopic">考察主题</label><select id="quizTopic" class="select">${opt}</select></div><div class="field"><label for="quizType">题型</label><select id="quizType" class="select"><option>选择题</option><option>填空题</option><option>简答题</option><option>代码阅读题</option><option>编程题</option></select></div><div class="field"><label for="quizDifficulty">难度</label><select id="quizDifficulty" class="select"><option>基础</option><option>中等</option><option>挑战</option></select></div>`,
+        debug:`<div class="field"><label for="debugFocus">调试重心</label><select id="debugFocus" class="select"><option>全面分析：语法 + 逻辑 + 边界</option><option>只关注逻辑 bug</option><option>只关注现代 C++ 写法</option><option>面向考试评分点</option></select></div><div class="field"><label for="debugCode">C++ 代码</label><textarea id="debugCode" class="textarea" placeholder="#include <iostream>\nusing namespace std;\n\nint main() {\n    // 在这里粘贴代码\n}"></textarea></div>`,
+        cram:`<div class="field"><label for="cramCourse">突击课程</label><select id="cramCourse" class="select"><option>SJTU 程序设计</option><option>SJTU 数据结构</option></select></div><div class="field"><label for="cramDays">剩余时间</label><select id="cramDays" class="select"><option>今晚就考</option><option>1 天</option><option>3 天</option><option>1 周</option></select></div><div class="field"><label for="cramNeed">需要内容</label><select id="cramNeed" class="select"><option>高频考点 + 易错点 + 模板</option><option>只看高频题型</option><option>只看最后速记清单</option></select></div>`
+      }[state.mode];
+    }
+
+    function renderModes(){
+      els.modeList.innerHTML = MODES.map(m=>`<button class="mode-btn ${m.id===state.mode?'active':''}" data-mode="${m.id}"><strong>${m.icon} ${m.title}</strong><span>${m.desc}</span></button>`).join('');
+      els.modeList.querySelectorAll('.mode-btn').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+    }
+    function renderModeControls(){ els.modeControls.innerHTML = modeControls(); }
+    function renderQuickButtons(){ $('quickButtons').innerHTML = QUICKS.map(q=>`<button class="btn small" data-q="${q}">${q}</button>`).join(''); $('quickButtons').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{els.userInput.value += (els.userInput.value.trim()?"\n\n":"") + b.dataset.q; els.userInput.focus();}); }
+
+    function setMode(mode){ const m = MODES.find(x=>x.id===mode); state.mode=mode; els.heroTitle.textContent=`${m.icon} ${m.title}`; els.heroDesc.textContent=m.hero; els.chatSub.textContent=`当前模式：${m.title} · ${m.desc}`; renderModes(); renderModeControls(); status(`已切换到 ${m.title}`); }
+
+    function renderMessages(){
+      if(!state.messages.length){ els.messages.innerHTML = `<div class="message system"><div class="avatar">AI</div><div class="message-card"><div class="meta"><span>系统提示</span><span>${t()}</span></div><div class="content">欢迎使用 <strong>AI Tutor</strong>。请选择左侧模式，填写参数，然后输入你的问题。支持：自由问答、章节精讲、出题考察、代码调试、考前突击。</div></div></div>`; els.messageCount.textContent='消息数：0'; return; }
+      els.messages.innerHTML = state.messages.map((m,i)=>`<div class="message ${m.role}" data-i="${i}"><div class="avatar">${m.role==='user'?'你':m.role==='assistant'?'AI':'!'}</div><div class="message-card"><div class="meta"><span>${m.role==='user'?'你':m.role==='assistant'?'AI Tutor':'系统'}${m.modeTitle?` · ${m.modeTitle}`:''}</span><span>${m.time}</span></div><div class="content">${m.markdown===false?`<pre class="mono">${esc(m.content)}</pre>`:marked.parse(m.content||'')}</div></div></div>`).join('');
+      els.messages.querySelectorAll('pre code').forEach(b=>hljs.highlightElement(b)); els.messages.scrollTop=els.messages.scrollHeight; els.messageCount.textContent=`消息数：${state.messages.length}`;
+    }
+    function addMessage(role,content,extra={}){ const m={role,content,time:t(),modeTitle:MODES.find(x=>x.id===state.mode)?.title||'',markdown:true,...extra}; state.messages.push(m); renderMessages(); return m; }
+
+    function buildPrompt(userText){
+      const val = id => $(id)?.value?.trim() || '';
+      if(state.mode==='free') return `【模式】自由问答\n【知识重心】${val('freeFocus')}\n【回答目标】${val('freeGoal')}\n【用户问题】${userText}`;
+      if(state.mode==='chapter') return `【模式】章节精讲\n【章节】${val('chapterSelect')}\n【讲解深度】${val('chapterDepth')}\n【引导风格】${val('chapterStyle')}\n【任务】请围绕该章节进行系统讲解。先建立知识地图，再用苏格拉底式问题引导理解，并结合例子、易错点与复杂度分析。\n【用户补充】${userText||'无'}`;
+      if(state.mode==='quiz'){
+        if(!state.pendingQuiz){ state.pendingQuiz={topic:val('quizTopic'),type:val('quizType'),difficulty:val('quizDifficulty')}; return `【模式】出题考察\n【主题】${val('quizTopic')}\n【题型】${val('quizType')}\n【难度】${val('quizDifficulty')}\n【要求】现在只出一道题，给出清晰题面和答题要求，不要给答案。出题后提醒学生作答。${userText?`\n【用户补充】${userText}`:''}`; }
+        return `【模式】出题考察-批改阶段\n【学生作答】${userText}\n【要求】请先判断答案是否正确，再给评分、详细解析、错误原因、改进建议，并补充该类题的通法。`;
+      }
+      if(state.mode==='debug') return `【模式】代码调试\n【调试重心】${val('debugFocus')}\n【待分析代码】\n\n\`\`\`cpp\n${val('debugCode') || '// 用户尚未粘贴代码'}\n\`\`\`\n\n【用户补充】${userText||'请开始调试分析'}\n【要求】定位 bug、解释根因、标出知识点、给修复版代码和排错 checklist。`;
+      return `【模式】考前突击\n【课程】${val('cramCourse')}\n【剩余时间】${val('cramDays')}\n【内容偏好】${val('cramNeed')}\n【任务】请按考前复习方式梳理高频考点、模板、易错点和答题策略。${userText?`\n【用户补充】${userText}`:''}`;
+    }
+
+    function getApiMessages(){
+      return state.messages.filter(m=>(m.role==='user'||m.role==='assistant') && m.content && String(m.content).trim()).map(m=>({role:m.role,content:m.content}));
+    }
+
+    function exportMd(){
+      let out = `# AI Tutor 导出记录\n\n- 导出时间：${new Date().toLocaleString('zh-CN')}\n- 当前模式：${MODES.find(m=>m.id===state.mode)?.title||''}\n- 模型：claude-opus-4-5\n\n---\n\n`;
+      state.messages.forEach(m=>{ out += `## ${m.role==='user'?'用户':m.role==='assistant'?'AI Tutor':'系统'} · ${m.time}\n\n${m.content}\n\n`; });
+      const blob = new Blob([out],{type:'text/markdown;charset=utf-8'}), url = URL.createObjectURL(blob), a=document.createElement('a');
+      a.href=url; a.download=`ai_tutor_history_${new Date().toISOString().replace(/[:.]/g,'-')}.md`; a.click(); URL.revokeObjectURL(url); status('已导出 Markdown 对话记录');
+    }
+
+    function setGenerating(v){ state.isGenerating=v; ['sendTopBtn','sendBottomBtn'].forEach(id=>{ const b=$(id); b.disabled=v; b.textContent=v?'生成中...':(id==='sendTopBtn'?'发送当前问题':'发送'); }); $('stopBtn').disabled=!v; }
+    function stopGeneration(){ state.abortController?.abort(); }
+
+    async function sendMessage(){
+      const apiKey = els.apiKey.value.trim();
+      if(!apiKey){ status('请先填写并保存 API Key'); alert('请先填写 Anthropic API Key。'); return; }
+      const userText = els.userInput.value.trim();
+      if(state.mode!=='quiz' && !userText && !(state.mode==='debug' && $('debugCode')?.value.trim())){ status('请输入问题或任务'); return; }
+      if(state.mode==='quiz' && !userText && state.pendingQuiz){ status('请先作答，再让 AI 批改'); return; }
+
+      const prompt = buildPrompt(userText); addMessage('user',prompt,{markdown:false}); els.userInput.value=''; status('正在连接 Anthropic API...'); setGenerating(true);
+      const msg = addMessage('assistant','<div class="typing"><span></span><span></span><span></span>正在思考中...</div>'); msg.content='';
+      const body = {model:'claude-opus-4-5',max_tokens:4096,stream:true,system:SYSTEM_PROMPT,messages:getApiMessages()};
+      state.abortController = new AbortController();
+      const wasQuizAnswer = state.mode==='quiz' && !!state.pendingQuiz && !!userText;
+      try{
+        const res = await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01'},body:JSON.stringify(body),signal:state.abortController.signal});
+        if(!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
+        const reader = res.body.getReader(), decoder = new TextDecoder('utf-8'); let buffer='', text='';
+        while(true){
+          const {value,done}=await reader.read(); if(done) break; buffer += decoder.decode(value,{stream:true});
+          const chunks = buffer.split('\n\n'); buffer = chunks.pop() || '';
+          for(const chunk of chunks){
+            let eventType='', dataStr='';
+            for(const line of chunk.split('\n')){ if(line.startsWith('event:')) eventType=line.slice(6).trim(); if(line.startsWith('data:')) dataStr += line.slice(5).trim(); }
+            if(!dataStr) continue; const data = JSON.parse(dataStr);
+            if(eventType==='content_block_delta' && data.delta?.type==='text_delta'){ text += data.delta.text; msg.content=text; renderMessages(); }
+          }
+        }
+        msg.content = text || '（模型未返回可见文本）'; renderMessages(); if(wasQuizAnswer) state.pendingQuiz=null; status('生成完成');
+      }catch(err){ const aborted = err.name==='AbortError'; msg.content = aborted ? '已停止生成。' : `请求失败：${err.message}\n\n请检查 API Key、网络、CORS 或 Anthropic 接口状态。`; renderMessages(); status(aborted?'已手动停止':'请求失败'); }
+      finally{ state.abortController=null; setGenerating(false); }
+    }
+
+    function appendTemplate(){ const map={free:'请从概念、例子、复杂度、易错点四个角度解释，并给出【SJTU 应试重点】与【Stanford 深度】。',chapter:'请先问我 2-3 个引导问题，再根据我的理解水平逐步展开。',quiz:'请严格按考试风格出题，不要提前给答案。',debug:'请优先指出会导致 RE / WA / TLE / MLE 的问题，并给出修复版代码。',cram:'请按“必会 / 易错 / 高频题型 / 最后速记”四部分输出。'}; els.userInput.value += (els.userInput.value.trim()?"\n\n":"") + map[state.mode]; els.userInput.focus(); }
+
+    async function copyLast(){ const m=[...state.messages].reverse().find(x=>x.role==='assistant'); if(!m){status('暂无可复制的 AI 回复');return;} try{await navigator.clipboard.writeText(m.content);status('已复制最后一条 AI 回复');}catch{status('复制失败，请检查浏览器权限');}}
+    function newChat(){ state.abortController?.abort(); state.messages=[]; state.pendingQuiz=null; renderMessages(); status('已新建对话'); }
+
+    function init(){
+      els.apiKey.value = localStorage.getItem('anthropicApiKey') || ''; setTheme(state.theme); renderModes(); renderModeControls(); renderQuickButtons(); renderMessages(); setGenerating(false); status('就绪');
+      $('saveKeyBtn').onclick=()=>{ localStorage.setItem('anthropicApiKey', els.apiKey.value.trim()); status('API Key 已保存到本地浏览器'); };
+      $('clearKeyBtn').onclick=()=>{ localStorage.removeItem('anthropicApiKey'); els.apiKey.value=''; status('API Key 已清除'); };
+      $('themeBtn').onclick=()=>setTheme(state.theme==='dark'?'light':'dark'); $('exportBtn').onclick=exportMd; $('newChatBtn').onclick=newChat; $('sendTopBtn').onclick=sendMessage; $('sendBottomBtn').onclick=sendMessage; $('stopBtn').onclick=stopGeneration; $('copyBtn').onclick=copyLast; $('appendBtn').onclick=appendTemplate; $('clearInputBtn').onclick=()=>{ els.userInput.value=''; status('已清空输入'); };
+      els.userInput.addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){ e.preventDefault(); sendMessage(); } });
+    }
+    init();
+  </script>
+</body>
+</html>
