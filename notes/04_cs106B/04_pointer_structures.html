@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>04_pointer_structures</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --panel: rgba(255,255,255,.88);
+      --panel-strong: #ffffff;
+      --text: #1f2937;
+      --muted: #667085;
+      --line: #dbe3ef;
+      --primary: #2563eb;
+      --primary-soft: #e8f0ff;
+      --shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+      --code-bg: #f8fafc;
+      --quote: #f8fbff;
+    }
+    body.dark {
+      --bg: #0b1220;
+      --panel: rgba(17,24,39,.92);
+      --panel-strong: #111827;
+      --text: #e5eefc;
+      --muted: #9aa8bf;
+      --line: #24324a;
+      --primary: #60a5fa;
+      --primary-soft: rgba(96,165,250,.12);
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+      --code-bg: #0f172a;
+      --quote: #101a2d;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(37,99,235,.10), transparent 28%),
+        radial-gradient(circle at top right, rgba(99,102,241,.10), transparent 24%),
+        var(--bg);
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.75;
+    }
+    a { color: var(--primary); text-decoration: none; }
+    .layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; max-width: 1440px; margin: 0 auto; padding: 24px; }
+    .sidebar { position: sticky; top: 20px; align-self: start; max-height: calc(100vh - 40px); overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 20px; }
+    .content-wrap { min-width: 0; }
+    .hero { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 24px 28px; margin-bottom: 20px; }
+    .course-chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--primary-soft); border: 1px solid var(--line); border-radius: 999px; color: var(--primary); font-weight: 700; margin-bottom: 14px; }
+    h1 { margin: 0; font-size: 2rem; line-height: 1.25; }
+    .subtitle { margin-top: 10px; color: var(--muted); }
+    .theme-btn { border: 1px solid var(--line); background: var(--panel-strong); color: var(--text); padding: 10px 14px; border-radius: 12px; cursor: pointer; font-size: 14px; }
+    .hero-top { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+    .article { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 28px 34px; }
+    .article h1, .article h2, .article h3 { scroll-margin-top: 24px; line-height: 1.35; }
+    .article h2 { margin-top: 2.2em; padding-bottom: .35em; border-bottom: 1px solid var(--line); }
+    .article h3 { margin-top: 1.6em; }
+    .article p, .article li { font-size: 16px; }
+    .article img { max-width: 100%; border-radius: 12px; }
+    .article table { width: 100%; border-collapse: collapse; margin: 1.2rem 0; display: block; overflow-x: auto; }
+    .article th, .article td { border: 1px solid var(--line); padding: 10px 12px; vertical-align: top; }
+    .article th { background: var(--primary-soft); }
+    .article blockquote { margin: 1rem 0; padding: 12px 16px; border-left: 4px solid var(--primary); background: var(--quote); border-radius: 0 12px 12px 0; color: var(--text); }
+    .article pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 16px; padding: 16px; overflow: auto; }
+    .article code { font-family: "Cascadia Code", "Consolas", monospace; }
+    .article :not(pre) > code { background: var(--primary-soft); padding: .15em .45em; border-radius: 8px; }
+    .toc-title { margin: 0 0 12px; font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+    .toc-link { display: block; padding: 8px 10px; color: var(--text); border-radius: 10px; border: 1px solid transparent; margin-bottom: 6px; }
+    .toc-link:hover { background: var(--primary-soft); border-color: var(--line); }
+    .level-1 { font-weight: 700; }
+    .level-2 { padding-left: 18px; }
+    .level-3 { padding-left: 34px; color: var(--muted); }
+    details { border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; background: var(--panel-strong); margin: 1rem 0; }
+    summary { cursor: pointer; font-weight: 700; }
+    .pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
+    .pager-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 140px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-strong); color: var(--text); }
+    .pager-btn.disabled { opacity: .45; pointer-events: none; }
+    .toc-empty { color: var(--muted); font-size: 14px; }
+    @media (max-width: 1100px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; max-height: none; }
+      .article { padding: 22px 18px; }
+      .hero { padding: 20px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="toc-title">目录导航</div>
+      <a class="toc-link level-1" href="#04-pointer-structures-链式结构-树形结构与指针级算法思维">04 Pointer Structures：链式结构、树形结构与指针级算法思维</a>
+<a class="toc-link level-2" href="#模块一-正文讲解">模块一：正文讲解</a>
+<a class="toc-link level-3" href="#1-为什么-pointer-structures-是算法思维的重要分水岭">1. 为什么 pointer structures 是算法思维的重要分水岭</a>
+<a class="toc-link level-3" href="#2-单链表-最基础的-pointer-structure">2. 单链表：最基础的 pointer structure</a>
+<a class="toc-link level-3" href="#3-插入与删除-链表的真正核心是指针重连">3. 插入与删除：链表的真正核心是指针重连</a>
+<a class="toc-link level-3" href="#4-链表递归-结构天然适合递归定义">4. 链表递归：结构天然适合递归定义</a>
+<a class="toc-link level-3" href="#5-树结构-从线性-next-到分叉-children">5. 树结构：从线性“next”到分叉“children”</a>
+<a class="toc-link level-3" href="#6-树遍历-前序-中序-后序本质是-处理根-的时机不同">6. 树遍历：前序、中序、后序本质是“处理根”的时机不同</a>
+<a class="toc-link level-3" href="#7-binary-search-tree-结构-有序约束">7. Binary Search Tree：结构 + 有序约束</a>
+<a class="toc-link level-3" href="#8-内存管理-pointer-structures-最大的工程风险">8. 内存管理：pointer structures 最大的工程风险</a>
+<a class="toc-link level-2" href="#模块二-深度拓展">模块二：深度拓展</a>
+<a class="toc-link level-3" href="#1-stanford-专属-从-node-based-thinking-到-recursive-decomposition">1. Stanford 专属：从 node-based thinking 到 recursive decomposition</a>
+<a class="toc-link level-3" href="#2-经典面试题映射">2. 经典面试题映射</a>
+<a class="toc-link level-3" href="#3-工程中的体现">3. 工程中的体现</a>
+<a class="toc-link level-2" href="#模块三-课程融合注记">模块三：课程融合注记</a>
+<a class="toc-link level-3" href="#1-与-sjtu-数据结构的关系">1. 与 SJTU 数据结构的关系</a>
+<a class="toc-link level-3" href="#2-用-cs106l-现代-c-改写">2. 用 CS106L 现代 C++ 改写</a>
+<a class="toc-link level-3" href="#3-与-sjtu-程设基础语法结合">3. 与 SJTU 程设基础语法结合</a>
+<a class="toc-link level-2" href="#模块四-检测题目">模块四：检测题目</a>
+<a class="toc-link level-3" href="#1-概念辨析题">1. 概念辨析题</a>
+<a class="toc-link level-3" href="#2-手写代码题">2. 手写代码题</a>
+<a class="toc-link level-3" href="#3-复杂度分析题">3. 复杂度分析题</a>
+<a class="toc-link level-3" href="#4-输出预测题">4. 输出预测题</a>
+<a class="toc-link level-3" href="#5-综合应用题">5. 综合应用题</a>
+<a class="toc-link level-3" href="#6-易错陷阱题">6. 易错陷阱题</a>
+<a class="toc-link level-3" href="#7-易错陷阱题">7. 易错陷阱题</a>
+    </aside>
+    <main class="content-wrap">
+      <section class="hero">
+        <div class="hero-top">
+          <div>
+            <div class="course-chip">📘 04 CS106B</div>
+            <h1>04_pointer_structures</h1>
+            <div class="subtitle">Markdown 已转换为增强阅读版 HTML，支持代码高亮、折叠答案、Mermaid 图表、目录导航与深浅色切换。</div>
+          </div>
+          <button class="theme-btn" id="themeToggle">🌙 深色</button>
+        </div>
+      </section>
+      <article class="article markdown-body">
+        <h1 id="04-pointer-structures-链式结构-树形结构与指针级算法思维">04 Pointer Structures：链式结构、树形结构与指针级算法思维</h1>
+<blockquote>
+<p>参考覆盖基线：CS106B linked structures / trees / heap foundations 中与 node-based structure 相关内容。<br/>
+本节定位：从“数组下标思维”过渡到“节点与连接关系思维”。</p>
+</blockquote>
+<hr/>
+<h2 id="模块一-正文讲解">模块一：正文讲解</h2>
+<h3 id="1-为什么-pointer-structures-是算法思维的重要分水岭">1. 为什么 pointer structures 是算法思维的重要分水岭</h3>
+<p>在 SJTU 程设或早期数据结构学习中，很多题都默认数据连续存储：数组、<code>vector</code>、字符串、二维表。此时算法主要围绕“下标、区间、位置”展开。但 CS106B 很快会让你面对另一类问题：数据不再天然连续，结构由节点和指针关系定义。此时你解决问题时首先关心的不再是“第几个元素”，而是“当前节点是谁、它连向哪里、局部修改会影响哪些结构关系”。</p>
+<p>这一步非常关键，因为很多更高级结构——linked list、tree、graph、trie、heap 的某些实现——都要求你从“值”转向“连接关系”。暴力思路往往是先把结构转成数组再处理；真正的算法思维则是直接在结构上操作。</p>
+<h3 id="2-单链表-最基础的-pointer-structure">2. 单链表：最基础的 pointer structure</h3>
+<p>链表节点通常定义为：一个值 + 一个指向下一个节点的指针。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+struct ListNode {
+    int value;           // 当前节点存储的数据
+    ListNode* next;      // 指向下一个节点，若为空则说明到表尾
+};
+</code></pre>
+<p>与数组不同，链表的逻辑顺序由 <code>next</code> 决定，而不是地址连续性决定。因此遍历链表的标准模式是“顺着指针往后走”。</p>
+<pre><code class="language-cpp">void printList(ListNode* head) {
+    ListNode* cur = head;
+    while (cur != nullptr) {
+        cout &lt;&lt; cur-&gt;value &lt;&lt; " ";
+        cur = cur-&gt;next;
+    }
+    cout &lt;&lt; endl;
+}
+</code></pre>
+<h4>代码解析</h4>
+<ul>
+<li><code>head</code> 是整个链表的入口；</li>
+<li><code>cur</code> 是工作指针，避免破坏原始头指针；</li>
+<li>判空条件 <code>cur != nullptr</code> 是链表遍历的基本边界。</li>
+</ul>
+<h4>易错点</h4>
+<ul>
+<li>直接移动 <code>head</code>，导致头指针丢失；</li>
+<li>忘记判空就访问 <code>cur-&gt;value</code>；</li>
+<li>把“链表长度”当成数组下标来用。</li>
+</ul>
+<h3 id="3-插入与删除-链表的真正核心是指针重连">3. 插入与删除：链表的真正核心是指针重连</h3>
+<p>链表的优势不是随机访问，而是局部修改方便。插入和删除的本质都不是“搬元素”，而是“改指针”。</p>
+<h4>头插</h4>
+<pre><code class="language-cpp">void insertFront(ListNode*&amp; head, int value) {
+    ListNode* node = new ListNode{value, head};
+    head = node;
+}
+</code></pre>
+<h4>删除首个目标值</h4>
+<pre><code class="language-cpp">bool removeFirst(ListNode*&amp; head, int target) {
+    if (head == nullptr) return false;
+
+    if (head-&gt;value == target) {
+        ListNode* trash = head;
+        head = head-&gt;next;
+        delete trash;
+        return true;
+    }
+
+    ListNode* cur = head;
+    while (cur-&gt;next != nullptr &amp;&amp; cur-&gt;next-&gt;value != target) {
+        cur = cur-&gt;next;
+    }
+
+    if (cur-&gt;next == nullptr) return false;
+
+    ListNode* trash = cur-&gt;next;
+    cur-&gt;next = cur-&gt;next-&gt;next;
+    delete trash;
+    return true;
+}
+</code></pre>
+<h4>指针变化图示</h4>
+<pre><code class="language-text">删除前： A -&gt; B -&gt; C -&gt; D
+             ^
+            cur
+
+删除 B 后：A ------&gt; C -&gt; D
+</code></pre>
+<h4>易错点</h4>
+<ul>
+<li>删除头节点时忘记单独处理；</li>
+<li><code>delete</code> 后继续使用悬空指针；</li>
+<li>写成 <code>cur = cur-&gt;next-&gt;next</code>，误移动工作指针而非重连链。</li>
+</ul>
+<h3 id="4-链表递归-结构天然适合递归定义">4. 链表递归：结构天然适合递归定义</h3>
+<p>链表之所以适合递归，是因为“一个链表 = 头节点 + 余下链表”。这与数学归纳式结构完全一致。</p>
+<pre><code class="language-cpp">int sumList(ListNode* head) {
+    if (head == nullptr) {
+        return 0;
+    }
+    return head-&gt;value + sumList(head-&gt;next);
+}
+</code></pre>
+<h4>递归结构图</h4>
+<pre><code class="language-text">[3] -&gt; [5] -&gt; [2] -&gt; null
+= 3 + sumList([5] -&gt; [2])
+= 3 + 5 + sumList([2])
+= 3 + 5 + 2 + 0
+</code></pre>
+<p>这类问题很好地体现了 CS106B 的核心：不要被实现细节吓住，要先看清结构定义。</p>
+<h3 id="5-树结构-从线性-next-到分叉-children">5. 树结构：从线性“next”到分叉“children”</h3>
+<p>树是 pointer structures 的进一步扩展。一个二叉树节点通常包含值、左子树指针、右子树指针。</p>
+<pre><code class="language-cpp">struct TreeNode {
+    int value;
+    TreeNode* left;
+    TreeNode* right;
+};
+</code></pre>
+<p>树的递归定义更自然：一棵树要么为空，要么由根节点和左右子树组成。因此很多树算法都可以直接照着定义写。</p>
+<h4>计算树高</h4>
+<pre><code class="language-cpp">#include &lt;algorithm&gt;
+
+int treeHeight(TreeNode* root) {
+    if (root == nullptr) {
+        return 0;
+    }
+    return 1 + max(treeHeight(root-&gt;left), treeHeight(root-&gt;right));
+}
+</code></pre>
+<h4>代码解析</h4>
+<ul>
+<li>空树高度为 0；</li>
+<li>非空树高度 = 1 + 左右子树高度最大值；</li>
+<li>每层只关心“当前根如何利用子树答案”。</li>
+</ul>
+<h4>易错点</h4>
+<ul>
+<li>把空树高度写成 <code>-1</code> 也可以，但整份代码要统一定义；</li>
+<li>忘记包含 <code>&lt;algorithm&gt;</code> 或使用 <code>std::max</code>；</li>
+<li>将节点数与高度混淆。</li>
+</ul>
+<h3 id="6-树遍历-前序-中序-后序本质是-处理根-的时机不同">6. 树遍历：前序、中序、后序本质是“处理根”的时机不同</h3>
+<pre><code class="language-cpp">void preorder(TreeNode* root) {
+    if (root == nullptr) return;
+    cout &lt;&lt; root-&gt;value &lt;&lt; " ";
+    preorder(root-&gt;left);
+    preorder(root-&gt;right);
+}
+
+void inorder(TreeNode* root) {
+    if (root == nullptr) return;
+    inorder(root-&gt;left);
+    cout &lt;&lt; root-&gt;value &lt;&lt; " ";
+    inorder(root-&gt;right);
+}
+
+void postorder(TreeNode* root) {
+    if (root == nullptr) return;
+    postorder(root-&gt;left);
+    postorder(root-&gt;right);
+    cout &lt;&lt; root-&gt;value &lt;&lt; " ";
+}
+</code></pre>
+<h4>ASCII 图示</h4>
+<pre><code class="language-text">      4
+     / \
+    2   6
+   / \ / \
+  1  3 5  7
+
+preorder : 4 2 1 3 6 5 7
+inorder  : 1 2 3 4 5 6 7
+postorder: 1 3 2 5 7 6 4
+</code></pre>
+<h4>与暴力法对比</h4>
+<p>如果把树先摊平成数组再处理，就丢失了结构。递归遍历直接顺着结构走，既自然又高效。</p>
+<h3 id="7-binary-search-tree-结构-有序约束">7. Binary Search Tree：结构 + 有序约束</h3>
+<p>BST 在普通二叉树上增加约束：左子树所有值小于根，右子树所有值大于根。于是搜索可以不再遍历整棵树，而是像 binary search 一样利用结构排除一半。</p>
+<pre><code class="language-cpp">bool contains(TreeNode* root, int target) {
+    if (root == nullptr) return false;
+    if (root-&gt;value == target) return true;
+
+    if (target &lt; root-&gt;value) {
+        return contains(root-&gt;left, target);
+    } else {
+        return contains(root-&gt;right, target);
+    }
+}
+</code></pre>
+<h4>思维进化</h4>
+<ul>
+<li>暴力树搜索：左右子树都搜；</li>
+<li>BST 搜索：根据有序性质只搜一边；</li>
+<li>这正是“结构约束带来复杂度下降”的典型体现。</li>
+</ul>
+<h3 id="8-内存管理-pointer-structures-最大的工程风险">8. 内存管理：pointer structures 最大的工程风险</h3>
+<p>CS106B 常让学生手动 <code>new/delete</code>，这是为了让你真正理解对象生命周期与所有权。但从工程角度看，这也是最容易出错的地方：</p>
+<ul>
+<li>memory leak：申请了没释放；</li>
+<li>dangling pointer：释放后还访问；</li>
+<li>double delete：同一块内存重复释放；</li>
+<li>shallow copy：多个指针误共享同一资源。</li>
+</ul>
+<p>因此，手写指针结构的算法训练非常重要；但写工程代码时，应逐步引入 RAII 与 smart pointers。</p>
+<hr/>
+<h2 id="模块二-深度拓展">模块二：深度拓展</h2>
+<h3 id="1-stanford-专属-从-node-based-thinking-到-recursive-decomposition">1. Stanford 专属：从 node-based thinking 到 recursive decomposition</h3>
+<p>Stanford 讲 pointer structures 时，重点不是“指针语法多难”，而是“节点结构天然递归”。list 是 head + rest，tree 是 root + subtrees，graph 是 node + neighbors。理解这一层后，很多题目会从恐惧变成模板化。</p>
+<h3 id="2-经典面试题映射">2. 经典面试题映射</h3>
+<p>本节可映射到 <code>Reverse Linked List</code>、<code>Merge Two Sorted Lists</code>、<code>Remove Nth Node From End</code>、<code>Maximum Depth of Binary Tree</code>、<code>Validate BST</code>、<code>Lowest Common Ancestor</code> 等高频题。</p>
+<h3 id="3-工程中的体现">3. 工程中的体现</h3>
+<p>浏览器 DOM、文件目录、AST、网络拓扑、缓存淘汰链表、任务依赖树等都属于 pointer-structured data。工程里不一定显式写裸指针，但结构思想完全一致。</p>
+<hr/>
+<h2 id="模块三-课程融合注记">模块三：课程融合注记</h2>
+<h3 id="1-与-sjtu-数据结构的关系">1. 与 SJTU 数据结构的关系</h3>
+<p>SJTU 数据结构教你链表、树、二叉排序树的定义与基本操作；CS106B 进一步强调：这些不是静态知识点，而是算法在结构上的展开平台。数据结构是“地形”，算法是“走法”。</p>
+<h3 id="2-用-cs106l-现代-c-改写">2. 用 CS106L 现代 C++ 改写</h3>
+<p>现代 C++ 中，树节点可用 <code>std::unique_ptr&lt;TreeNode&gt;</code> 管理所有权；遍历函数可接收原始观察指针或引用；容器型辅助逻辑可交给 <code>vector</code> / <code>queue</code> / <code>stack</code>。这能显著减少手动 <code>delete</code> 风险。</p>
+<h3 id="3-与-sjtu-程设基础语法结合">3. 与 SJTU 程设基础语法结合</h3>
+<p>本章强依赖指针、引用、结构体、函数参数传递、作用域和生命周期知识。尤其 <code>ListNode*&amp; head</code> 这种“引用传递指针”的写法，是基础语法与结构算法交叉的高频考点。</p>
+<hr/>
+<h2 id="模块四-检测题目">模块四：检测题目</h2>
+<h3 id="1-概念辨析题">1. 概念辨析题</h3>
+<p>为什么说链表删除节点的本质是“改连接”，而不是“删值”？</p>
+<details><summary>参考答案</summary>
+
+因为链表的顺序由指针关系决定。删除节点时，真正关键是让前驱节点跳过当前节点，重新连到后继节点；值本身只是节点中的数据，修改值并不能改变结构关系。
+
+</details>
+<h3 id="2-手写代码题">2. 手写代码题</h3>
+<p>写出一个递归函数 <code>int countNodes(TreeNode* root)</code>，统计二叉树节点总数。</p>
+<details><summary>参考答案</summary>
+<pre><code class="language-cpp">int countNodes(TreeNode* root) {
+    if (root == nullptr) return 0;
+    return 1 + countNodes(root-&gt;left) + countNodes(root-&gt;right);
+}
+</code></pre>
+</details>
+<h3 id="3-复杂度分析题">3. 复杂度分析题</h3>
+<p>分析递归求链表长度函数 <code>length(head) = 1 + length(head-&gt;next)</code> 的时间和空间复杂度，并写出推导过程。</p>
+<details><summary>参考答案</summary>
+
+若链表长度为 `n`，递推式为 `T(n)=T(n-1)+O(1)`，展开得 `T(n)=O(n)`。同时递归深度也是 `n`，因此额外栈空间为 `O(n)`。
+
+</details>
+<h3 id="4-输出预测题">4. 输出预测题</h3>
+<p>若二叉树为根 2，左子树 1，右子树 3，则执行 <code>inorder(root)</code> 输出什么？</p>
+<details><summary>参考答案</summary>
+
+输出为 `1 2 3`。因为中序遍历顺序是 left → root → right。
+
+</details>
+<h3 id="5-综合应用题">5. 综合应用题</h3>
+<p>为什么在 BST 中搜索目标值通常比在普通二叉树中搜索更高效？</p>
+<details><summary>参考答案</summary>
+
+因为 BST 具有左小右大的有序约束，比较根节点后就能排除一整棵子树；普通二叉树没有这种信息，通常需要同时搜索左右两边。
+
+</details>
+<h3 id="6-易错陷阱题">6. 易错陷阱题</h3>
+<p>判断正误：只要 <code>delete p;</code> 执行了，<code>p</code> 就自动变成 <code>nullptr</code>。</p>
+<details><summary>参考答案</summary>
+
+错误。`delete p;` 只释放 `p` 指向的内存，不会自动把变量 `p` 置空。此时 `p` 成为 dangling pointer，若继续访问会产生未定义行为。
+
+</details>
+<h3 id="7-易错陷阱题">7. 易错陷阱题</h3>
+<p>为什么修改链表头节点时往往需要 <code>ListNode*&amp; head</code> 或返回新头指针？</p>
+<details><summary>参考答案</summary>
+
+因为头指针本身可能变化，例如头插、删除首节点等操作都会让链表入口改变。若只按值传递 `ListNode* head`，函数内修改不会反映到调用者。
+
+</details>
+        <div class="pager">
+          <a class="pager-btn" href="03_sorting_searching.html">← 上一章</a>
+          <a class="pager-btn" href="05_graph_theory.html">下一章 →</a>
+        </div>
+      </article>
+    </main>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>
+    const key = 'cpp-mega-notes-theme';
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const storedTheme = localStorage.getItem(key);
+    const shouldUseDark = storedTheme ? storedTheme === 'dark' : prefersDark;
+    if (shouldUseDark) document.body.classList.add('dark');
+
+    const btn = document.getElementById('themeToggle');
+    function syncThemeButton() {
+      btn.textContent = document.body.classList.contains('dark') ? '☀️ 浅色' : '🌙 深色';
+    }
+    syncThemeButton();
+
+    btn.addEventListener('click', () => {
+      document.body.classList.toggle('dark');
+      localStorage.setItem(key, document.body.classList.contains('dark') ? 'dark' : 'light');
+      syncThemeButton();
+    });
+
+    document.querySelectorAll('pre code').forEach((el) => hljs.highlightElement(el));
+    mermaid.initialize({ startOnLoad: true, theme: document.body.classList.contains('dark') ? 'dark' : 'default' });
+  </script>
+</body>
+</html>

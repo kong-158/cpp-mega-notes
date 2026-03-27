@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>06_lambda_functional</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --panel: rgba(255,255,255,.88);
+      --panel-strong: #ffffff;
+      --text: #1f2937;
+      --muted: #667085;
+      --line: #dbe3ef;
+      --primary: #2563eb;
+      --primary-soft: #e8f0ff;
+      --shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+      --code-bg: #f8fafc;
+      --quote: #f8fbff;
+    }
+    body.dark {
+      --bg: #0b1220;
+      --panel: rgba(17,24,39,.92);
+      --panel-strong: #111827;
+      --text: #e5eefc;
+      --muted: #9aa8bf;
+      --line: #24324a;
+      --primary: #60a5fa;
+      --primary-soft: rgba(96,165,250,.12);
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+      --code-bg: #0f172a;
+      --quote: #101a2d;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(37,99,235,.10), transparent 28%),
+        radial-gradient(circle at top right, rgba(99,102,241,.10), transparent 24%),
+        var(--bg);
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.75;
+    }
+    a { color: var(--primary); text-decoration: none; }
+    .layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; max-width: 1440px; margin: 0 auto; padding: 24px; }
+    .sidebar { position: sticky; top: 20px; align-self: start; max-height: calc(100vh - 40px); overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 20px; }
+    .content-wrap { min-width: 0; }
+    .hero { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 24px 28px; margin-bottom: 20px; }
+    .course-chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--primary-soft); border: 1px solid var(--line); border-radius: 999px; color: var(--primary); font-weight: 700; margin-bottom: 14px; }
+    h1 { margin: 0; font-size: 2rem; line-height: 1.25; }
+    .subtitle { margin-top: 10px; color: var(--muted); }
+    .theme-btn { border: 1px solid var(--line); background: var(--panel-strong); color: var(--text); padding: 10px 14px; border-radius: 12px; cursor: pointer; font-size: 14px; }
+    .hero-top { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+    .article { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 28px 34px; }
+    .article h1, .article h2, .article h3 { scroll-margin-top: 24px; line-height: 1.35; }
+    .article h2 { margin-top: 2.2em; padding-bottom: .35em; border-bottom: 1px solid var(--line); }
+    .article h3 { margin-top: 1.6em; }
+    .article p, .article li { font-size: 16px; }
+    .article img { max-width: 100%; border-radius: 12px; }
+    .article table { width: 100%; border-collapse: collapse; margin: 1.2rem 0; display: block; overflow-x: auto; }
+    .article th, .article td { border: 1px solid var(--line); padding: 10px 12px; vertical-align: top; }
+    .article th { background: var(--primary-soft); }
+    .article blockquote { margin: 1rem 0; padding: 12px 16px; border-left: 4px solid var(--primary); background: var(--quote); border-radius: 0 12px 12px 0; color: var(--text); }
+    .article pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 16px; padding: 16px; overflow: auto; }
+    .article code { font-family: "Cascadia Code", "Consolas", monospace; }
+    .article :not(pre) > code { background: var(--primary-soft); padding: .15em .45em; border-radius: 8px; }
+    .toc-title { margin: 0 0 12px; font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+    .toc-link { display: block; padding: 8px 10px; color: var(--text); border-radius: 10px; border: 1px solid transparent; margin-bottom: 6px; }
+    .toc-link:hover { background: var(--primary-soft); border-color: var(--line); }
+    .level-1 { font-weight: 700; }
+    .level-2 { padding-left: 18px; }
+    .level-3 { padding-left: 34px; color: var(--muted); }
+    details { border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; background: var(--panel-strong); margin: 1rem 0; }
+    summary { cursor: pointer; font-weight: 700; }
+    .pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
+    .pager-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 140px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-strong); color: var(--text); }
+    .pager-btn.disabled { opacity: .45; pointer-events: none; }
+    .toc-empty { color: var(--muted); font-size: 14px; }
+    @media (max-width: 1100px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; max-height: none; }
+      .article { padding: 22px 18px; }
+      .hero { padding: 20px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="toc-title">目录导航</div>
+      <a class="toc-link level-1" href="#06-lambda-functional-style-谓词-闭包-stl-算法协作">06 Lambda & Functional Style：谓词、闭包、STL 算法协作</a>
+<a class="toc-link level-2" href="#模块一-正文讲解">模块一：正文讲解</a>
+<a class="toc-link level-3" href="#1-为什么需要-lambda">1. 为什么需要 lambda</a>
+<a class="toc-link level-3" href="#2-lambda-基本语法">2. lambda 基本语法</a>
+<a class="toc-link level-3" href="#3-capture-lambda-最关键的能力">3. capture：lambda 最关键的能力</a>
+<a class="toc-link level-3" href="#4-按值捕获与按引用捕获的区别">4. 按值捕获与按引用捕获的区别</a>
+<a class="toc-link level-3" href="#5-lambda-与-stl-algorithms-的协作">5. lambda 与 STL algorithms 的协作</a>
+<a class="toc-link level-3" href="#6-泛型-lambda">6. 泛型 lambda</a>
+<a class="toc-link level-3" href="#7-mutable-与修改按值捕获副本">7. mutable 与修改按值捕获副本</a>
+<a class="toc-link level-2" href="#模块二-深度拓展">模块二：深度拓展</a>
+<a class="toc-link level-3" href="#1-工程中的应用场景">1. 工程中的应用场景</a>
+<a class="toc-link level-3" href="#2-c-标准演进">2. C++ 标准演进</a>
+<a class="toc-link level-3" href="#3-与-python-java-的对比理解">3. 与 Python / Java 的对比理解</a>
+<a class="toc-link level-2" href="#模块三-课程融合注记">模块三：课程融合注记</a>
+<a class="toc-link level-3" href="#1-stl-如何对应-sjtu-数据结构的手写实现">1. STL 如何对应 SJTU 数据结构的手写实现</a>
+<a class="toc-link level-3" href="#2-现代特性如何让-cs106b-算法写法更简洁">2. 现代特性如何让 CS106B 算法写法更简洁</a>
+<a class="toc-link level-3" href="#3-模板-泛型如何扩展-sjtu-程设的-oop-思维">3. 模板 / 泛型如何扩展 SJTU 程设的 OOP 思维</a>
+<a class="toc-link level-2" href="#模块四-检测题目">模块四：检测题目</a>
+<a class="toc-link level-3" href="#1-概念辨析题">1. 概念辨析题</a>
+<a class="toc-link level-3" href="#2-手写代码题">2. 手写代码题</a>
+<a class="toc-link level-3" href="#3-复杂度分析题">3. 复杂度分析题</a>
+<a class="toc-link level-3" href="#4-输出预测题">4. 输出预测题</a>
+<a class="toc-link level-3" href="#5-综合应用题">5. 综合应用题</a>
+<a class="toc-link level-3" href="#6-易错陷阱题">6. 易错陷阱题</a>
+<a class="toc-link level-3" href="#7-易错陷阱题">7. 易错陷阱题</a>
+    </aside>
+    <main class="content-wrap">
+      <section class="hero">
+        <div class="hero-top">
+          <div>
+            <div class="course-chip">📘 03 CS106L</div>
+            <h1>06_lambda_functional</h1>
+            <div class="subtitle">Markdown 已转换为增强阅读版 HTML，支持代码高亮、折叠答案、Mermaid 图表、目录导航与深浅色切换。</div>
+          </div>
+          <button class="theme-btn" id="themeToggle">🌙 深色</button>
+        </div>
+      </section>
+      <article class="article markdown-body">
+        <h1 id="06-lambda-functional-style-谓词-闭包-stl-算法协作">06 Lambda &amp; Functional Style：谓词、闭包、STL 算法协作</h1>
+<blockquote>
+<p>参考覆盖：CS106L <code>WL8_Functions</code>，并延续模板 / 算法一节中的 predicate 与 higher-order style。<br/>
+核心目标：理解 lambda 不是“匿名函数语法糖”这么简单，而是现代 C++ 把行为当作值传递、与算法组合的关键工具。</p>
+</blockquote>
+<hr/>
+<h2 id="模块一-正文讲解">模块一：正文讲解</h2>
+<h3 id="1-为什么需要-lambda">1. 为什么需要 lambda</h3>
+<p>在模板与算法一节里，我们已经看到：<code>count_if</code>、<code>find_if</code>、<code>all_of</code> 等算法需要一个“判断规则”。如果每一种规则都单独写成普通函数，代码会很分散，而且难以使用局部上下文。</p>
+<p>例如：</p>
+<pre><code class="language-cpp">bool is_even(int x) {
+    return x % 2 == 0;
+}
+</code></pre>
+<p>这对简单规则还行，但一旦规则依赖某个局部变量，比如 <code>limit</code>，普通函数就很别扭。CS106L 因此引入 <strong>lambda function</strong>：在需要的地方即时定义一个可调用对象。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+
+int main() {
+    auto print_int = [](int x) {
+        std::cout &lt;&lt; x &lt;&lt; std::endl;
+    };
+
+    print_int(5);
+    print_int(7);
+}
+</code></pre>
+<p>定义上，lambda 是一种匿名可调用对象表达式。它会生成一个闭包类型（closure type）的对象，这个对象可以像函数一样被调用。</p>
+<p>易错点：</p>
+<ul>
+<li>以为 lambda 真的是“没有类型”；实际上它有编译器生成的闭包类型；</li>
+<li>误以为 lambda 只能用一次。其实它可以赋给变量、传给算法、作为返回值等。</li>
+</ul>
+<hr/>
+<h3 id="2-lambda-基本语法">2. lambda 基本语法</h3>
+<p>CS106L 给出的经典结构是：</p>
+<pre><code class="language-cpp">[capture](parameters) {
+    // body
+}
+</code></pre>
+<p>示例：</p>
+<pre><code class="language-cpp">auto square = [](int x) {
+    return x * x;
+};
+</code></pre>
+<p>各部分含义：</p>
+<ul>
+<li><code>[]</code>：capture clause，决定从外层作用域带入哪些变量；</li>
+<li><code>(int x)</code>：参数列表；</li>
+<li><code>{ return x * x; }</code>：函数体；</li>
+<li>返回类型通常可由编译器自动推导。</li>
+</ul>
+<p>易错点：</p>
+<ul>
+<li>写错 capture 位置；</li>
+<li>把 <code>[]</code> 省掉，以为像普通函数一样定义；</li>
+<li>lambda 体复杂时忘记 <code>return</code> 导致推导失败。</li>
+</ul>
+<hr/>
+<h3 id="3-capture-lambda-最关键的能力">3. capture：lambda 最关键的能力</h3>
+<p>CS106L 特别强调 capture，因为它解决了“普通函数指针泛化能力差”的问题。lambda 可以把外部局部变量带进自己的作用域中。</p>
+<pre><code class="language-cpp">#include &lt;algorithm&gt;
+#include &lt;iostream&gt;
+#include &lt;vector&gt;
+
+int main() {
+    int limit = 5;
+    std::vector&lt;int&gt; nums{1, 3, 5, 7, 9};
+
+    int count = std::count_if(nums.begin(), nums.end(),
+        [limit](int val) {
+            return val &lt; limit;
+        }
+    );
+
+    std::cout &lt;&lt; count &lt;&lt; std::endl; // 2
+}
+</code></pre>
+<p>代码解析：</p>
+<ul>
+<li><code>[limit]</code> 表示把外部变量 <code>limit</code> 按值捕获；</li>
+<li>lambda 内部可以使用它；</li>
+<li>这样我们不需要额外设计全局变量或复杂函数对象。</li>
+</ul>
+<p>常见 capture 形式：</p>
+<ul>
+<li><code>[x]</code>：按值捕获 <code>x</code>；</li>
+<li><code>[&amp;x]</code>：按引用捕获 <code>x</code>；</li>
+<li><code>[=]</code>：按值捕获所有用到的外部变量；</li>
+<li><code>[&amp;]</code>：按引用捕获所有用到的外部变量；</li>
+<li><code>[&amp;, x]</code>：默认按引用，但 <code>x</code> 按值。</li>
+</ul>
+<p>易错点：</p>
+<ul>
+<li>不清楚按值 / 按引用捕获的生命周期影响；</li>
+<li>滥用 <code>[&amp;]</code>，导致闭包持有悬垂引用风险；</li>
+<li>在需要修改外部变量时却按值捕获。</li>
+</ul>
+<hr/>
+<h3 id="4-按值捕获与按引用捕获的区别">4. 按值捕获与按引用捕获的区别</h3>
+<p>这是 lambda 最容易考也最容易出 bug 的点。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+
+int main() {
+    int x = 10;
+
+    auto byValue = [x]() {
+        std::cout &lt;&lt; x &lt;&lt; std::endl;
+    };
+
+    auto byRef = [&amp;x]() {
+        std::cout &lt;&lt; x &lt;&lt; std::endl;
+    };
+
+    x = 20;
+    byValue(); // 10
+    byRef();   // 20
+}
+</code></pre>
+<p>底层原理：</p>
+<ul>
+<li>按值捕获：闭包对象内部保存一份副本；</li>
+<li>按引用捕获：闭包内部本质上引用外部对象；</li>
+<li>因此后者能看到外部变化，但也更依赖外部生命周期。</li>
+</ul>
+<p>易错点：</p>
+<ul>
+<li>把按值捕获当成“动态绑定”；</li>
+<li>返回一个按引用捕获局部变量的 lambda，形成悬垂引用。</li>
+</ul>
+<hr/>
+<h3 id="5-lambda-与-stl-algorithms-的协作">5. lambda 与 STL algorithms 的协作</h3>
+<p>CS106L 讲完 lambda 后立即连接到 STL，说明它最典型的用途就是与算法库组合。</p>
+<h4><code>count_if</code></h4>
+<pre><code class="language-cpp">#include &lt;algorithm&gt;
+#include &lt;iostream&gt;
+#include &lt;vector&gt;
+
+int main() {
+    std::vector&lt;int&gt; nums{1, 2, 3, 4, 5, 6};
+
+    int cnt = std::count_if(nums.begin(), nums.end(),
+        [](int x) {
+            return x % 2 == 1;
+        }
+    );
+
+    std::cout &lt;&lt; cnt &lt;&lt; std::endl; // 3
+}
+</code></pre>
+<h4><code>find_if</code></h4>
+<pre><code class="language-cpp">auto it = std::find_if(nums.begin(), nums.end(),
+    [](int x) {
+        return x &gt; 4;
+    }
+);
+</code></pre>
+<h4><code>sort</code> 自定义比较器</h4>
+<pre><code class="language-cpp">#include &lt;algorithm&gt;
+#include &lt;iostream&gt;
+#include &lt;vector&gt;
+
+int main() {
+    std::vector&lt;int&gt; nums{5, 1, 4, 2, 3};
+
+    std::sort(nums.begin(), nums.end(),
+        [](int a, int b) {
+            return a &gt; b; // 降序排序
+        }
+    );
+
+    for (int x : nums) std::cout &lt;&lt; x &lt;&lt; ' '; // 5 4 3 2 1
+}
+</code></pre>
+<p>易错点：</p>
+<ul>
+<li>比较器不满足严格弱序，导致 <code>sort</code> 行为异常；</li>
+<li>在谓词中产生副作用，降低可读性。</li>
+</ul>
+<hr/>
+<h3 id="6-泛型-lambda">6. 泛型 lambda</h3>
+<p>CS106L slides 里出现了 <code>[](auto val) { ... }</code>，这正是现代 C++ 的泛型 lambda。它能像模板函数一样，根据调用参数类型生成合适版本。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+
+int main() {
+    auto printTwice = [](auto value) {
+        std::cout &lt;&lt; value &lt;&lt; " " &lt;&lt; value &lt;&lt; std::endl;
+    };
+
+    printTwice(10);
+    printTwice(std::string("hi"));
+}
+</code></pre>
+<p>底层理解：泛型 lambda 的 <code>operator()</code> 本质上是模板化的。</p>
+<p>易错点：</p>
+<ul>
+<li>过度使用 <code>auto</code> 参数，导致接口意图模糊；</li>
+<li>忽略某些操作对类型的隐含要求。</li>
+</ul>
+<hr/>
+<h3 id="7-mutable-与修改按值捕获副本">7. <code>mutable</code> 与修改按值捕获副本</h3>
+<p>默认情况下，按值捕获的变量在 lambda 体内被视作只读。如果想修改捕获的副本，需要 <code>mutable</code>。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+
+int main() {
+    int x = 10;
+
+    auto f = [x]() mutable {
+        x += 5; // 修改的是闭包里的副本
+        std::cout &lt;&lt; x &lt;&lt; std::endl;
+    };
+
+    f();            // 15
+    std::cout &lt;&lt; x; // 10
+}
+</code></pre>
+<p>这说明 <code>mutable</code> 并不会让外部变量可变，它只是允许修改闭包内部那份拷贝。</p>
+<p>易错点：</p>
+<ul>
+<li>误以为 <code>mutable</code> 会改外部对象；</li>
+<li>在并发或复杂状态代码中滥用带状态 lambda，降低可维护性。</li>
+</ul>
+<hr/>
+<h2 id="模块二-深度拓展">模块二：深度拓展</h2>
+<h3 id="1-工程中的应用场景">1. 工程中的应用场景</h3>
+<h4>自定义排序 / 过滤规则</h4>
+<p>业务里“按某字段排序”“筛选满足规则的数据”大量出现，lambda 可以把规则紧贴使用地点表达，减少分散定义。</p>
+<h4>异步 / 回调</h4>
+<p>现代 C++ 异步框架、GUI、事件系统、线程池都会大量用 lambda 作为回调。</p>
+<h4>局部封装小逻辑</h4>
+<p>如果一个小函数只在当前函数中用一次，定义命名普通函数往往不划算，用 lambda 更自然。</p>
+<hr/>
+<h3 id="2-c-标准演进">2. C++ 标准演进</h3>
+<ul>
+<li><strong>C++11</strong>：lambda 首次引入，支持基本捕获；</li>
+<li><strong>C++14</strong>：泛型 lambda（<code>auto</code> 参数）大幅提升实用性；</li>
+<li><strong>C++17</strong>：<code>constexpr lambda</code>、与结构化绑定等特性协作更自然；</li>
+<li><strong>C++20</strong>：模板参数列表 lambda、ranges 生态配合，使函数式风格更完整。</li>
+</ul>
+<hr/>
+<h3 id="3-与-python-java-的对比理解">3. 与 Python / Java 的对比理解</h3>
+<h4>对比 Python</h4>
+<ul>
+<li>Python 有 <code>lambda</code>，但语法受限，只能写单表达式；</li>
+<li>C++ lambda 更像完整匿名函数对象，可捕获、可推导、可 inline 到算法里；</li>
+<li>Python 闭包语义更动态，C++ 捕获方式更显式、可控。</li>
+</ul>
+<h4>对比 Java</h4>
+<ul>
+<li>Java lambda 也常用于 Stream API；</li>
+<li>但 Java 闭包捕获通常要求 effectively final；</li>
+<li>C++ 对捕获方式控制更细，既能值捕获又能引用捕获，灵活性更高，也更危险。</li>
+</ul>
+<hr/>
+<h2 id="模块三-课程融合注记">模块三：课程融合注记</h2>
+<h3 id="1-stl-如何对应-sjtu-数据结构的手写实现">1. STL 如何对应 SJTU 数据结构的手写实现</h3>
+<p>SJTU 数据结构题常要求“遍历容器时统计满足某条件的元素”。传统写法会手写循环与 if。CS106L 通过 lambda + algorithms 告诉你：<strong>条件本身也可以抽象成参数</strong>。这是一种比“只封装数据结构”更高一层的抽象。</p>
+<h3 id="2-现代特性如何让-cs106b-算法写法更简洁">2. 现代特性如何让 CS106B 算法写法更简洁</h3>
+<p>CS106B 中常见：排序边、筛选邻居、判断状态合法性。用 lambda 后，这些逻辑可以贴着算法写：</p>
+<pre><code class="language-cpp">sort(edges.begin(), edges.end(), [](const Edge&amp; a, const Edge&amp; b) {
+    return a.weight &lt; b.weight;
+});
+</code></pre>
+<p>这样比单独到处定义比较器类或函数更直观。</p>
+<h3 id="3-模板-泛型如何扩展-sjtu-程设的-oop-思维">3. 模板 / 泛型如何扩展 SJTU 程设的 OOP 思维</h3>
+<p>lambda 让“行为”也像对象一样可传递。它和模板结合后，很多接口不必依赖继承层次中的虚函数来表达“策略”，而是可以用参数化可调用对象表达。对只学过传统 OOP 的同学，这是一种重要范式升级。</p>
+<hr/>
+<h2 id="模块四-检测题目">模块四：检测题目</h2>
+<h3 id="1-概念辨析题">1. 概念辨析题</h3>
+<p>lambda 是否真的“没有类型”？</p>
+<details><summary>参考答案</summary>
+
+不是。lambda 会生成编译器定义的闭包类型，只是这个类型通常没有易写的名字，所以我们常用 `auto` 接收它。
+
+</details>
+<h3 id="2-手写代码题">2. 手写代码题</h3>
+<p>使用 <code>std::count_if</code> 和 lambda 统计 <code>vector&lt;int&gt;</code> 中大于 10 的元素个数。</p>
+<details><summary>参考答案</summary>
+<pre><code class="language-cpp">#include &lt;algorithm&gt;
+#include &lt;vector&gt;
+
+int countGreaterThan10(const std::vector&lt;int&gt;&amp; nums) {
+    return std::count_if(nums.begin(), nums.end(),
+        [](int x) {
+            return x &gt; 10;
+        }
+    );
+}
+</code></pre>
+</details>
+<h3 id="3-复杂度分析题">3. 复杂度分析题</h3>
+<p>对长度为 <code>n</code> 的 <code>vector&lt;int&gt;</code> 执行 <code>std::count_if(begin, end, pred)</code>，时间复杂度是多少？lambda 会改变复杂度吗？</p>
+<details><summary>参考答案</summary>
+
+时间复杂度是 O(n)，因为算法需要遍历每个元素一次。lambda 不改变渐进复杂度，它只是提供每个元素上的判断逻辑。
+
+</details>
+<h3 id="4-输出预测题">4. 输出预测题</h3>
+<p>下面程序输出什么？</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+int main() {
+    int x = 10;
+    auto f = [x]() { cout &lt;&lt; x &lt;&lt; endl; };
+    x = 20;
+    f();
+}
+</code></pre>
+<details><summary>参考答案</summary>
+
+输出：
+
+
+<pre><code class="language-cpp">10
+</code></pre>
+
+
+因为 `[x]` 是按值捕获，在创建 lambda 时已经复制了一份 `x`。
+
+</details>
+<h3 id="5-综合应用题">5. 综合应用题</h3>
+<p>为什么普通函数指针在表达“依赖局部变量的规则”时不如 lambda？</p>
+<details><summary>参考答案</summary>
+
+普通函数指针本身不携带局部环境，不能直接记住某个 `limit`、`threshold` 等运行时局部变量；lambda 可以通过 capture 把这些外部信息封进闭包对象中，因此更灵活。
+
+</details>
+<h3 id="6-易错陷阱题">6. 易错陷阱题</h3>
+<p>为什么下面代码可能危险？</p>
+<pre><code class="language-cpp">auto makeFunc() {
+    int x = 10;
+    return [&amp;x]() { return x; };
+}
+</code></pre>
+<details><summary>参考答案</summary>
+
+因为返回的 lambda 按引用捕获了局部变量 `x`，而 `x` 在 `makeFunc` 返回后已经销毁。闭包内部形成悬垂引用，后续调用属于未定义行为。
+
+</details>
+<h3 id="7-易错陷阱题">7. 易错陷阱题</h3>
+<p><code>mutable</code> 的作用是什么？它修改的是谁？</p>
+<details><summary>参考答案</summary>
+
+`mutable` 允许在 lambda 体内修改按值捕获的成员副本。它修改的是闭包对象内部保存的副本，不是外部原变量。
+
+</details>
+        <div class="pager">
+          <a class="pager-btn" href="05_templates_generic.html">← 上一章</a>
+          <a class="pager-btn" href="07_move_semantics_rvalue.html">下一章 →</a>
+        </div>
+      </article>
+    </main>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>
+    const key = 'cpp-mega-notes-theme';
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const storedTheme = localStorage.getItem(key);
+    const shouldUseDark = storedTheme ? storedTheme === 'dark' : prefersDark;
+    if (shouldUseDark) document.body.classList.add('dark');
+
+    const btn = document.getElementById('themeToggle');
+    function syncThemeButton() {
+      btn.textContent = document.body.classList.contains('dark') ? '☀️ 浅色' : '🌙 深色';
+    }
+    syncThemeButton();
+
+    btn.addEventListener('click', () => {
+      document.body.classList.toggle('dark');
+      localStorage.setItem(key, document.body.classList.contains('dark') ? 'dark' : 'light');
+      syncThemeButton();
+    });
+
+    document.querySelectorAll('pre code').forEach((el) => hljs.highlightElement(el));
+    mermaid.initialize({ startOnLoad: true, theme: document.body.classList.contains('dark') ? 'dark' : 'default' });
+  </script>
+</body>
+</html>

@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>01_complexity_analysis</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --panel: rgba(255,255,255,.88);
+      --panel-strong: #ffffff;
+      --text: #1f2937;
+      --muted: #667085;
+      --line: #dbe3ef;
+      --primary: #2563eb;
+      --primary-soft: #e8f0ff;
+      --shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+      --code-bg: #f8fafc;
+      --quote: #f8fbff;
+    }
+    body.dark {
+      --bg: #0b1220;
+      --panel: rgba(17,24,39,.92);
+      --panel-strong: #111827;
+      --text: #e5eefc;
+      --muted: #9aa8bf;
+      --line: #24324a;
+      --primary: #60a5fa;
+      --primary-soft: rgba(96,165,250,.12);
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+      --code-bg: #0f172a;
+      --quote: #101a2d;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(37,99,235,.10), transparent 28%),
+        radial-gradient(circle at top right, rgba(99,102,241,.10), transparent 24%),
+        var(--bg);
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.75;
+    }
+    a { color: var(--primary); text-decoration: none; }
+    .layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; max-width: 1440px; margin: 0 auto; padding: 24px; }
+    .sidebar { position: sticky; top: 20px; align-self: start; max-height: calc(100vh - 40px); overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 20px; }
+    .content-wrap { min-width: 0; }
+    .hero { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 24px 28px; margin-bottom: 20px; }
+    .course-chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--primary-soft); border: 1px solid var(--line); border-radius: 999px; color: var(--primary); font-weight: 700; margin-bottom: 14px; }
+    h1 { margin: 0; font-size: 2rem; line-height: 1.25; }
+    .subtitle { margin-top: 10px; color: var(--muted); }
+    .theme-btn { border: 1px solid var(--line); background: var(--panel-strong); color: var(--text); padding: 10px 14px; border-radius: 12px; cursor: pointer; font-size: 14px; }
+    .hero-top { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+    .article { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 28px 34px; }
+    .article h1, .article h2, .article h3 { scroll-margin-top: 24px; line-height: 1.35; }
+    .article h2 { margin-top: 2.2em; padding-bottom: .35em; border-bottom: 1px solid var(--line); }
+    .article h3 { margin-top: 1.6em; }
+    .article p, .article li { font-size: 16px; }
+    .article img { max-width: 100%; border-radius: 12px; }
+    .article table { width: 100%; border-collapse: collapse; margin: 1.2rem 0; display: block; overflow-x: auto; }
+    .article th, .article td { border: 1px solid var(--line); padding: 10px 12px; vertical-align: top; }
+    .article th { background: var(--primary-soft); }
+    .article blockquote { margin: 1rem 0; padding: 12px 16px; border-left: 4px solid var(--primary); background: var(--quote); border-radius: 0 12px 12px 0; color: var(--text); }
+    .article pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 16px; padding: 16px; overflow: auto; }
+    .article code { font-family: "Cascadia Code", "Consolas", monospace; }
+    .article :not(pre) > code { background: var(--primary-soft); padding: .15em .45em; border-radius: 8px; }
+    .toc-title { margin: 0 0 12px; font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+    .toc-link { display: block; padding: 8px 10px; color: var(--text); border-radius: 10px; border: 1px solid transparent; margin-bottom: 6px; }
+    .toc-link:hover { background: var(--primary-soft); border-color: var(--line); }
+    .level-1 { font-weight: 700; }
+    .level-2 { padding-left: 18px; }
+    .level-3 { padding-left: 34px; color: var(--muted); }
+    details { border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; background: var(--panel-strong); margin: 1rem 0; }
+    summary { cursor: pointer; font-weight: 700; }
+    .pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
+    .pager-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 140px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-strong); color: var(--text); }
+    .pager-btn.disabled { opacity: .45; pointer-events: none; }
+    .toc-empty { color: var(--muted); font-size: 14px; }
+    @media (max-width: 1100px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; max-height: none; }
+      .article { padding: 22px 18px; }
+      .hero { padding: 20px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="toc-title">目录导航</div>
+      <a class="toc-link level-1" href="#01-complexity-analysis-复杂度分析-渐进记号与数据结构效率比较">01 Complexity Analysis：复杂度分析、渐进记号与数据结构效率比较</a>
+<a class="toc-link level-2" href="#模块一-正文讲解">模块一：正文讲解</a>
+<a class="toc-link level-3" href="#1-什么是复杂度">1. 什么是复杂度</a>
+<a class="toc-link level-3" href="#2-频度分析法-教材最常见的推导入口">2. 频度分析法：教材最常见的推导入口</a>
+<a class="toc-link level-3" href="#3-大-o-θ-ω-的区别">3. 大 O、Θ、Ω 的区别</a>
+<a class="toc-link level-3" href="#4-常见复杂度等级">4. 常见复杂度等级</a>
+<a class="toc-link level-3" href="#5-最好-最坏-平均复杂度">5. 最好、最坏、平均复杂度</a>
+<a class="toc-link level-3" href="#6-递归复杂度-从递推式出发">6. 递归复杂度：从递推式出发</a>
+<a class="toc-link level-3" href="#7-循环嵌套不一定是-o-n-2">7. 循环嵌套不一定是 O(n^2)</a>
+<a class="toc-link level-3" href="#8-空间复杂度">8. 空间复杂度</a>
+<a class="toc-link level-3" href="#9-数据结构操作复杂度总览">9. 数据结构操作复杂度总览</a>
+<a class="toc-link level-3" href="#10-用图理解增长速度">10. 用图理解增长速度</a>
+<a class="toc-link level-3" href="#易错点总结">易错点总结</a>
+<a class="toc-link level-2" href="#模块二-应试考点">模块二：应试考点</a>
+<a class="toc-link level-3" href="#1-期末常见考法">1. 期末常见考法</a>
+<a class="toc-link level-3" href="#2-复杂度推导套路">2. 复杂度推导套路</a>
+<a class="toc-link level-3" href="#3-手写代码的评分关键步骤">3. 手写代码的评分关键步骤</a>
+<a class="toc-link level-3" href="#4-易混概念对比">4. 易混概念对比</a>
+<a class="toc-link level-2" href="#模块三-课程融合注记">模块三：课程融合注记</a>
+<a class="toc-link level-2" href="#模块四-检测题目">模块四：检测题目</a>
+<a class="toc-link level-3" href="#1-概念辨析题">1. 概念辨析题</a>
+<a class="toc-link level-3" href="#2-手写代码题">2. 手写代码题</a>
+<a class="toc-link level-3" href="#3-复杂度分析题">3. 复杂度分析题</a>
+<a class="toc-link level-3" href="#4-输出预测题">4. 输出预测题</a>
+<a class="toc-link level-3" href="#5-综合应用题">5. 综合应用题</a>
+<a class="toc-link level-3" href="#6-易错陷阱题">6. 易错陷阱题</a>
+<a class="toc-link level-3" href="#7-递推式题">7. 递推式题</a>
+<a class="toc-link level-3" href="#8-结构选择题">8. 结构选择题</a>
+    </aside>
+    <main class="content-wrap">
+      <section class="hero">
+        <div class="hero-top">
+          <div>
+            <div class="course-chip">📘 02 Data Structures</div>
+            <h1>01_complexity_analysis</h1>
+            <div class="subtitle">Markdown 已转换为增强阅读版 HTML，支持代码高亮、折叠答案、Mermaid 图表、目录导航与深浅色切换。</div>
+          </div>
+          <button class="theme-btn" id="themeToggle">🌙 深色</button>
+        </div>
+      </section>
+      <article class="article markdown-body">
+        <h1 id="01-complexity-analysis-复杂度分析-渐进记号与数据结构效率比较">01 Complexity Analysis：复杂度分析、渐进记号与数据结构效率比较</h1>
+<blockquote>
+<p>对应教材主线：绪论中“算法与数据结构”的评价标准，以及后续各章反复使用的时间复杂度、空间复杂度分析方法。<br/>
+本节目标：建立“先分析代价，再讨论结构”的应试思维，为顺序表、链表、栈、队列、树、图、散列表等全部章节打基础。</p>
+</blockquote>
+<hr/>
+<h2 id="模块一-正文讲解">模块一：正文讲解</h2>
+<p>数据结构课程不是只会“把结构背出来”，而是要回答一个更核心的问题：<strong>为什么要用这种结构，而不是另一种？</strong> 教材一开始就强调，评价一个算法或数据结构实现方案，至少要看两个方面：一是它执行得快不快，也就是 <strong>time complexity</strong>；二是它额外占用多少存储，也就是 <strong>space complexity</strong>。考试中如果只会写代码而不会分析代价，往往拿不到高分；因为在《数据结构思想与实现》的体系里，“思想”首先就体现为复杂度意识。</p>
+<h3 id="1-什么是复杂度">1. 什么是复杂度</h3>
+<p>复杂度不是在某一台机器上测出来的“秒数”，而是当输入规模 <code>n</code> 变大时，算法执行代价如何增长的数学描述。教材特别重视“渐进分析”的思想：我们不关心某台电脑跑 0.01 秒还是 0.02 秒，而关心规模扩大 10 倍、100 倍后，代价会不会爆炸。</p>
+<p>例如，顺序查找在最坏情况下需要比较 <code>n</code> 次，而二分查找只需要比较 <code>log2 n</code> 次。前者随着 <code>n</code> 线性增长，后者增长得非常慢。于是即使二分查找的单步操作略复杂，从大规模输入看仍明显更优。</p>
+<h3 id="2-频度分析法-教材最常见的推导入口">2. 频度分析法：教材最常见的推导入口</h3>
+<p>SJTU 数据结构考试非常喜欢用“语句频度”或“循环次数”来推导复杂度。所谓频度分析法，就是统计基本操作执行了多少次。常见基本操作包括：赋值、比较、数组访问、指针移动、加减乘除等。若某类操作总次数可表示为 <code>f(n)</code>，那么算法的时间复杂度通常记为 <code>O(f(n))</code>。</p>
+<p>下面看一个求数组元素和的例子：</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+int sumArray(const int arr[], int n) {
+    int sum = 0;                      // 1 次
+    for (int i = 0; i &lt; n; ++i) {    // 循环条件判断约 n+1 次，i++ 执行 n 次
+        sum += arr[i];                // 执行 n 次，是核心基本操作
+    }
+    return sum;                       // 1 次
+}
+
+int main() {
+    int arr[5] = {1, 2, 3, 4, 5};
+    cout &lt;&lt; sumArray(arr, 5) &lt;&lt; endl;
+    return 0;
+}
+</code></pre>
+<h4>代码解析</h4>
+<p>这段代码中最关键的是 <code>sum += arr[i]</code> 执行了 <code>n</code> 次，其他操作虽然也存在，但数量级不会超过线性级别。因此总执行次数可以写成：</p>
+<p><code>T(n) = a + b(n+1) + cn + dn + e</code></p>
+<p>合并后仍是 <code>T(n) = An + B</code>，因此时间复杂度是 <code>O(n)</code>。</p>
+<h4>易错点</h4>
+<p>很多同学会把所有常数项写得特别复杂，最后反而看不出主导项。考试时要抓住重点：<strong>只保留最高阶项，忽略常数系数与低阶项</strong>。</p>
+<h3 id="3-大-o-θ-ω-的区别">3. 大 O、Θ、Ω 的区别</h3>
+<p>教材和考试中最常用的是 <code>Big-O</code>。它表示一个渐进上界，通常用来描述“最坏情况下增长不超过什么数量级”。</p>
+<ul>
+<li><code>O(f(n))</code>：上界，常用于最坏复杂度</li>
+<li><code>Ω(f(n))</code>：下界</li>
+<li><code>Θ(f(n))</code>：上下界同阶，表示精确渐进阶</li>
+</ul>
+<p>在应试环境里，如果题目没特别说明，写复杂度通常默认写 <code>O(...)</code>。但要知道教材中的“平均复杂度、最坏复杂度、最好复杂度”都可能单独出题。</p>
+<h3 id="4-常见复杂度等级">4. 常见复杂度等级</h3>
+<p>从小到大常见顺序如下：</p>
+<table>
+<thead>
+<tr>
+<th>复杂度</th>
+<th>名称</th>
+<th>典型场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>O(1)</code></td>
+<td>常数级</td>
+<td>数组随机访问、栈顶出入栈</td>
+</tr>
+<tr>
+<td><code>O(log n)</code></td>
+<td>对数级</td>
+<td>二分查找、堆的上滤下滤</td>
+</tr>
+<tr>
+<td><code>O(n)</code></td>
+<td>线性级</td>
+<td>顺序扫描、链表遍历</td>
+</tr>
+<tr>
+<td><code>O(n log n)</code></td>
+<td>线性对数级</td>
+<td>merge sort、heap sort</td>
+</tr>
+<tr>
+<td><code>O(n^2)</code></td>
+<td>平方级</td>
+<td>双重循环、简单排序</td>
+</tr>
+<tr>
+<td><code>O(2^n)</code></td>
+<td>指数级</td>
+<td>朴素递归枚举</td>
+</tr>
+<tr>
+<td><code>O(n!)</code></td>
+<td>阶乘级</td>
+<td>全排列暴力搜索</td>
+</tr>
+</tbody>
+</table>
+<p>要建立直觉：<code>log n</code> 很慢，<code>n log n</code> 可以接受，<code>n^2</code> 对中等数据可能勉强，<code>2^n</code> 和 <code>n!</code> 通常只适合很小输入。</p>
+<h3 id="5-最好-最坏-平均复杂度">5. 最好、最坏、平均复杂度</h3>
+<p>同一个算法，在不同输入下代价可能不同。例如顺序查找：</p>
+<ul>
+<li>目标在第一个位置：<code>O(1)</code></li>
+<li>目标在最后一个位置或不存在：<code>O(n)</code></li>
+<li>平均情况：仍为线性级，通常记作 <code>O(n)</code></li>
+</ul>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+int sequentialSearch(const int arr[], int n, int target) {
+    for (int i = 0; i &lt; n; ++i) {
+        if (arr[i] == target) {   // 比较操作的次数决定复杂度
+            return i;             // 找到则提前返回
+        }
+    }
+    return -1;                    // 没找到
+}
+</code></pre>
+<h4>代码解析</h4>
+<p>如果 <code>target</code> 恰好是 <code>arr[0]</code>，循环只执行 1 次；如果不存在，需要完整扫描整个数组。教材经常借此提醒：复杂度分析必须先说清讨论的是哪一种情况。</p>
+<h3 id="6-递归复杂度-从递推式出发">6. 递归复杂度：从递推式出发</h3>
+<p>递归是后续树、分治、图遍历的重要基础。分析递归复杂度时，通常写出递推式。</p>
+<p>例如求阶乘：</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+long long factorial(int n) {
+    if (n == 0) {
+        return 1;                      // 递归终止条件
+    }
+    return n * factorial(n - 1);       // 规模缩小为 n-1
+}
+</code></pre>
+<p>它的时间递推式是：</p>
+<p><code>T(n) = T(n - 1) + O(1)</code></p>
+<p>展开得到 <code>T(n) = O(n)</code>。空间复杂度则不是 <code>O(1)</code>，而是 <code>O(n)</code>，因为递归调用栈深度为 <code>n</code>。</p>
+<h4>ASCII 图示：递归调用栈</h4>
+<pre><code class="language-text">factorial(4)
+└── factorial(3)
+    └── factorial(2)
+        └── factorial(1)
+            └── factorial(0)
+
+回溯：
+1 -&gt; 1*1 -&gt; 2*1 -&gt; 3*2 -&gt; 4*6
+</code></pre>
+<h3 id="7-循环嵌套不一定是-o-n-2">7. 循环嵌套不一定是 <code>O(n^2)</code></h3>
+<p>这是教材与考试都特别爱考的陷阱。双重循环是否为平方级，要看内层循环总共执行多少次，而不是只看“写了几层 for”。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+void printPairs(int n) {
+    for (int i = 1; i &lt;= n; ++i) {
+        for (int j = 1; j &lt;= i; ++j) {
+            cout &lt;&lt; "(" &lt;&lt; i &lt;&lt; "," &lt;&lt; j &lt;&lt; ") ";
+        }
+    }
+}
+</code></pre>
+<h4>代码解析</h4>
+<p>内层循环总次数为：</p>
+<p><code>1 + 2 + 3 + ... + n = n(n+1)/2</code></p>
+<p>因此复杂度为 <code>O(n^2)</code>。<br/>
+如果改成 <code>j *= 2</code>，那么每次内层就是 <code>O(log n)</code>，总复杂度可能变成 <code>O(n log n)</code>。</p>
+<h3 id="8-空间复杂度">8. 空间复杂度</h3>
+<p>空间复杂度分析的是额外辅助空间，而不是输入本身占用的空间。比如使用若干常量个变量的算法，空间复杂度是 <code>O(1)</code>；开一个长度为 <code>n</code> 的辅助数组，则是 <code>O(n)</code>。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+void copyArray(const int src[], int dst[], int n) {
+    for (int i = 0; i &lt; n; ++i) {
+        dst[i] = src[i];
+    }
+}
+</code></pre>
+<p>如果 <code>dst</code> 是函数外已经给好的数组，则这个函数本身辅助空间仍可看作 <code>O(1)</code>；若函数内部 <code>new int[n]</code>，则辅助空间为 <code>O(n)</code>。考试时一定要分清“输入空间”和“算法额外空间”。</p>
+<h3 id="9-数据结构操作复杂度总览">9. 数据结构操作复杂度总览</h3>
+<p>这一节虽然还没正式学各结构，但要先建立全局地图。</p>
+<table>
+<thead>
+<tr>
+<th>结构 / 操作</th>
+<th style="text-align: right;">access</th>
+<th style="text-align: right;">search</th>
+<th style="text-align: right;">insert</th>
+<th style="text-align: right;">delete</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Array（无序）</td>
+<td style="text-align: right;"><code>O(1)</code></td>
+<td style="text-align: right;"><code>O(n)</code></td>
+<td style="text-align: right;">末尾 <code>O(1)</code> / 中间 <code>O(n)</code></td>
+<td style="text-align: right;"><code>O(n)</code></td>
+</tr>
+<tr>
+<td>Linked List</td>
+<td style="text-align: right;"><code>O(n)</code></td>
+<td style="text-align: right;"><code>O(n)</code></td>
+<td style="text-align: right;">已知位置后 <code>O(1)</code></td>
+<td style="text-align: right;">已知位置后 <code>O(1)</code></td>
+</tr>
+<tr>
+<td>Stack</td>
+<td style="text-align: right;">栈顶 <code>O(1)</code></td>
+<td style="text-align: right;"><code>-</code></td>
+<td style="text-align: right;">push <code>O(1)</code></td>
+<td style="text-align: right;">pop <code>O(1)</code></td>
+</tr>
+<tr>
+<td>Queue</td>
+<td style="text-align: right;">队头/队尾 <code>O(1)</code></td>
+<td style="text-align: right;"><code>-</code></td>
+<td style="text-align: right;">enqueue <code>O(1)</code></td>
+<td style="text-align: right;">dequeue <code>O(1)</code></td>
+</tr>
+<tr>
+<td>BST（平均）</td>
+<td style="text-align: right;"><code>O(log n)</code></td>
+<td style="text-align: right;"><code>O(log n)</code></td>
+<td style="text-align: right;"><code>O(log n)</code></td>
+<td style="text-align: right;"><code>O(log n)</code></td>
+</tr>
+<tr>
+<td>BST（最坏）</td>
+<td style="text-align: right;"><code>O(n)</code></td>
+<td style="text-align: right;"><code>O(n)</code></td>
+<td style="text-align: right;"><code>O(n)</code></td>
+<td style="text-align: right;"><code>O(n)</code></td>
+</tr>
+<tr>
+<td>Heap</td>
+<td style="text-align: right;">取堆顶 <code>O(1)</code></td>
+<td style="text-align: right;"><code>O(n)</code></td>
+<td style="text-align: right;"><code>O(log n)</code></td>
+<td style="text-align: right;">删除堆顶 <code>O(log n)</code></td>
+</tr>
+<tr>
+<td>Hash Table（平均）</td>
+<td style="text-align: right;"><code>-</code></td>
+<td style="text-align: right;"><code>O(1)</code></td>
+<td style="text-align: right;"><code>O(1)</code></td>
+<td style="text-align: right;"><code>O(1)</code></td>
+</tr>
+<tr>
+<td>Graph（邻接矩阵）</td>
+<td style="text-align: right;">边查询 <code>O(1)</code></td>
+<td style="text-align: right;">遍历邻接点 <code>O(n)</code></td>
+<td style="text-align: right;">视实现而定</td>
+<td style="text-align: right;">视实现而定</td>
+</tr>
+<tr>
+<td>Graph（邻接表）</td>
+<td style="text-align: right;">边查询 <code>O(deg)</code></td>
+<td style="text-align: right;">遍历邻接点 <code>O(deg)</code></td>
+<td style="text-align: right;">较灵活</td>
+<td style="text-align: right;">较灵活</td>
+</tr>
+</tbody>
+</table>
+<h3 id="10-用图理解增长速度">10. 用图理解增长速度</h3>
+<h4>ASCII 图示：不同复杂度增长趋势</h4>
+<pre><code class="language-text">代价
+^
+|                           n^2
+|                        .
+|                    .
+|                .        n log n
+|            .   .
+|        .  .
+|     . .               n
+|   ..
+| ..    log n
++----------------------------------&gt; n
+</code></pre>
+<p>图像不是精确坐标，但它提醒我们：当 <code>n</code> 很大时，真正决定表现的不是常数，而是增长阶。</p>
+<h3 id="易错点总结">易错点总结</h3>
+<ol>
+<li>把“程序运行了几秒”误认为复杂度。  </li>
+<li>忘记说明是最好、最坏还是平均复杂度。  </li>
+<li>双层循环直接机械写成 <code>O(n^2)</code>。  </li>
+<li>递归只分析时间，不分析递归栈空间。  </li>
+<li>把 <code>O(2n)</code>、<code>O(3n+5)</code> 不化简成 <code>O(n)</code>。  </li>
+<li>把 <code>O(log n)</code> 写成 <code>O(n)</code>，尤其在 heap、binary search 中最常见。  </li>
+<li>把顺序表中间插入误判为 <code>O(1)</code>，忽略元素搬移成本。</li>
+</ol>
+<hr/>
+<h2 id="模块二-应试考点">模块二：应试考点</h2>
+<p>SJTU 数据结构考试里的复杂度分析，往往不是单独出一整章，而是渗透在所有大题里。你会发现：链表插入为什么比数组快、BST 为什么可能退化、heap push 为什么是 <code>O(log n)</code>、BFS/DFS 为什么是 <code>O(V+E)</code>——这些都回到本章的方法。</p>
+<h3 id="1-期末常见考法">1. 期末常见考法</h3>
+<ol>
+<li><strong>直接分析代码复杂度</strong>：给出一段 <code>for</code> / <code>while</code> / 递归代码，要求写出时间复杂度和推导过程。  </li>
+<li><strong>结构操作复杂度比较</strong>：如顺序表与链表插入删除谁更优，前提条件是什么。  </li>
+<li><strong>递推式求解</strong>：如 <code>T(n)=T(n-1)+1</code>、<code>T(n)=2T(n/2)+n</code>。  </li>
+<li><strong>最好/最坏/平均混合题</strong>：尤其在查找与排序中。  </li>
+<li><strong>给实现问瓶颈</strong>：例如邻接矩阵和邻接表的空间复杂度比较。  </li>
+</ol>
+<h3 id="2-复杂度推导套路">2. 复杂度推导套路</h3>
+<p>教材原文风格很强调“步骤清楚”，考试也按这个习惯给分：</p>
+<ol>
+<li>先指出<strong>基本操作</strong>是什么；  </li>
+<li>再数它执行了多少次；  </li>
+<li>写出次数表达式或递推式；  </li>
+<li>只保留最高阶项；  </li>
+<li>得出 <code>O(...)</code> 结论。  </li>
+</ol>
+<p>例如分析：</p>
+<pre><code class="language-cpp">for (int i = 1; i &lt;= n; ++i)
+    for (int j = 1; j &lt;= n; j *= 2)
+        ++cnt;
+</code></pre>
+<p>应写：外层 <code>n</code> 次，内层每次 <code>log2 n</code> 次，因此总次数为 <code>n log2 n</code>，故时间复杂度为 <code>O(n log n)</code>。</p>
+<h3 id="3-手写代码的评分关键步骤">3. 手写代码的评分关键步骤</h3>
+<ul>
+<li>若题目要求“分析算法效率”，只写结论不给推导，通常会丢步骤分。  </li>
+<li>若题目给的是递归，必须写出<strong>终止条件</strong>与<strong>规模如何缩小</strong>，否则难拿满分。  </li>
+<li>比较两种结构时，要说明前提：比如链表插入快，是指“已经定位到插入位置”。若还要先查找，总代价未必优于数组。  </li>
+</ul>
+<h3 id="4-易混概念对比">4. 易混概念对比</h3>
+<table>
+<thead>
+<tr>
+<th>易混概念</th>
+<th>正确认识</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>实际运行时间 vs 时间复杂度</td>
+<td>前者依赖机器与实现，后者描述增长趋势</td>
+</tr>
+<tr>
+<td><code>O(n)</code> vs <code>Θ(n)</code></td>
+<td><code>O(n)</code> 是上界，<code>Θ(n)</code> 表示同阶</td>
+</tr>
+<tr>
+<td>最坏复杂度 vs 平均复杂度</td>
+<td>题目不说明时常写最坏复杂度</td>
+</tr>
+<tr>
+<td>递归时间 vs 递归空间</td>
+<td>时间看调用总工作量，空间看栈深度</td>
+</tr>
+<tr>
+<td>已知位置插入链表 <code>O(1)</code> vs 全流程插入</td>
+<td>若需先找位置，可能是 <code>O(n)</code></td>
+</tr>
+</tbody>
+</table>
+<hr/>
+<h2 id="模块三-课程融合注记">模块三：课程融合注记</h2>
+<p>从四门课程看，本节是共同基础。</p>
+<ul>
+<li><strong>SJTU 程序设计（C++）</strong>：循环、函数、数组、递归这些基础语法，是复杂度分析的对象。没有语法，就无从谈分析。  </li>
+<li><strong>SJTU 数据结构</strong>：本课程最看重“结构 + 操作 + 代价”三位一体，复杂度是所有章节的评分核心。  </li>
+<li><strong>Stanford CS106B</strong>：算法题训练里会频繁问你某个递归、回溯、图搜索的复杂度。很多题真正的分水岭不是能否写出来，而是能否解释为什么这样写是高效的。  </li>
+<li><strong>Stanford CS106L</strong>：虽然更现代 C++，但 STL 容器选择本质上也是复杂度选择。比如 <code>vector</code>、<code>list</code>、<code>priority_queue</code>、<code>unordered_map</code> 的使用，背后都要懂渐进代价。  </li>
+</ul>
+<p>特别要注意 STL 对应关系：</p>
+<table>
+<thead>
+<tr>
+<th>STL 容器</th>
+<th>典型复杂度直觉</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>vector</code></td>
+<td>尾插摊还 <code>O(1)</code>，中间插删 <code>O(n)</code></td>
+</tr>
+<tr>
+<td><code>list</code></td>
+<td>已知迭代器插删 <code>O(1)</code>，随机访问 <code>O(n)</code></td>
+</tr>
+<tr>
+<td><code>queue</code> / <code>stack</code></td>
+<td>头尾或栈顶操作 <code>O(1)</code></td>
+</tr>
+<tr>
+<td><code>priority_queue</code></td>
+<td>push / pop <code>O(log n)</code></td>
+</tr>
+<tr>
+<td><code>set</code> / <code>map</code></td>
+<td>通常基于 balanced BST，<code>O(log n)</code></td>
+</tr>
+<tr>
+<td><code>unordered_set</code> / <code>unordered_map</code></td>
+<td>平均 <code>O(1)</code></td>
+</tr>
+</tbody>
+</table>
+<hr/>
+<h2 id="模块四-检测题目">模块四：检测题目</h2>
+<h3 id="1-概念辨析题">1. 概念辨析题</h3>
+<p>“时间复杂度就是程序在电脑上实际运行所花的时间。”这句话对吗？</p>
+<details><summary>参考答案</summary>
+
+不对。时间复杂度是输入规模增大时操作次数增长趋势的渐进描述，不等于在某台机器上的实际运行秒数。实际运行时间会受编译器、CPU、常数因子等影响。
+
+</details>
+<h3 id="2-手写代码题">2. 手写代码题</h3>
+<p>写一个函数 <code>int linearSearch(const int arr[], int n, int target)</code>，顺序查找 <code>target</code>，找到返回下标，否则返回 <code>-1</code>。</p>
+<details><summary>参考答案</summary>
+<pre><code class="language-cpp">int linearSearch(const int arr[], int n, int target) {
+    for (int i = 0; i &lt; n; ++i) {
+        if (arr[i] == target) {
+            return i;
+        }
+    }
+    return -1;
+}
+</code></pre>
+</details>
+<h3 id="3-复杂度分析题">3. 复杂度分析题</h3>
+<p>分析下列代码的时间复杂度，并写出推导过程：</p>
+<pre><code class="language-cpp">for (int i = 0; i &lt; n; ++i) {
+    for (int j = 1; j &lt; n; j *= 2) {
+        ++cnt;
+    }
+}
+</code></pre>
+<details><summary>参考答案</summary>
+
+外层循环执行 `n` 次；内层变量 `j` 每次乘 2，因此执行次数约为 `log2 n`。总执行次数为 `n * log2 n`，故时间复杂度为 `O(n log n)`。
+
+</details>
+<h3 id="4-输出预测题">4. 输出预测题</h3>
+<p>写出下列程序输出，并说明其时间复杂度：</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+int f(int n) {
+    if (n == 0) return 0;
+    return f(n - 1) + 1;
+}
+
+int main() {
+    cout &lt;&lt; f(4) &lt;&lt; endl;
+    return 0;
+}
+</code></pre>
+<details><summary>参考答案</summary>
+
+输出为：
+
+
+<pre><code class="language-cpp">4
+</code></pre>
+
+
+递推式为 `T(n)=T(n-1)+O(1)`，故时间复杂度为 `O(n)`；递归栈空间复杂度也为 `O(n)`。
+
+</details>
+<h3 id="5-综合应用题">5. 综合应用题</h3>
+<p>比较顺序表与单链表在“在第 <code>i</code> 个位置插入元素”这一操作上的时间复杂度，并说明前提条件。</p>
+<details><summary>参考答案</summary>
+
+顺序表若在中间插入，需要将后续元素整体后移，因此时间复杂度为 `O(n)`。单链表若已经定位到第 `i-1` 个结点，则修改指针即可完成插入，复杂度为 `O(1)`；但若需要从头遍历找到该位置，则定位本身需要 `O(n)`，因此全流程仍可能是 `O(n)`。
+
+</details>
+<h3 id="6-易错陷阱题">6. 易错陷阱题</h3>
+<p>判断下列说法是否正确：有两层 <code>for</code> 循环的程序，其时间复杂度一定是 <code>O(n^2)</code>。</p>
+<details><summary>参考答案</summary>
+
+错误。复杂度取决于内层循环的总执行次数。例如若内层是 `for (int j = 1; j &lt;= n; j *= 2)`，则内层是 `O(log n)`，两层合起来是 `O(n log n)`。
+
+</details>
+<h3 id="7-递推式题">7. 递推式题</h3>
+<p>已知递归算法满足 <code>T(n)=T(n-1)+3</code>，且 <code>T(1)=2</code>，求其渐进时间复杂度。</p>
+<details><summary>参考答案</summary>
+
+展开得：
+
+`T(n)=T(n-2)+6=...=T(1)+3(n-1)`
+
+因此 `T(n)=3n-1`，渐进时间复杂度为 `O(n)`。
+
+</details>
+<h3 id="8-结构选择题">8. 结构选择题</h3>
+<p>若一个应用需要频繁“随机访问第 <code>k</code> 个元素”，应优先考虑 array-based structure 还是 linked structure？为什么？</p>
+<details><summary>参考答案</summary>
+
+应优先考虑 array-based structure（如顺序表 / `vector`），因为数组支持 `O(1)` 随机访问；linked structure 需要从头依次走到第 `k` 个结点，时间复杂度为 `O(n)`。
+
+</details>
+        <div class="pager">
+          <span class="pager-btn disabled">← 上一章</span>
+          <a class="pager-btn" href="02_arrays_linked_lists.html">下一章 →</a>
+        </div>
+      </article>
+    </main>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>
+    const key = 'cpp-mega-notes-theme';
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const storedTheme = localStorage.getItem(key);
+    const shouldUseDark = storedTheme ? storedTheme === 'dark' : prefersDark;
+    if (shouldUseDark) document.body.classList.add('dark');
+
+    const btn = document.getElementById('themeToggle');
+    function syncThemeButton() {
+      btn.textContent = document.body.classList.contains('dark') ? '☀️ 浅色' : '🌙 深色';
+    }
+    syncThemeButton();
+
+    btn.addEventListener('click', () => {
+      document.body.classList.toggle('dark');
+      localStorage.setItem(key, document.body.classList.contains('dark') ? 'dark' : 'light');
+      syncThemeButton();
+    });
+
+    document.querySelectorAll('pre code').forEach((el) => hljs.highlightElement(el));
+    mermaid.initialize({ startOnLoad: true, theme: document.body.classList.contains('dark') ? 'dark' : 'default' });
+  </script>
+</body>
+</html>

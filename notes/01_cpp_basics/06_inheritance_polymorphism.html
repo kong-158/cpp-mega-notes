@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>06_inheritance_polymorphism</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --panel: rgba(255,255,255,.88);
+      --panel-strong: #ffffff;
+      --text: #1f2937;
+      --muted: #667085;
+      --line: #dbe3ef;
+      --primary: #2563eb;
+      --primary-soft: #e8f0ff;
+      --shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+      --code-bg: #f8fafc;
+      --quote: #f8fbff;
+    }
+    body.dark {
+      --bg: #0b1220;
+      --panel: rgba(17,24,39,.92);
+      --panel-strong: #111827;
+      --text: #e5eefc;
+      --muted: #9aa8bf;
+      --line: #24324a;
+      --primary: #60a5fa;
+      --primary-soft: rgba(96,165,250,.12);
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+      --code-bg: #0f172a;
+      --quote: #101a2d;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(37,99,235,.10), transparent 28%),
+        radial-gradient(circle at top right, rgba(99,102,241,.10), transparent 24%),
+        var(--bg);
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.75;
+    }
+    a { color: var(--primary); text-decoration: none; }
+    .layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; max-width: 1440px; margin: 0 auto; padding: 24px; }
+    .sidebar { position: sticky; top: 20px; align-self: start; max-height: calc(100vh - 40px); overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 20px; }
+    .content-wrap { min-width: 0; }
+    .hero { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 24px 28px; margin-bottom: 20px; }
+    .course-chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--primary-soft); border: 1px solid var(--line); border-radius: 999px; color: var(--primary); font-weight: 700; margin-bottom: 14px; }
+    h1 { margin: 0; font-size: 2rem; line-height: 1.25; }
+    .subtitle { margin-top: 10px; color: var(--muted); }
+    .theme-btn { border: 1px solid var(--line); background: var(--panel-strong); color: var(--text); padding: 10px 14px; border-radius: 12px; cursor: pointer; font-size: 14px; }
+    .hero-top { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+    .article { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 28px 34px; }
+    .article h1, .article h2, .article h3 { scroll-margin-top: 24px; line-height: 1.35; }
+    .article h2 { margin-top: 2.2em; padding-bottom: .35em; border-bottom: 1px solid var(--line); }
+    .article h3 { margin-top: 1.6em; }
+    .article p, .article li { font-size: 16px; }
+    .article img { max-width: 100%; border-radius: 12px; }
+    .article table { width: 100%; border-collapse: collapse; margin: 1.2rem 0; display: block; overflow-x: auto; }
+    .article th, .article td { border: 1px solid var(--line); padding: 10px 12px; vertical-align: top; }
+    .article th { background: var(--primary-soft); }
+    .article blockquote { margin: 1rem 0; padding: 12px 16px; border-left: 4px solid var(--primary); background: var(--quote); border-radius: 0 12px 12px 0; color: var(--text); }
+    .article pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 16px; padding: 16px; overflow: auto; }
+    .article code { font-family: "Cascadia Code", "Consolas", monospace; }
+    .article :not(pre) > code { background: var(--primary-soft); padding: .15em .45em; border-radius: 8px; }
+    .toc-title { margin: 0 0 12px; font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+    .toc-link { display: block; padding: 8px 10px; color: var(--text); border-radius: 10px; border: 1px solid transparent; margin-bottom: 6px; }
+    .toc-link:hover { background: var(--primary-soft); border-color: var(--line); }
+    .level-1 { font-weight: 700; }
+    .level-2 { padding-left: 18px; }
+    .level-3 { padding-left: 34px; color: var(--muted); }
+    details { border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; background: var(--panel-strong); margin: 1rem 0; }
+    summary { cursor: pointer; font-weight: 700; }
+    .pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
+    .pager-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 140px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-strong); color: var(--text); }
+    .pager-btn.disabled { opacity: .45; pointer-events: none; }
+    .toc-empty { color: var(--muted); font-size: 14px; }
+    @media (max-width: 1100px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; max-height: none; }
+      .article { padding: 22px 18px; }
+      .hero { padding: 20px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="toc-title">目录导航</div>
+      <a class="toc-link level-1" href="#06-inheritance-and-polymorphism-继承层次-代码复用与运行时绑定">06 Inheritance and Polymorphism：继承层次、代码复用与运行时绑定</a>
+<a class="toc-link level-2" href="#模块一-正文讲解">模块一：正文讲解</a>
+<a class="toc-link level-3" href="#易错点总结">易错点总结</a>
+<a class="toc-link level-2" href="#模块二-应试考点">模块二：应试考点</a>
+<a class="toc-link level-3" href="#历年常见题型举例">历年常见题型举例</a>
+<a class="toc-link level-2" href="#模块三-课程融合注记">模块三：课程融合注记</a>
+<a class="toc-link level-2" href="#模块四-检测题目">模块四：检测题目</a>
+<a class="toc-link level-3" href="#1-概念辨析题">1. 概念辨析题</a>
+<a class="toc-link level-3" href="#2-手写代码题">2. 手写代码题</a>
+<a class="toc-link level-3" href="#3-复杂度分析题">3. 复杂度分析题</a>
+<a class="toc-link level-3" href="#4-输出预测题">4. 输出预测题</a>
+<a class="toc-link level-3" href="#5-综合应用题">5. 综合应用题</a>
+<a class="toc-link level-3" href="#6-易错陷阱题">6. 易错陷阱题</a>
+<a class="toc-link level-3" href="#7-辨析题">7. 辨析题</a>
+    </aside>
+    <main class="content-wrap">
+      <section class="hero">
+        <div class="hero-top">
+          <div>
+            <div class="course-chip">📘 01 C++ Basics</div>
+            <h1>06_inheritance_polymorphism</h1>
+            <div class="subtitle">Markdown 已转换为增强阅读版 HTML，支持代码高亮、折叠答案、Mermaid 图表、目录导航与深浅色切换。</div>
+          </div>
+          <button class="theme-btn" id="themeToggle">🌙 深色</button>
+        </div>
+      </section>
+      <article class="article markdown-body">
+        <h1 id="06-inheritance-and-polymorphism-继承层次-代码复用与运行时绑定">06 Inheritance and Polymorphism：继承层次、代码复用与运行时绑定</h1>
+<blockquote>
+<p>对应教材主线：继承、多态、虚函数、抽象类等内容。<br/>
+本节目标：理解“类之间也可以存在层次关系”，掌握继承的语义、成员可见性、构造析构顺序、函数重写、虚函数与动态绑定，建立面向对象设计中“统一接口，多种实现”的核心观念。</p>
+</blockquote>
+<hr/>
+<h2 id="模块一-正文讲解">模块一：正文讲解</h2>
+<p>如果说类与对象解决的是“如何把一个实体的数据与操作组织在一起”，那么继承和多态解决的则是“多个相关实体之间如何组织共性与个性”。《C++程序设计：思想与方法》在这一章中强调：当若干类之间具有明显的“is-a”关系时，可以把共同属性和共同操作提取到基类，再由派生类扩展各自特有的部分。这样既提高代码复用度，也让程序结构更清晰。</p>
+<p>继承的定义可以概括为：<strong>在保留已有类成员的基础上，建立新类并添加或改写功能</strong>。被继承的类称为基类（base class），继承得到的新类称为派生类（derived class）。派生类天然拥有基类中适当可访问的成员，因此它不是从零开始设计，而是建立在已有抽象之上。</p>
+<p>先看一个最基础的例子：</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+class Person {
+protected:
+    string name;
+    int age;
+
+public:
+    Person(string n = "", int a = 0) {
+        name = n;
+        age = a;
+    }
+
+    void showBasic() const {
+        cout &lt;&lt; "姓名：" &lt;&lt; name &lt;&lt; ", 年龄：" &lt;&lt; age &lt;&lt; endl;
+    }
+};
+
+class Student : public Person {
+private:
+    int id;
+
+public:
+    Student(string n, int a, int i) : Person(n, a) {
+        id = i;
+    }
+
+    void showStudent() const {
+        showBasic();
+        cout &lt;&lt; "学号：" &lt;&lt; id &lt;&lt; endl;
+    }
+};
+
+int main() {
+    Student s("Alice", 18, 2024001);
+    s.showStudent();
+    return 0;
+}
+</code></pre>
+<p>这段代码说明，<code>Student</code> 作为 <code>Person</code> 的派生类，不需要重新定义 <code>name</code>、<code>age</code> 和 <code>showBasic()</code>，只需在此基础上增加学号 <code>id</code> 和新的展示函数。这里的原理是：继承让共性在基类中集中表达，派生类只处理差异化部分。教材很强调，这样做不仅省代码，更重要的是让类层次的逻辑更符合现实概念结构。</p>
+<p>继承方式会影响基类成员在派生类中的可见性。最常见的是 <code>public</code> 继承，它表示“派生类是一种基类”。在 <code>public</code> 继承中，基类的 <code>public</code> 成员在派生类中仍为 <code>public</code>，<code>protected</code> 成员仍为 <code>protected</code>，而 <code>private</code> 成员不能被派生类直接访问。教材经常通过表格和判断题考查这一点。</p>
+<p><code>protected</code> 访问级别是继承章节的关键补充。它介于 <code>private</code> 与 <code>public</code> 之间：类外不可直接访问，但派生类内部可以访问。这个机制的意义在于，基类希望把某些成员暴露给“后代类”，但不暴露给普通外部代码。上例中 <code>name</code> 和 <code>age</code> 之所以放在 <code>protected</code>，正是为了允许 <code>Student</code> 继续使用这些状态。</p>
+<p>构造函数和析构函数在继承体系中具有固定顺序：<strong>先构造基类，再构造派生类；析构时顺序相反</strong>。这是因为派生类对象中包含基类子对象，必须先把基础部分建好，才能构造扩展部分；销毁时则应先销毁扩展部分，再销毁基础部分。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+class Base {
+public:
+    Base() { cout &lt;&lt; "Base构造" &lt;&lt; endl; }
+    ~Base() { cout &lt;&lt; "Base析构" &lt;&lt; endl; }
+};
+
+class Derived : public Base {
+public:
+    Derived() { cout &lt;&lt; "Derived构造" &lt;&lt; endl; }
+    ~Derived() { cout &lt;&lt; "Derived析构" &lt;&lt; endl; }
+};
+
+int main() {
+    Derived d;
+    return 0;
+}
+</code></pre>
+<p>运行顺序是：先输出 <code>Base构造</code>，再输出 <code>Derived构造</code>；程序结束时先输出 <code>Derived析构</code>，再输出 <code>Base析构</code>。这类输出预测题是 SJTU 很喜欢出的经典题型。</p>
+<p>继承之后，派生类可以定义与基类同名的成员函数。当函数签名相同且用于替代基类版本时，这称为<strong>重写</strong>（override）。但如果只是普通同名而没有使用虚函数机制，那么通过基类指针或引用调用时，默认仍按静态类型决定调用版本。要实现真正的运行时多态，就必须使用 <code>virtual</code>。</p>
+<p>多态的核心定义是：<strong>同一接口，在不同对象上表现出不同行为</strong>。其原理依赖动态绑定，也就是程序运行时根据对象的真实类型决定调用哪个函数实现，而不是编译时仅看指针或引用的静态类型。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+class Shape {
+public:
+    // 虚函数：允许派生类重写，并支持动态绑定
+    virtual double area() const {
+        return 0;
+    }
+};
+
+class Rectangle : public Shape {
+private:
+    double width;
+    double height;
+
+public:
+    Rectangle(double w, double h) : width(w), height(h) {}
+
+    double area() const override {
+        return width * height;
+    }
+};
+
+class Circle : public Shape {
+private:
+    double radius;
+
+public:
+    Circle(double r) : radius(r) {}
+
+    double area() const override {
+        return 3.1415926 * radius * radius;
+    }
+};
+
+int main() {
+    Shape* p1 = new Rectangle(3, 4);
+    Shape* p2 = new Circle(2);
+
+    cout &lt;&lt; p1-&gt;area() &lt;&lt; endl;
+    cout &lt;&lt; p2-&gt;area() &lt;&lt; endl;
+
+    delete p1;
+    delete p2;
+    return 0;
+}
+</code></pre>
+<p>这里 <code>p1</code> 和 <code>p2</code> 的静态类型都是 <code>Shape*</code>，但它们实际指向的对象类型不同。由于 <code>area()</code> 是虚函数，调用 <code>p1-&gt;area()</code> 时会在运行时分派到 <code>Rectangle::area()</code>，调用 <code>p2-&gt;area()</code> 时则分派到 <code>Circle::area()</code>。这就是多态最本质的价值：<strong>让统一接口与具体实现解耦</strong>。</p>
+<p>如果基类中的某个函数只定义接口，不给出具体实现，可以把它声明为纯虚函数，即在声明末尾写 <code>= 0</code>。包含纯虚函数的类称为抽象类，不能直接创建对象。抽象类的意义在于：它只负责规定“派生类必须实现哪些行为”，而不承担具体实现本身。</p>
+<pre><code class="language-cpp">class Animal {
+public:
+    virtual void speak() const = 0;
+};
+</code></pre>
+<p>这种设计非常适合表达“所有动物都会叫，但不同动物叫法不同”之类的统一接口需求。教材在这里通常希望学生理解：抽象类表达的是一种接口层次，而不是具体实例。</p>
+<p>虚析构函数是继承与多态中的重要工程细节。如果一个类打算被当作基类使用，并且可能通过基类指针删除派生类对象，那么基类析构函数应声明为 <code>virtual</code>。否则通过基类指针 <code>delete</code> 派生类对象时，可能只调用基类析构，导致派生类部分资源未释放。这个点虽然略偏工程化，但在教材和考试中都可能作为概念题出现。</p>
+<p>对象切片（object slicing）则是另一个常见陷阱。当把派生类对象按值赋给基类对象时，派生类新增部分会被切掉，只保留基类部分。因此多态通常应通过基类指针或引用来实现，而不是按值复制。</p>
+<p>函数覆盖与隐藏也容易混淆。若派生类定义了与基类同名函数，即便参数不同，也可能隐藏基类同名函数集合。教材常用这类题考查你是否真正理解“重载、隐藏、重写”三者差别。</p>
+<p>总的来说，继承与多态真正重要的，不是记住 <code>virtual</code> 和 <code>public</code> 这些关键字，而是建立以下图景：类不仅可以封装单个实体，还可以形成层次；层次中的共同接口可以在运行时面向不同对象呈现不同行为。正是这种能力，才让面向对象程序具备扩展性和统一性。</p>
+<h3 id="易错点总结">易错点总结</h3>
+<p>第一，把继承关系误当作“会用就继承”，忽略是否真有 is-a 关系。<br/>
+第二，分不清重载、重写、隐藏三个概念。<br/>
+第三，以为基类 <code>private</code> 成员会被派生类直接继承并访问。<br/>
+第四，忘记基类先构造、后析构的顺序。<br/>
+第五，基类函数未声明为 <code>virtual</code> 却误以为会发生动态绑定。<br/>
+第六，通过基类指针删除派生类对象，却没有虚析构函数。<br/>
+第七，按值把派生类赋给基类对象，导致对象切片却未察觉。</p>
+<hr/>
+<h2 id="模块二-应试考点">模块二：应试考点</h2>
+<p>继承与多态是 SJTU C++ 期末中最具“概念辨析 + 代码理解”双重特征的章节之一。</p>
+<p>首先，<strong>继承方式与成员访问权限</strong> 是传统高频题。考试常要求填写：<code>public</code> / <code>protected</code> / <code>private</code> 继承后，基类 <code>public</code>、<code>protected</code> 成员在派生类中的访问属性如何变化。评分关键词通常包括“<code>private</code> 成员不能被派生类直接访问”“<code>public</code> 继承保持 is-a 关系”。</p>
+<p>其次，<strong>构造与析构顺序</strong> 几乎每年都会以输出题出现。老师常写一个基类、一个派生类，分别在构造析构中输出标记字符，让你写出最终输出顺序。评分点很明确：先基类构造，再派生类构造；析构时相反。</p>
+<p>第三，<strong>虚函数与动态绑定</strong> 是本章核心考点。常见题目是给出基类指针指向派生类对象，调用某成员函数，要求判断调用哪个版本。评分关键词是“若基类函数为虚函数，则根据对象实际类型动态绑定；否则按指针/引用静态类型决定”。</p>
+<p>第四，<strong>抽象类与纯虚函数</strong> 常作为概念判断题。比如：抽象类能否定义对象？纯虚函数是否一定没有函数体？只要写清“含纯虚函数的类不能实例化”，就抓住了关键。</p>
+<p>第五，<strong>虚析构函数</strong> 属于容易被忽视的提升点。SJTU 题目如果考到，往往不会要求复杂代码实现，而是考为什么基类析构函数应为虚函数。标准答案关键词是“通过基类指针删除派生类对象时，确保派生类析构函数也被调用”。</p>
+<p>第六，<strong>重写与隐藏</strong> 也是期末常见辨析点。教材原文风格很强调语义清楚，因此只要函数名字相同不代表就一定发生多态。必须看参数表、是否为虚函数、调用方式等。</p>
+<h3 id="历年常见题型举例">历年常见题型举例</h3>
+<ol>
+<li>填表说明不同继承方式下成员访问属性变化。  </li>
+<li>写出基类与派生类构造/析构输出顺序。  </li>
+<li>判断某次函数调用是否发生动态绑定。  </li>
+<li>说明纯虚函数、抽象类的含义。  </li>
+<li>改错：基类析构未写虚函数、误用按值传参破坏多态。  </li>
+<li>设计一个简单类层次，如 Shape / Circle / Rectangle。  </li>
+<li>区分函数重载、重写、隐藏。</li>
+</ol>
+<hr/>
+<h2 id="模块三-课程融合注记">模块三：课程融合注记</h2>
+<p>这一章在四门课程体系中的作用，更多体现为“抽象层次的提升”而不是单纯增加语法点。</p>
+<p>与 <strong>SJTU 数据结构</strong> 的联系不如数组、指针那样直接，但在 ADT 抽象设计中仍有意义。比如可把不同线性表、不同树结构统一放在某种抽象接口之下，从而在概念上形成“统一操作，不同实现”的视角。不过传统数据结构课更多强调实现本身，而不是用继承层次组织所有结构。</p>
+<p>与 <strong>Stanford CS106L</strong> 的联系则体现在对面向对象边界的现代理解。CS106L 往往会提醒：继承不是复用代码的唯一手段，很多时候组合（composition）更合适；同时，虚析构、覆盖说明符 <code>override</code>、接口设计规范等，都属于现代 C++ 对本章知识的工程化强化。</p>
+<p>与 <strong>Stanford CS106B</strong> 的联系主要体现在统一接口的思维方式。CS106B 中虽不一定重度依赖传统继承体系，但“同一抽象接口下允许多种具体策略和结构共存”的思想，会不断以容器接口、比较器、策略对象等形式出现。换句话说，多态思想并不只存在于 OOP 语法中，而是一种更广义的抽象方法。</p>
+<p>因此，本节从四门课视角看，可以理解为：SJTU 课程先把类的层次结构和运行时多态讲清楚，CS106L 教你什么时候应谨慎使用继承、如何写得更安全，CS106B 则把“统一接口、多种实现”的思想迁移到更广泛的算法与抽象设计中。</p>
+<hr/>
+<h2 id="模块四-检测题目">模块四：检测题目</h2>
+<h3 id="1-概念辨析题">1. 概念辨析题</h3>
+<p>判断：若基类和派生类中有同名成员函数，则一定发生运行时多态。</p>
+<details><summary>参考答案</summary>
+
+错误。只有当基类函数被声明为 `virtual`，并且通过基类指针或引用调用时，才会发生运行时多态。仅仅同名并不足以形成动态绑定。
+
+</details>
+<h3 id="2-手写代码题">2. 手写代码题</h3>
+<p>补全下面类层次，使 <code>Dog</code> 重写 <code>speak()</code>。</p>
+<pre><code class="language-cpp">class Animal {
+public:
+    virtual void speak() const {
+        cout &lt;&lt; "Animal" &lt;&lt; endl;
+    }
+};
+
+class Dog : public Animal {
+public:
+    // 请补全
+};
+</code></pre>
+<details><summary>参考答案</summary>
+<pre><code class="language-cpp">class Dog : public Animal {
+public:
+    void speak() const override {
+        cout &lt;&lt; "Woof" &lt;&lt; endl;
+    }
+};
+</code></pre>
+</details>
+<h3 id="3-复杂度分析题">3. 复杂度分析题</h3>
+<p>设一个基类指针数组中存放 <code>n</code> 个图形对象地址，循环调用每个对象的 <code>area()</code> 一次。若每次 <code>area()</code> 计算时间为常数，分析整体时间复杂度并写出推导过程。</p>
+<details><summary>参考答案</summary>
+
+循环执行 `n` 次，每次虚函数调用虽有动态绑定开销，但通常视为常数时间。因此总操作次数约为 `c * n`，时间复杂度为 **O(n)**。
+
+</details>
+<h3 id="4-输出预测题">4. 输出预测题</h3>
+<p>写出下列程序输出结果。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+class Base {
+public:
+    Base() { cout &lt;&lt; "B"; }
+    ~Base() { cout &lt;&lt; "b"; }
+};
+
+class Derived : public Base {
+public:
+    Derived() { cout &lt;&lt; "D"; }
+    ~Derived() { cout &lt;&lt; "d"; }
+};
+
+int main() {
+    Derived x;
+    return 0;
+}
+</code></pre>
+<details><summary>参考答案</summary>
+
+输出结果为：
+
+
+<pre><code class="language-cpp">BDdb
+</code></pre>
+
+
+先基类构造 `B`，再派生类构造 `D`；销毁时先派生类析构 `d`，再基类析构 `b`。
+
+</details>
+<h3 id="5-综合应用题">5. 综合应用题</h3>
+<p>设计一个抽象基类 <code>Shape</code>，包含纯虚函数 <code>double area() const</code>，并派生出 <code>Circle</code> 类实现面积计算。</p>
+<details><summary>参考答案</summary>
+<pre><code class="language-cpp">class Shape {
+public:
+    virtual double area() const = 0;
+    virtual ~Shape() {}
+};
+
+class Circle : public Shape {
+private:
+    double r;
+public:
+    Circle(double radius) : r(radius) {}
+
+    double area() const override {
+        return 3.1415926 * r * r;
+    }
+};
+</code></pre>
+</details>
+<h3 id="6-易错陷阱题">6. 易错陷阱题</h3>
+<p>指出下面代码的风险。</p>
+<pre><code class="language-cpp">class Base {
+public:
+    ~Base() {}
+};
+
+class Derived : public Base {
+public:
+    ~Derived() {
+        // 假设这里释放资源
+    }
+};
+</code></pre>
+<details><summary>参考答案</summary>
+
+若通过 `Base* p = new Derived; delete p;` 删除对象，由于基类析构函数不是虚函数，可能只调用 `Base::~Base()`，导致 `Derived` 部分资源未释放。应把基类析构函数声明为 `virtual`。
+
+</details>
+<h3 id="7-辨析题">7. 辨析题</h3>
+<p>为什么多态通常通过“基类指针/引用”而不是“基类对象”实现？</p>
+<details><summary>参考答案</summary>
+
+因为按值使用基类对象时，派生类对象会发生对象切片，只保留基类部分，无法保留派生类特有行为。使用基类指针或引用才能在保留统一接口的同时指向真实派生对象，并触发动态绑定。
+
+</details>
+        <div class="pager">
+          <a class="pager-btn" href="05_oop_basics.html">← 上一章</a>
+          <a class="pager-btn" href="07_templates.html">下一章 →</a>
+        </div>
+      </article>
+    </main>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>
+    const key = 'cpp-mega-notes-theme';
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const storedTheme = localStorage.getItem(key);
+    const shouldUseDark = storedTheme ? storedTheme === 'dark' : prefersDark;
+    if (shouldUseDark) document.body.classList.add('dark');
+
+    const btn = document.getElementById('themeToggle');
+    function syncThemeButton() {
+      btn.textContent = document.body.classList.contains('dark') ? '☀️ 浅色' : '🌙 深色';
+    }
+    syncThemeButton();
+
+    btn.addEventListener('click', () => {
+      document.body.classList.toggle('dark');
+      localStorage.setItem(key, document.body.classList.contains('dark') ? 'dark' : 'light');
+      syncThemeButton();
+    });
+
+    document.querySelectorAll('pre code').forEach((el) => hljs.highlightElement(el));
+    mermaid.initialize({ startOnLoad: true, theme: document.body.classList.contains('dark') ? 'dark' : 'default' });
+  </script>
+</body>
+</html>

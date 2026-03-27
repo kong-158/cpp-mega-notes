@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>05_oop_basics</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --panel: rgba(255,255,255,.88);
+      --panel-strong: #ffffff;
+      --text: #1f2937;
+      --muted: #667085;
+      --line: #dbe3ef;
+      --primary: #2563eb;
+      --primary-soft: #e8f0ff;
+      --shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+      --code-bg: #f8fafc;
+      --quote: #f8fbff;
+    }
+    body.dark {
+      --bg: #0b1220;
+      --panel: rgba(17,24,39,.92);
+      --panel-strong: #111827;
+      --text: #e5eefc;
+      --muted: #9aa8bf;
+      --line: #24324a;
+      --primary: #60a5fa;
+      --primary-soft: rgba(96,165,250,.12);
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+      --code-bg: #0f172a;
+      --quote: #101a2d;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(37,99,235,.10), transparent 28%),
+        radial-gradient(circle at top right, rgba(99,102,241,.10), transparent 24%),
+        var(--bg);
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.75;
+    }
+    a { color: var(--primary); text-decoration: none; }
+    .layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; max-width: 1440px; margin: 0 auto; padding: 24px; }
+    .sidebar { position: sticky; top: 20px; align-self: start; max-height: calc(100vh - 40px); overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 20px; }
+    .content-wrap { min-width: 0; }
+    .hero { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 24px 28px; margin-bottom: 20px; }
+    .course-chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--primary-soft); border: 1px solid var(--line); border-radius: 999px; color: var(--primary); font-weight: 700; margin-bottom: 14px; }
+    h1 { margin: 0; font-size: 2rem; line-height: 1.25; }
+    .subtitle { margin-top: 10px; color: var(--muted); }
+    .theme-btn { border: 1px solid var(--line); background: var(--panel-strong); color: var(--text); padding: 10px 14px; border-radius: 12px; cursor: pointer; font-size: 14px; }
+    .hero-top { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+    .article { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 28px 34px; }
+    .article h1, .article h2, .article h3 { scroll-margin-top: 24px; line-height: 1.35; }
+    .article h2 { margin-top: 2.2em; padding-bottom: .35em; border-bottom: 1px solid var(--line); }
+    .article h3 { margin-top: 1.6em; }
+    .article p, .article li { font-size: 16px; }
+    .article img { max-width: 100%; border-radius: 12px; }
+    .article table { width: 100%; border-collapse: collapse; margin: 1.2rem 0; display: block; overflow-x: auto; }
+    .article th, .article td { border: 1px solid var(--line); padding: 10px 12px; vertical-align: top; }
+    .article th { background: var(--primary-soft); }
+    .article blockquote { margin: 1rem 0; padding: 12px 16px; border-left: 4px solid var(--primary); background: var(--quote); border-radius: 0 12px 12px 0; color: var(--text); }
+    .article pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 16px; padding: 16px; overflow: auto; }
+    .article code { font-family: "Cascadia Code", "Consolas", monospace; }
+    .article :not(pre) > code { background: var(--primary-soft); padding: .15em .45em; border-radius: 8px; }
+    .toc-title { margin: 0 0 12px; font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+    .toc-link { display: block; padding: 8px 10px; color: var(--text); border-radius: 10px; border: 1px solid transparent; margin-bottom: 6px; }
+    .toc-link:hover { background: var(--primary-soft); border-color: var(--line); }
+    .level-1 { font-weight: 700; }
+    .level-2 { padding-left: 18px; }
+    .level-3 { padding-left: 34px; color: var(--muted); }
+    details { border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; background: var(--panel-strong); margin: 1rem 0; }
+    summary { cursor: pointer; font-weight: 700; }
+    .pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
+    .pager-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 140px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-strong); color: var(--text); }
+    .pager-btn.disabled { opacity: .45; pointer-events: none; }
+    .toc-empty { color: var(--muted); font-size: 14px; }
+    @media (max-width: 1100px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; max-height: none; }
+      .article { padding: 22px 18px; }
+      .hero { padding: 20px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="toc-title">目录导航</div>
+      <a class="toc-link level-1" href="#05-oop-basics-类与对象-封装-构造与运算符重载基础">05 OOP Basics：类与对象、封装、构造与运算符重载基础</a>
+<a class="toc-link level-2" href="#模块一-正文讲解">模块一：正文讲解</a>
+<a class="toc-link level-3" href="#易错点总结">易错点总结</a>
+<a class="toc-link level-2" href="#模块二-应试考点">模块二：应试考点</a>
+<a class="toc-link level-3" href="#历年常见题型举例">历年常见题型举例</a>
+<a class="toc-link level-2" href="#模块三-课程融合注记">模块三：课程融合注记</a>
+<a class="toc-link level-2" href="#模块四-检测题目">模块四：检测题目</a>
+<a class="toc-link level-3" href="#1-概念辨析题">1. 概念辨析题</a>
+<a class="toc-link level-3" href="#2-手写代码题">2. 手写代码题</a>
+<a class="toc-link level-3" href="#3-复杂度分析题">3. 复杂度分析题</a>
+<a class="toc-link level-3" href="#4-输出预测题">4. 输出预测题</a>
+<a class="toc-link level-3" href="#5-综合应用题">5. 综合应用题</a>
+<a class="toc-link level-3" href="#6-易错陷阱题">6. 易错陷阱题</a>
+<a class="toc-link level-3" href="#7-访问控制题">7. 访问控制题</a>
+    </aside>
+    <main class="content-wrap">
+      <section class="hero">
+        <div class="hero-top">
+          <div>
+            <div class="course-chip">📘 01 C++ Basics</div>
+            <h1>05_oop_basics</h1>
+            <div class="subtitle">Markdown 已转换为增强阅读版 HTML，支持代码高亮、折叠答案、Mermaid 图表、目录导航与深浅色切换。</div>
+          </div>
+          <button class="theme-btn" id="themeToggle">🌙 深色</button>
+        </div>
+      </section>
+      <article class="article markdown-body">
+        <h1 id="05-oop-basics-类与对象-封装-构造与运算符重载基础">05 OOP Basics：类与对象、封装、构造与运算符重载基础</h1>
+<blockquote>
+<p>对应教材主线：结构体、类与对象、封装、构造函数/析构函数等内容。<br/>
+本节目标：理解面向对象不是“语法包装”，而是一种把数据与操作绑定、把状态封装起来的组织方式，掌握类、对象、访问控制、成员函数、构造/析构、<code>this</code> 指针与基础运算符重载。</p>
+</blockquote>
+<hr/>
+<h2 id="模块一-正文讲解">模块一：正文讲解</h2>
+<p>在《C++程序设计：思想与方法》中，面向对象并不是凭空出现的新世界，而是在前面变量、函数、数组、指针基础上的一次组织方式升级。此前我们往往把“数据”和“处理这些数据的函数”分开写；但当程序规模变大后，这种分离容易导致接口混乱、状态失控。于是类被引入，用来把一组相关数据和操作打包在一起，形成一个具有明确责任边界的抽象单元。教材强调，类的核心不是语法花样，而是<strong>封装</strong>。</p>
+<p>类的定义可以理解为“对象的蓝图”，对象则是根据这个蓝图创建出来的具体实例。蓝图规定对象包含哪些成员数据、可以执行哪些成员函数。比如我们定义一个表示矩形的类：</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+class Rectangle {
+private:
+    // 长和宽属于对象内部状态，通常应封装起来
+    double width;
+    double height;
+
+public:
+    // 设置长和宽的成员函数
+    void set(double w, double h) {
+        width = w;
+        height = h;
+    }
+
+    // 计算面积的成员函数
+    double area() {
+        return width * height;
+    }
+};
+
+int main() {
+    Rectangle rect;
+    rect.set(3.0, 4.0);
+    cout &lt;&lt; rect.area() &lt;&lt; endl;
+    return 0;
+}
+</code></pre>
+<p>这段程序展示了类最基础的结构。<code>Rectangle</code> 是类名；<code>width</code> 和 <code>height</code> 是数据成员；<code>set</code> 与 <code>area</code> 是成员函数。<code>rect</code> 是根据类创建出来的对象。程序通过 <code>rect.set(...)</code> 修改对象状态，再通过 <code>rect.area()</code> 获取对象行为结果。这里真正重要的思想是：<strong>对象自己携带状态，成员函数围绕这份状态工作</strong>。与此前写 <code>double area(double w, double h)</code> 相比，现在“长和宽属于谁”的归属更清晰了。</p>
+<p>访问控制是封装的直接体现。<code>private</code> 表示类外部不能直接访问的成员，<code>public</code> 表示对外开放的接口。教材非常重视这一点，因为若把对象内部状态全部裸露给外界，类就失去了维护不变量的能力。比如矩形的长宽如果可以被外部随意改成负数，那么面积函数的语义就可能失效。封装的本质，是让类对自己的状态负责。</p>
+<p>构造函数是对象初始化的重要工具。定义上，构造函数是在对象创建时自动调用的特殊成员函数；原理上，它负责把对象建立到一个“合法初始状态”。一个没有被正确初始化的对象，往往处于不可预期状态，因此教材把构造函数视为类设计中非常关键的一环。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+class Point {
+private:
+    int x;
+    int y;
+
+public:
+    // 构造函数名与类名相同，没有返回类型
+    Point(int a, int b) {
+        x = a;
+        y = b;
+    }
+
+    void print() {
+        cout &lt;&lt; "(" &lt;&lt; x &lt;&lt; ", " &lt;&lt; y &lt;&lt; ")" &lt;&lt; endl;
+    }
+};
+
+int main() {
+    Point p(2, 5);
+    p.print();
+    return 0;
+}
+</code></pre>
+<p>在这段代码中，<code>Point p(2, 5);</code> 创建对象时，构造函数会自动执行，把 <code>x</code> 和 <code>y</code> 初始化为 2 和 5。代码解析时应特别指出：构造函数没有返回类型，也不能手动当普通函数调用，它的职责就是在对象诞生时建立初始状态。</p>
+<p>若一个类没有显式定义构造函数，编译器会提供默认构造行为；但一旦你定义了带参数构造函数，默认无参构造函数未必还自动存在。因此考试中常出现“为什么 <code>ClassName obj;</code> 报错”的题目，本质原因往往就是类中只有带参数构造而无默认构造。</p>
+<p>析构函数则与构造函数相对。它在对象生命周期结束时自动调用，用于做清理工作。对于只保存普通内置类型的简单类，析构函数似乎不显眼；但一旦对象内部动态申请了内存、打开了文件，析构函数就承担释放资源的责任。教材在这一部分实际上已经为后续动态对象和资源管理埋下伏笔。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+class Demo {
+public:
+    Demo() {
+        cout &lt;&lt; "构造函数执行" &lt;&lt; endl;
+    }
+
+    ~Demo() {
+        cout &lt;&lt; "析构函数执行" &lt;&lt; endl;
+    }
+};
+
+int main() {
+    Demo d;
+    cout &lt;&lt; "main 正在运行" &lt;&lt; endl;
+    return 0;
+}
+</code></pre>
+<p>运行顺序是先构造、后执行主逻辑、最后析构。理解这一点非常重要，因为对象生命周期是后续一切资源安全问题的基础。</p>
+<p>成员函数中的 <code>this</code> 指针是另一个教材常考点。每个非静态成员函数在调用时，都会隐式接收当前对象地址，也就是 <code>this</code>。因此成员函数内部其实知道“自己正在为哪个对象工作”。这让链式调用、对象自我比较等写法成为可能。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+class Counter {
+private:
+    int value;
+
+public:
+    Counter(int v = 0) {
+        value = v;
+    }
+
+    Counter&amp; add(int x) {
+        // this 指向当前对象
+        this-&gt;value += x;
+        return *this;
+    }
+
+    void print() {
+        cout &lt;&lt; value &lt;&lt; endl;
+    }
+};
+
+int main() {
+    Counter c;
+    c.add(3).add(4);
+    c.print();
+    return 0;
+}
+</code></pre>
+<p>这里 <code>return *this;</code> 返回当前对象自身的引用，因此可以继续调用 <code>.add(4)</code>。虽然基础考试未必深究链式接口设计，但 <code>this</code> 的基本语义是必须掌握的：它是当前对象的隐式指针。</p>
+<p>结构体 <code>struct</code> 与类 <code>class</code> 的区别也常被教材特别说明。在 C++ 中，它们都可以包含数据成员和成员函数，主要区别只是默认访问权限不同：<code>struct</code> 默认 <code>public</code>，<code>class</code> 默认 <code>private</code>。因此两者并非“一个只能存数据，一个才能写函数”的关系。SJTU 考试经常拿这一点做判断题。</p>
+<p>对象数组则把前面数组知识与类结合起来。例如定义若干个学生对象并统一处理。对象数组的本质仍然是连续存储多个同类对象，因此会涉及构造函数被批量调用等现象。</p>
+<p>运算符重载是类章节常出现的提升内容。它的本质不是发明新运算符，而是赋予已有运算符新的对象语义，使类对象在使用上更自然。例如为复数类重载加法运算：</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+class Complex {
+private:
+    double real;
+    double imag;
+
+public:
+    Complex(double r = 0, double i = 0) {
+        real = r;
+        imag = i;
+    }
+
+    Complex operator+(const Complex&amp; other) const {
+        // 返回两个复数相加后的新对象
+        return Complex(real + other.real, imag + other.imag);
+    }
+
+    void print() const {
+        cout &lt;&lt; real &lt;&lt; "+" &lt;&lt; imag &lt;&lt; "i" &lt;&lt; endl;
+    }
+};
+
+int main() {
+    Complex a(1, 2), b(3, 4);
+    Complex c = a + b;
+    c.print();
+    return 0;
+}
+</code></pre>
+<p>代码解析时要指出：<code>a + b</code> 并不是编译器天生知道如何“加两个复数对象”，而是被翻译为对重载成员函数 <code>operator+</code> 的调用。运算符重载的价值在于让类对象的使用更贴近其数学或业务语义，但它绝不意味着可以随意破坏运算符本意。教材一般强调“重载应符合直觉、保持可读性”。</p>
+<p>友元函数与友元类通常作为封装的补充机制出现。它们允许外部函数或类访问本类私有成员。虽然应试中可能出现，但教材态度通常是“必要时使用，而不是滥用”。因为友元一旦过多，会削弱封装边界。</p>
+<p>静态成员则表示属于整个类、而非某个对象的成员。例如记录一共创建了多少个对象。静态数据成员由所有对象共享，静态成员函数只能直接访问静态成员。这个知识点经常与普通成员的“属于谁”形成对比题。</p>
+<p>总的来说，本章真正想让你建立的，不是“会写 <code>class</code> 关键字”，而是理解：当问题中一组数据与围绕它的操作天然属于同一个实体时，类是比零散函数和全局变量更合理的组织方式。它为继承、多态、模板类、STL 乃至现代工程实践提供了共同入口。</p>
+<h3 id="易错点总结">易错点总结</h3>
+<p>第一，把类当作对象本身，分不清“类是蓝图、对象是实例”。<br/>
+第二，误以为 <code>private</code> 成员在类外也能直接访问。<br/>
+第三，构造函数写返回类型，这是错误的。<br/>
+第四，只写了带参构造却忘记无参构造需求，导致对象数组或默认构造报错。<br/>
+第五，在析构函数中错误释放不属于对象的资源。<br/>
+第六，把 <code>struct</code> 和 <code>class</code> 理解成完全不同机制，而忽略其本质相近。<br/>
+第七，运算符重载滥用，导致对象行为不符合直觉。</p>
+<hr/>
+<h2 id="模块二-应试考点">模块二：应试考点</h2>
+<p>在 SJTU 风格的 C++ 期末中，类与对象通常标志着试卷从“基础语法题”进入“抽象建模题”的阶段，因此题型稳定、区分度也较明显。</p>
+<p>首先，<strong>类的定义与对象创建</strong> 是最基本考点。常见题型包括：给出类定义判断访问权限、补全成员函数、说明对象如何访问成员。评分关键词一般包括“类是自定义类型”“对象是类的实例”“成员访问运算符 <code>.</code>”。</p>
+<p>其次，<strong>封装与访问控制</strong> 几乎年年出现。老师常问：为什么数据成员应放在 <code>private</code>？<code>public</code> 接口起什么作用？这类题的关键词是“隐藏实现细节”“保护对象不变量”“通过接口受控访问成员”。这与教材强调的面向对象思想完全一致。</p>
+<p>第三，<strong>构造函数与析构函数</strong> 是高频重点。常见考法有：判断哪些函数是合法构造函数、写出对象建立和销毁时函数调用顺序、解释默认构造函数为何缺失。评分关键词包括“构造函数名与类名相同”“无返回类型”“对象创建时自动调用”“析构函数名前加 <code>~</code>”。</p>
+<p>第四，<strong><code>this</code> 指针与成员函数本质</strong> 常被放在代码理解题中。教材会借它说明同一成员函数为何能服务不同对象。若题目要求解释 <code>return *this</code> 的含义，关键应写出“返回当前对象自身”。</p>
+<p>第五，<strong>运算符重载</strong> 一般作为提升内容出现。题目可能要求写简单的 <code>operator+</code>、<code>operator==</code>，或判断某重载声明是否合法。评分关键词是“不能创造新运算符”“保持原运算符基本语义”“参数形式与返回类型设计合理”。</p>
+<p>第六，<strong>静态成员与普通成员对比</strong> 常以判断题或输出预测题出现。只要能说明“静态成员属于类，共享一份；普通成员属于对象，各对象各有一份”，通常就能拿到关键分。</p>
+<h3 id="历年常见题型举例">历年常见题型举例</h3>
+<ol>
+<li>根据描述设计一个简单类，如 Student、Point、Complex。  </li>
+<li>补全构造函数、成员函数、析构函数。  </li>
+<li>给出若干成员访问语句，判断哪些合法。  </li>
+<li>写出对象构造与析构顺序。  </li>
+<li>重载一个加法或比较运算符。  </li>
+<li>区分 <code>struct</code> 与 <code>class</code> 的默认访问权限。  </li>
+<li>设计静态成员记录对象个数。</li>
+</ol>
+<hr/>
+<h2 id="模块三-课程融合注记">模块三：课程融合注记</h2>
+<p>这一节是四门课从“语言元素”走向“抽象结构”的重要桥梁。</p>
+<p>与 <strong>SJTU 数据结构</strong> 的联系体现在 ADT（抽象数据类型）的实现方式上。顺序表、栈、队列、树、图都可以自然地被封装成类：数据成员表示内部存储状态，成员函数表示合法操作接口。本节中的封装思想，正是数据结构课中“逻辑结构与实现细节分离”的直接语言载体。</p>
+<p>与 <strong>Stanford CS106L</strong> 的联系则体现在类设计的现代化。CS106L 会进一步强调构造/析构、<code>const</code> 成员函数、拷贝/移动语义、RAII 和运算符设计规范。也就是说，本节是在学习“类能写出来”，而 CS106L 继续追问“类写得是否现代、是否安全、是否符合库风格”。</p>
+<p>与 <strong>Stanford CS106B</strong> 的联系主要体现在抽象建模。CS106B 很多题目会先要求你识别“现实问题中的实体是什么”，然后把它们表示为类或容器中的对象。你在本节学到的封装、对象状态与接口设计，会直接影响后续 problem solving 中的数据建模质量。</p>
+<p>因此，从四门课统一视角看，本节的意义是：SJTU 课程先教你把相关数据与操作聚在一起，数据结构课把它升级为 ADT 实现，CS106L 把它升级为现代类设计，CS106B 则把这种抽象能力用于问题建模。面向对象不只是语法章节，而是整个体系中的组织原则。</p>
+<hr/>
+<h2 id="模块四-检测题目">模块四：检测题目</h2>
+<h3 id="1-概念辨析题">1. 概念辨析题</h3>
+<p>判断：在 C++ 中，<code>struct</code> 不能有成员函数，<code>class</code> 才能有成员函数。</p>
+<details><summary>参考答案</summary>
+
+错误。`struct` 和 `class` 都可以有数据成员和成员函数。二者主要区别在于默认访问权限不同：`struct` 默认 `public`，`class` 默认 `private`。
+
+</details>
+<h3 id="2-手写代码题">2. 手写代码题</h3>
+<p>补全下面类中的构造函数与成员函数，使其能表示一个整数计数器。</p>
+<pre><code class="language-cpp">class Counter {
+private:
+    int value;
+public:
+    Counter(int v);
+    void inc();
+    int get() const;
+};
+</code></pre>
+<details><summary>参考答案</summary>
+<pre><code class="language-cpp">Counter::Counter(int v) {
+    value = v;
+}
+
+void Counter::inc() {
+    ++value;
+}
+
+int Counter::get() const {
+    return value;
+}
+</code></pre>
+</details>
+<h3 id="3-复杂度分析题">3. 复杂度分析题</h3>
+<p>设类 <code>IntArray</code> 的成员函数 <code>sum()</code> 用循环遍历长度为 <code>n</code> 的数组成员求和，分析其时间复杂度并写出推导过程。</p>
+<details><summary>参考答案</summary>
+
+若 `sum()` 内部遍历 `n` 个元素，每个元素只执行常数次加法操作，则总操作次数约为 `c1 + c2 * n`，因此时间复杂度为 **O(n)**。
+
+</details>
+<h3 id="4-输出预测题">4. 输出预测题</h3>
+<p>写出下列程序的输出结果。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+class A {
+public:
+    A() { cout &lt;&lt; "C"; }
+    ~A() { cout &lt;&lt; "D"; }
+};
+
+int main() {
+    A a;
+    cout &lt;&lt; "M";
+    return 0;
+}
+</code></pre>
+<details><summary>参考答案</summary>
+
+输出结果为：
+
+
+<pre><code class="language-cpp">CMD
+</code></pre>
+
+
+先调用构造函数输出 `C`，然后 `main` 中输出 `M`，程序结束时对象析构输出 `D`。
+
+</details>
+<h3 id="5-综合应用题">5. 综合应用题</h3>
+<p>定义一个 <code>Complex</code> 类，包含实部与虚部两个数据成员，并重载 <code>+</code> 运算符实现复数相加。</p>
+<details><summary>参考答案</summary>
+<pre><code class="language-cpp">class Complex {
+private:
+    double real;
+    double imag;
+public:
+    Complex(double r = 0, double i = 0) : real(r), imag(i) {}
+
+    Complex operator+(const Complex&amp; other) const {
+        return Complex(real + other.real, imag + other.imag);
+    }
+};
+</code></pre>
+</details>
+<h3 id="6-易错陷阱题">6. 易错陷阱题</h3>
+<p>指出下面代码中的问题。</p>
+<pre><code class="language-cpp">class Test {
+public:
+    int Test() {
+        return 0;
+    }
+};
+</code></pre>
+<details><summary>参考答案</summary>
+
+这是一个普通成员函数，不是构造函数。构造函数不能写返回类型。若想定义构造函数，应写成：
+
+
+<pre><code class="language-cpp">class Test {
+public:
+    Test() {
+    }
+};
+</code></pre>
+</details>
+<h3 id="7-访问控制题">7. 访问控制题</h3>
+<p>为什么通常不建议把类中所有数据成员都声明为 <code>public</code>？</p>
+<details><summary>参考答案</summary>
+
+因为这会破坏封装，使类外代码可以随意修改对象内部状态，导致对象不变量难以维护。更合理的做法是把数据成员放在 `private`，通过 `public` 成员函数进行受控访问。
+
+</details>
+        <div class="pager">
+          <a class="pager-btn" href="04_pointers_references.html">← 上一章</a>
+          <a class="pager-btn" href="06_inheritance_polymorphism.html">下一章 →</a>
+        </div>
+      </article>
+    </main>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>
+    const key = 'cpp-mega-notes-theme';
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const storedTheme = localStorage.getItem(key);
+    const shouldUseDark = storedTheme ? storedTheme === 'dark' : prefersDark;
+    if (shouldUseDark) document.body.classList.add('dark');
+
+    const btn = document.getElementById('themeToggle');
+    function syncThemeButton() {
+      btn.textContent = document.body.classList.contains('dark') ? '☀️ 浅色' : '🌙 深色';
+    }
+    syncThemeButton();
+
+    btn.addEventListener('click', () => {
+      document.body.classList.toggle('dark');
+      localStorage.setItem(key, document.body.classList.contains('dark') ? 'dark' : 'light');
+      syncThemeButton();
+    });
+
+    document.querySelectorAll('pre code').forEach((el) => hljs.highlightElement(el));
+    mermaid.initialize({ startOnLoad: true, theme: document.body.classList.contains('dark') ? 'dark' : 'default' });
+  </script>
+</body>
+</html>

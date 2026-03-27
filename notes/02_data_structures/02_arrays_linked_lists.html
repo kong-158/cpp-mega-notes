@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>02_arrays_linked_lists</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --panel: rgba(255,255,255,.88);
+      --panel-strong: #ffffff;
+      --text: #1f2937;
+      --muted: #667085;
+      --line: #dbe3ef;
+      --primary: #2563eb;
+      --primary-soft: #e8f0ff;
+      --shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+      --code-bg: #f8fafc;
+      --quote: #f8fbff;
+    }
+    body.dark {
+      --bg: #0b1220;
+      --panel: rgba(17,24,39,.92);
+      --panel-strong: #111827;
+      --text: #e5eefc;
+      --muted: #9aa8bf;
+      --line: #24324a;
+      --primary: #60a5fa;
+      --primary-soft: rgba(96,165,250,.12);
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+      --code-bg: #0f172a;
+      --quote: #101a2d;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(37,99,235,.10), transparent 28%),
+        radial-gradient(circle at top right, rgba(99,102,241,.10), transparent 24%),
+        var(--bg);
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.75;
+    }
+    a { color: var(--primary); text-decoration: none; }
+    .layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; max-width: 1440px; margin: 0 auto; padding: 24px; }
+    .sidebar { position: sticky; top: 20px; align-self: start; max-height: calc(100vh - 40px); overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 20px; }
+    .content-wrap { min-width: 0; }
+    .hero { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 24px 28px; margin-bottom: 20px; }
+    .course-chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--primary-soft); border: 1px solid var(--line); border-radius: 999px; color: var(--primary); font-weight: 700; margin-bottom: 14px; }
+    h1 { margin: 0; font-size: 2rem; line-height: 1.25; }
+    .subtitle { margin-top: 10px; color: var(--muted); }
+    .theme-btn { border: 1px solid var(--line); background: var(--panel-strong); color: var(--text); padding: 10px 14px; border-radius: 12px; cursor: pointer; font-size: 14px; }
+    .hero-top { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+    .article { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 28px 34px; }
+    .article h1, .article h2, .article h3 { scroll-margin-top: 24px; line-height: 1.35; }
+    .article h2 { margin-top: 2.2em; padding-bottom: .35em; border-bottom: 1px solid var(--line); }
+    .article h3 { margin-top: 1.6em; }
+    .article p, .article li { font-size: 16px; }
+    .article img { max-width: 100%; border-radius: 12px; }
+    .article table { width: 100%; border-collapse: collapse; margin: 1.2rem 0; display: block; overflow-x: auto; }
+    .article th, .article td { border: 1px solid var(--line); padding: 10px 12px; vertical-align: top; }
+    .article th { background: var(--primary-soft); }
+    .article blockquote { margin: 1rem 0; padding: 12px 16px; border-left: 4px solid var(--primary); background: var(--quote); border-radius: 0 12px 12px 0; color: var(--text); }
+    .article pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 16px; padding: 16px; overflow: auto; }
+    .article code { font-family: "Cascadia Code", "Consolas", monospace; }
+    .article :not(pre) > code { background: var(--primary-soft); padding: .15em .45em; border-radius: 8px; }
+    .toc-title { margin: 0 0 12px; font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+    .toc-link { display: block; padding: 8px 10px; color: var(--text); border-radius: 10px; border: 1px solid transparent; margin-bottom: 6px; }
+    .toc-link:hover { background: var(--primary-soft); border-color: var(--line); }
+    .level-1 { font-weight: 700; }
+    .level-2 { padding-left: 18px; }
+    .level-3 { padding-left: 34px; color: var(--muted); }
+    details { border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; background: var(--panel-strong); margin: 1rem 0; }
+    summary { cursor: pointer; font-weight: 700; }
+    .pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
+    .pager-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 140px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-strong); color: var(--text); }
+    .pager-btn.disabled { opacity: .45; pointer-events: none; }
+    .toc-empty { color: var(--muted); font-size: 14px; }
+    @media (max-width: 1100px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; max-height: none; }
+      .article { padding: 22px 18px; }
+      .hero { padding: 20px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="toc-title">目录导航</div>
+      <a class="toc-link level-1" href="#02-arrays-linked-lists-顺序表-链表与线性表实现思想">02 Arrays & Linked Lists：顺序表、链表与线性表实现思想</a>
+<a class="toc-link level-2" href="#模块一-正文讲解">模块一：正文讲解</a>
+<a class="toc-link level-3" href="#1-顺序表-用连续内存表达线性关系">1. 顺序表：用连续内存表达线性关系</a>
+<a class="toc-link level-3" href="#2-动态顺序表与扩容思想">2. 动态顺序表与扩容思想</a>
+<a class="toc-link level-3" href="#3-单链表-用指针表达前后关系">3. 单链表：用指针表达前后关系</a>
+<a class="toc-link level-3" href="#4-带头结点链表">4. 带头结点链表</a>
+<a class="toc-link level-3" href="#5-双向链表与循环链表">5. 双向链表与循环链表</a>
+<a class="toc-link level-3" href="#6-顺序表与链表的本质对比">6. 顺序表与链表的本质对比</a>
+<a class="toc-link level-3" href="#各操作时间复杂度总览表">各操作时间复杂度总览表</a>
+<a class="toc-link level-2" href="#模块二-应试考点">模块二：应试考点</a>
+<a class="toc-link level-3" href="#1-期末常见考法">1. 期末常见考法</a>
+<a class="toc-link level-3" href="#2-复杂度推导套路">2. 复杂度推导套路</a>
+<a class="toc-link level-3" href="#3-手写代码评分关键步骤">3. 手写代码评分关键步骤</a>
+<a class="toc-link level-3" href="#4-易混淆概念对比">4. 易混淆概念对比</a>
+<a class="toc-link level-2" href="#模块三-课程融合注记">模块三：课程融合注记</a>
+<a class="toc-link level-2" href="#模块四-检测题目">模块四：检测题目</a>
+<a class="toc-link level-3" href="#1-概念辨析题">1. 概念辨析题</a>
+<a class="toc-link level-3" href="#2-手写代码题">2. 手写代码题</a>
+<a class="toc-link level-3" href="#3-复杂度分析题">3. 复杂度分析题</a>
+<a class="toc-link level-3" href="#4-输出预测题">4. 输出预测题</a>
+<a class="toc-link level-3" href="#5-综合应用题">5. 综合应用题</a>
+<a class="toc-link level-3" href="#6-易错陷阱题">6. 易错陷阱题</a>
+<a class="toc-link level-3" href="#7-代码改错题">7. 代码改错题</a>
+<a class="toc-link level-3" href="#8-结构设计题">8. 结构设计题</a>
+    </aside>
+    <main class="content-wrap">
+      <section class="hero">
+        <div class="hero-top">
+          <div>
+            <div class="course-chip">📘 02 Data Structures</div>
+            <h1>02_arrays_linked_lists</h1>
+            <div class="subtitle">Markdown 已转换为增强阅读版 HTML，支持代码高亮、折叠答案、Mermaid 图表、目录导航与深浅色切换。</div>
+          </div>
+          <button class="theme-btn" id="themeToggle">🌙 深色</button>
+        </div>
+      </section>
+      <article class="article markdown-body">
+        <h1 id="02-arrays-linked-lists-顺序表-链表与线性表实现思想">02 Arrays &amp; Linked Lists：顺序表、链表与线性表实现思想</h1>
+<blockquote>
+<p>对应教材主线：线性表、顺序存储结构、链式存储结构，以及插入删除等基本操作的实现。<br/>
+本节目标：掌握线性表的逻辑结构与两大实现方案，理解“随机访问 vs 动态插删”的本质权衡。</p>
+</blockquote>
+<hr/>
+<h2 id="模块一-正文讲解">模块一：正文讲解</h2>
+<p>线性表（linear list）是最基础的数据结构之一。它的逻辑特征很简单：元素之间是一对一的线性关系，除了第一个元素没有前驱、最后一个元素没有后继，其余元素都恰好有一个前驱和一个后继。教材强调：<strong>逻辑结构相同，不代表存储结构相同</strong>。同样是线性表，可以用顺序存储（array / sequential list），也可以用链式存储（linked list）。</p>
+<h3 id="1-顺序表-用连续内存表达线性关系">1. 顺序表：用连续内存表达线性关系</h3>
+<p>顺序表的核心思想是：把线性表中的元素放在一段连续的存储空间中。只要知道起始地址和元素大小，就能立刻计算出任意下标元素的位置，因此支持高效随机访问。</p>
+<h4>ASCII 图示：顺序表结构</h4>
+<pre><code class="language-text">index:  0    1    2    3    4
+       +----+----+----+----+----+
+data:  | 12 | 25 | 37 | 48 | 59 |
+       +----+----+----+----+----+
+连续存放，地址相邻
+</code></pre>
+<p>下面给出一个简化的顺序表实现：</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+class SeqList {
+private:
+    int* data;          // 指向动态数组
+    int capacity;       // 当前最多可容纳多少元素
+    int length;         // 当前实际元素个数
+
+public:
+    SeqList(int cap = 10) {
+        capacity = cap;
+        length = 0;
+        data = new int[capacity];
+    }
+
+    ~SeqList() {
+        delete[] data;
+    }
+
+    bool insert(int pos, int value) {
+        // pos 的合法范围是 [0, length]
+        if (pos &lt; 0 || pos &gt; length || length == capacity) {
+            return false;
+        }
+
+        // 从后往前搬移元素，为插入位置腾空间
+        for (int i = length; i &gt; pos; --i) {
+            data[i] = data[i - 1];
+        }
+
+        data[pos] = value;
+        ++length;
+        return true;
+    }
+
+    bool remove(int pos) {
+        if (pos &lt; 0 || pos &gt;= length) {
+            return false;
+        }
+
+        // 从删除位置开始，把后面的元素整体前移
+        for (int i = pos; i &lt; length - 1; ++i) {
+            data[i] = data[i + 1];
+        }
+
+        --length;
+        return true;
+    }
+
+    int get(int pos) const {
+        return data[pos];   // 为简化展示，省略越界检查
+    }
+
+    int size() const {
+        return length;
+    }
+};
+</code></pre>
+<h4>代码解析</h4>
+<p>这个实现里最关键的不是语法，而是“为什么插入删除慢”。因为顺序表要保持连续存储，一旦在中间插入或删除，后面的元素就必须整体搬移。<br/>
+例如在位置 2 插入一个数：</p>
+<pre><code class="language-text">插入前：
+[10][20][30][40][50]
+
+在 2 号位置插入 99：
+       ↓
+[10][20][  ][30][40][50]   &lt;- 先整体后移
+
+插入后：
+[10][20][99][30][40][50]
+</code></pre>
+<p>因此：</p>
+<ul>
+<li>随机访问：<code>O(1)</code></li>
+<li>按值查找：<code>O(n)</code></li>
+<li>中间插入：<code>O(n)</code></li>
+<li>中间删除：<code>O(n)</code></li>
+</ul>
+<h4>易错点</h4>
+<ol>
+<li>把数组下标访问误以为是 <code>O(n)</code>。  </li>
+<li>忘记插入前先判断容量、位置是否合法。  </li>
+<li>元素搬移方向写反，导致数据覆盖。  </li>
+<li>删除后忘记更新 <code>length</code>。  </li>
+</ol>
+<h3 id="2-动态顺序表与扩容思想">2. 动态顺序表与扩容思想</h3>
+<p>现代 C++ 里的 <code>vector</code> 本质上就是动态顺序表。静态数组容量固定，而动态顺序表可以在空间不够时申请更大的新空间，把旧元素复制过去。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+class DynamicSeqList {
+private:
+    int* data;
+    int capacity;
+    int length;
+
+    void expand() {
+        int newCapacity = capacity * 2;
+        int* newData = new int[newCapacity];
+
+        for (int i = 0; i &lt; length; ++i) {
+            newData[i] = data[i];
+        }
+
+        delete[] data;
+        data = newData;
+        capacity = newCapacity;
+    }
+
+public:
+    DynamicSeqList(int cap = 4) : capacity(cap), length(0) {
+        data = new int[capacity];
+    }
+
+    ~DynamicSeqList() {
+        delete[] data;
+    }
+
+    void pushBack(int value) {
+        if (length == capacity) {
+            expand();   // 满了就扩容
+        }
+        data[length++] = value;
+    }
+};
+</code></pre>
+<h4>代码解析</h4>
+<p>虽然某一次扩容可能要复制 <code>O(n)</code> 个元素，但不是每次插入都扩容，因此尾插的<strong>摊还复杂度</strong>仍然是 <code>O(1)</code>。这也是 CS106L 中 <code>vector::push_back</code> 的重要直觉来源。</p>
+<h3 id="3-单链表-用指针表达前后关系">3. 单链表：用指针表达前后关系</h3>
+<p>链表的核心思想是：元素不必连续存放，而是让每个结点保存数据和“下一个结点”的地址。这样逻辑上的前后关系由指针维护，而不是由物理地址连续性保证。</p>
+<h4>ASCII 图示：单链表结构</h4>
+<pre><code class="language-text">head
+ |
+ v
++------+------+    +------+------+    +------+------+
+| data | next | -&gt; | data | next | -&gt; | data | NULL |
++------+------+    +------+------+    +------+------+
+</code></pre>
+<p>代码示例如下：</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+struct Node {
+    int data;        // 当前结点保存的数据
+    Node* next;      // 指向下一个结点
+
+    Node(int value, Node* nxt = nullptr) : data(value), next(nxt) {}
+};
+
+class SinglyLinkedList {
+private:
+    Node* head;
+
+public:
+    SinglyLinkedList() : head(nullptr) {}
+
+    ~SinglyLinkedList() {
+        Node* cur = head;
+        while (cur != nullptr) {
+            Node* temp = cur;
+            cur = cur-&gt;next;
+            delete temp;
+        }
+    }
+
+    void pushFront(int value) {
+        head = new Node(value, head);   // 新结点直接接到表头
+    }
+
+    bool insertAfter(int target, int value) {
+        Node* cur = head;
+        while (cur != nullptr) {
+            if (cur-&gt;data == target) {
+                cur-&gt;next = new Node(value, cur-&gt;next);
+                return true;
+            }
+            cur = cur-&gt;next;
+        }
+        return false;
+    }
+
+    bool removeFirst(int value) {
+        if (head == nullptr) {
+            return false;
+        }
+
+        if (head-&gt;data == value) {
+            Node* temp = head;
+            head = head-&gt;next;
+            delete temp;
+            return true;
+        }
+
+        Node* cur = head;
+        while (cur-&gt;next != nullptr &amp;&amp; cur-&gt;next-&gt;data != value) {
+            cur = cur-&gt;next;
+        }
+
+        if (cur-&gt;next == nullptr) {
+            return false;
+        }
+
+        Node* temp = cur-&gt;next;
+        cur-&gt;next = temp-&gt;next;
+        delete temp;
+        return true;
+    }
+};
+</code></pre>
+<h4>代码解析</h4>
+<p>链表的优点是插入删除灵活。若已经拿到目标位置前驱结点，那么插入只需要改两条指针：</p>
+<pre><code class="language-text">插入前： A -&gt; B -&gt; C
+在 B 后插入 X
+
+步骤1：X.next = B.next
+步骤2：B.next = X
+
+插入后： A -&gt; B -&gt; X -&gt; C
+</code></pre>
+<p>对应删除也是修改指针跳过某结点。</p>
+<h4>易错点</h4>
+<ol>
+<li>删除结点时忘记 <code>delete</code>，造成内存泄漏。  </li>
+<li>改指针顺序错误，导致链断掉。  </li>
+<li>漏掉头结点删除的特殊情况。  </li>
+<li>误以为链表查找是 <code>O(1)</code>，实际上仍要线性遍历。  </li>
+</ol>
+<h3 id="4-带头结点链表">4. 带头结点链表</h3>
+<p>教材中常用“head node / dummy node”简化边界处理。带头结点时，真正第一个数据结点是 <code>head-&gt;next</code>，这样在表头插入、删除时可以统一到一般情况，代码更整齐。</p>
+<pre><code class="language-text">dummy -&gt; 10 -&gt; 20 -&gt; 30 -&gt; NULL
+</code></pre>
+<p>考试中若手写链表操作，使用头结点通常更稳，不容易漏掉“空表”和“删首元结点”的特判。</p>
+<h3 id="5-双向链表与循环链表">5. 双向链表与循环链表</h3>
+<p>虽然最基础的是单链表，但教材还会讲到：</p>
+<ul>
+<li><strong>doubly linked list</strong>：每个结点同时有 <code>prev</code> 和 <code>next</code>，便于双向遍历。  </li>
+<li><strong>circular linked list</strong>：尾结点不指向 <code>NULL</code>，而是回到头部，适合循环访问场景。  </li>
+</ul>
+<h4>ASCII 图示：循环链表</h4>
+<pre><code class="language-text">head -&gt; A -&gt; B -&gt; C
+ ^              |
+ |--------------|
+</code></pre>
+<h3 id="6-顺序表与链表的本质对比">6. 顺序表与链表的本质对比</h3>
+<table>
+<thead>
+<tr>
+<th>对比项</th>
+<th>顺序表</th>
+<th>链表</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>存储方式</td>
+<td>连续内存</td>
+<td>非连续内存，靠指针连接</td>
+</tr>
+<tr>
+<td>随机访问</td>
+<td><code>O(1)</code></td>
+<td><code>O(n)</code></td>
+</tr>
+<tr>
+<td>中间插删</td>
+<td><code>O(n)</code></td>
+<td>已定位后 <code>O(1)</code></td>
+</tr>
+<tr>
+<td>空间利用</td>
+<td>容量可能预留浪费</td>
+<td>指针域有额外开销</td>
+</tr>
+<tr>
+<td>Cache 友好性</td>
+<td>好</td>
+<td>较差</td>
+</tr>
+<tr>
+<td>实现难度</td>
+<td>较低</td>
+<td>指针操作更易错</td>
+</tr>
+</tbody>
+</table>
+<p>教材要你真正理解的不是“谁更好”，而是：<strong>不同结构优化的是不同操作</strong>。这正是后续所有数据结构设计的总原则。</p>
+<h3 id="各操作时间复杂度总览表">各操作时间复杂度总览表</h3>
+<table>
+<thead>
+<tr>
+<th>操作</th>
+<th style="text-align: right;">Sequential List</th>
+<th style="text-align: right;">Singly Linked List</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>按下标访问第 <code>i</code> 个元素</td>
+<td style="text-align: right;"><code>O(1)</code></td>
+<td style="text-align: right;"><code>O(n)</code></td>
+</tr>
+<tr>
+<td>按值查找</td>
+<td style="text-align: right;"><code>O(n)</code></td>
+<td style="text-align: right;"><code>O(n)</code></td>
+</tr>
+<tr>
+<td>表尾插入</td>
+<td style="text-align: right;">空位足够时 <code>O(1)</code></td>
+<td style="text-align: right;">若有尾指针可 <code>O(1)</code>，否则 <code>O(n)</code></td>
+</tr>
+<tr>
+<td>中间插入</td>
+<td style="text-align: right;"><code>O(n)</code></td>
+<td style="text-align: right;">已知前驱时 <code>O(1)</code></td>
+</tr>
+<tr>
+<td>删除</td>
+<td style="text-align: right;"><code>O(n)</code></td>
+<td style="text-align: right;">已知前驱时 <code>O(1)</code></td>
+</tr>
+<tr>
+<td>额外空间开销</td>
+<td style="text-align: right;">低</td>
+<td style="text-align: right;">每结点多一个指针</td>
+</tr>
+</tbody>
+</table>
+<hr/>
+<h2 id="模块二-应试考点">模块二：应试考点</h2>
+<p>线性表是 SJTU 数据结构期末中最稳定的命题来源之一，因为它既能考概念，也能考实现细节。</p>
+<h3 id="1-期末常见考法">1. 期末常见考法</h3>
+<ol>
+<li>写出顺序表插入 / 删除算法。  </li>
+<li>手写单链表结点插入、删除、查找。  </li>
+<li>比较顺序表与链表在不同场景下的优劣。  </li>
+<li>分析含头结点与不含头结点的代码差异。  </li>
+<li>输出预测题：若若干指针操作顺序不同，会发生什么。  </li>
+</ol>
+<h3 id="2-复杂度推导套路">2. 复杂度推导套路</h3>
+<ul>
+<li>顺序表中间插入：关键是后移元素次数，最坏 <code>n</code> 级。  </li>
+<li>链表插入删除：若已知结点位置，本质是常数次指针修改，为 <code>O(1)</code>。  </li>
+<li>但若题目要求“按序号找到位置再操作”，查找过程不可漏算，总代价常为 <code>O(n)</code>。  </li>
+</ul>
+<h3 id="3-手写代码评分关键步骤">3. 手写代码评分关键步骤</h3>
+<ul>
+<li>顺序表插入时，<strong>从后往前搬移</strong> 是评分点。  </li>
+<li>链表插入时，通常要求先申请新结点，再正确连接 <code>next</code>。  </li>
+<li>删除时必须保留待删结点指针，连链后再释放内存。  </li>
+<li>头结点 / 首元结点要分清。很多丢分点都在这里。  </li>
+</ul>
+<h3 id="4-易混淆概念对比">4. 易混淆概念对比</h3>
+<table>
+<thead>
+<tr>
+<th>易混点</th>
+<th>正确理解</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数组 vs 顺序表</td>
+<td>数组是底层存储工具，顺序表是抽象数据结构实现</td>
+</tr>
+<tr>
+<td>链表插入 <code>O(1)</code></td>
+<td>前提是已定位前驱，不是“任何时候都 <code>O(1)</code>”</td>
+</tr>
+<tr>
+<td>头结点 vs 头指针</td>
+<td>头结点是实际结点，头指针只是变量</td>
+</tr>
+<tr>
+<td>单链表删除当前结点</td>
+<td>通常需要其前驱结点，否则不便直接删除</td>
+</tr>
+</tbody>
+</table>
+<hr/>
+<h2 id="模块三-课程融合注记">模块三：课程融合注记</h2>
+<ul>
+<li><strong>与 SJTU 程序设计（C++）的关系</strong>：数组、指针、动态内存、类封装，都是本章实现的直接语法基础。不会 <code>new</code> / <code>delete</code>、不会指针，就不可能真正写出链表。  </li>
+<li><strong>与 CS106L 的关系</strong>：顺序表对应 <code>vector</code>，双向链表对应 <code>list</code>。CS106L 会进一步讨论 iterator、RAII、拷贝控制、move semantics，使你理解为什么真实工程里不手搓裸指针链表。  </li>
+<li><strong>与 CS106B 的关系</strong>：linked structure 是该课的重要主线，后续 stack、queue、tree、graph 都会通过结点和指针组织起来。很多链表题也常以递归或 pointer manipulation 形式出现。  </li>
+<li><strong>与 SJTU 数据结构后续章节的关系</strong>：栈、队列、树都能看作线性表 / linked structure 思想的延伸。链式栈、链式队列本质就是受限操作的链表。  </li>
+</ul>
+<hr/>
+<h2 id="模块四-检测题目">模块四：检测题目</h2>
+<h3 id="1-概念辨析题">1. 概念辨析题</h3>
+<p>顺序表和链表的逻辑结构是否相同？它们的主要区别是什么？</p>
+<details><summary>参考答案</summary>
+
+逻辑结构相同，都是线性表；主要区别在于存储结构不同。顺序表使用连续存储空间，链表使用非连续结点并通过指针连接。
+
+</details>
+<h3 id="2-手写代码题">2. 手写代码题</h3>
+<p>写一个单链表头插法函数 <code>void pushFront(Node*&amp; head, int value)</code>。</p>
+<details><summary>参考答案</summary>
+<pre><code class="language-cpp">void pushFront(Node*&amp; head, int value) {
+    Node* node = new Node(value);
+    node-&gt;next = head;
+    head = node;
+}
+</code></pre>
+</details>
+<h3 id="3-复杂度分析题">3. 复杂度分析题</h3>
+<p>分析顺序表在第 <code>i</code> 个位置插入元素的时间复杂度，并写出推导思路。</p>
+<details><summary>参考答案</summary>
+
+若在位置 `i` 插入，则原位置 `i` 到 `n-1` 的元素都要后移，最坏情况下需移动约 `n` 个元素，因此时间复杂度为 `O(n)`。推导关键是统计搬移元素次数，而不是只看赋值语句的常数因子。
+
+</details>
+<h3 id="4-输出预测题">4. 输出预测题</h3>
+<p>写出下列代码最终链表内容：</p>
+<pre><code class="language-cpp">Node* head = nullptr;
+pushFront(head, 3);
+pushFront(head, 2);
+pushFront(head, 1);
+</code></pre>
+<details><summary>参考答案</summary>
+
+头插法每次把新结点接到表头，因此最终链表为：
+
+
+<pre><code class="language-text">1 -&gt; 2 -&gt; 3 -&gt; NULL
+</code></pre>
+</details>
+<h3 id="5-综合应用题">5. 综合应用题</h3>
+<p>若一个应用需要频繁在中间位置插入和删除元素，但很少随机访问，应选择顺序表还是链表？请说明理由。</p>
+<details><summary>参考答案</summary>
+
+更适合链表。因为链表在已定位位置后可通过修改指针实现 `O(1)` 插删，而顺序表中间插删需要大量元素搬移，代价较高。若随机访问很少，则链表的访问劣势影响不大。
+
+</details>
+<h3 id="6-易错陷阱题">6. 易错陷阱题</h3>
+<p>判断：链表插入元素的时间复杂度总是 <code>O(1)</code>。</p>
+<details><summary>参考答案</summary>
+
+错误。只有在已经定位到插入位置前驱结点时，插入才是 `O(1)`。如果需要先从头遍历寻找位置，查找过程需要 `O(n)`。
+
+</details>
+<h3 id="7-代码改错题">7. 代码改错题</h3>
+<p>指出下面删除首结点代码的问题：</p>
+<pre><code class="language-cpp">head = head-&gt;next;
+delete head;
+</code></pre>
+<details><summary>参考答案</summary>
+
+问题是先把 `head` 后移，再删除的是新头结点，而原首结点丢失，造成逻辑错误和内存泄漏。正确写法：
+
+
+<pre><code class="language-cpp">Node* temp = head;
+head = head-&gt;next;
+delete temp;
+</code></pre>
+</details>
+<h3 id="8-结构设计题">8. 结构设计题</h3>
+<p>为什么带头结点的链表在实现插入删除时更方便？</p>
+<details><summary>参考答案</summary>
+
+因为带头结点后，表头插入和删除可以统一到“一般前驱结点操作”的形式，减少空表和首元结点特判，代码更整齐，出错概率更低。
+
+</details>
+        <div class="pager">
+          <a class="pager-btn" href="01_complexity_analysis.html">← 上一章</a>
+          <a class="pager-btn" href="03_stack_queue.html">下一章 →</a>
+        </div>
+      </article>
+    </main>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>
+    const key = 'cpp-mega-notes-theme';
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const storedTheme = localStorage.getItem(key);
+    const shouldUseDark = storedTheme ? storedTheme === 'dark' : prefersDark;
+    if (shouldUseDark) document.body.classList.add('dark');
+
+    const btn = document.getElementById('themeToggle');
+    function syncThemeButton() {
+      btn.textContent = document.body.classList.contains('dark') ? '☀️ 浅色' : '🌙 深色';
+    }
+    syncThemeButton();
+
+    btn.addEventListener('click', () => {
+      document.body.classList.toggle('dark');
+      localStorage.setItem(key, document.body.classList.contains('dark') ? 'dark' : 'light');
+      syncThemeButton();
+    });
+
+    document.querySelectorAll('pre code').forEach((el) => hljs.highlightElement(el));
+    mermaid.initialize({ startOnLoad: true, theme: document.body.classList.contains('dark') ? 'dark' : 'default' });
+  </script>
+</body>
+</html>

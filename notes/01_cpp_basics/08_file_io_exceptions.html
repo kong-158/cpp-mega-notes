@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>08_file_io_exceptions</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --panel: rgba(255,255,255,.88);
+      --panel-strong: #ffffff;
+      --text: #1f2937;
+      --muted: #667085;
+      --line: #dbe3ef;
+      --primary: #2563eb;
+      --primary-soft: #e8f0ff;
+      --shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+      --code-bg: #f8fafc;
+      --quote: #f8fbff;
+    }
+    body.dark {
+      --bg: #0b1220;
+      --panel: rgba(17,24,39,.92);
+      --panel-strong: #111827;
+      --text: #e5eefc;
+      --muted: #9aa8bf;
+      --line: #24324a;
+      --primary: #60a5fa;
+      --primary-soft: rgba(96,165,250,.12);
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+      --code-bg: #0f172a;
+      --quote: #101a2d;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(37,99,235,.10), transparent 28%),
+        radial-gradient(circle at top right, rgba(99,102,241,.10), transparent 24%),
+        var(--bg);
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.75;
+    }
+    a { color: var(--primary); text-decoration: none; }
+    .layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; max-width: 1440px; margin: 0 auto; padding: 24px; }
+    .sidebar { position: sticky; top: 20px; align-self: start; max-height: calc(100vh - 40px); overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 20px; }
+    .content-wrap { min-width: 0; }
+    .hero { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 24px 28px; margin-bottom: 20px; }
+    .course-chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--primary-soft); border: 1px solid var(--line); border-radius: 999px; color: var(--primary); font-weight: 700; margin-bottom: 14px; }
+    h1 { margin: 0; font-size: 2rem; line-height: 1.25; }
+    .subtitle { margin-top: 10px; color: var(--muted); }
+    .theme-btn { border: 1px solid var(--line); background: var(--panel-strong); color: var(--text); padding: 10px 14px; border-radius: 12px; cursor: pointer; font-size: 14px; }
+    .hero-top { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+    .article { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 28px 34px; }
+    .article h1, .article h2, .article h3 { scroll-margin-top: 24px; line-height: 1.35; }
+    .article h2 { margin-top: 2.2em; padding-bottom: .35em; border-bottom: 1px solid var(--line); }
+    .article h3 { margin-top: 1.6em; }
+    .article p, .article li { font-size: 16px; }
+    .article img { max-width: 100%; border-radius: 12px; }
+    .article table { width: 100%; border-collapse: collapse; margin: 1.2rem 0; display: block; overflow-x: auto; }
+    .article th, .article td { border: 1px solid var(--line); padding: 10px 12px; vertical-align: top; }
+    .article th { background: var(--primary-soft); }
+    .article blockquote { margin: 1rem 0; padding: 12px 16px; border-left: 4px solid var(--primary); background: var(--quote); border-radius: 0 12px 12px 0; color: var(--text); }
+    .article pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 16px; padding: 16px; overflow: auto; }
+    .article code { font-family: "Cascadia Code", "Consolas", monospace; }
+    .article :not(pre) > code { background: var(--primary-soft); padding: .15em .45em; border-radius: 8px; }
+    .toc-title { margin: 0 0 12px; font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+    .toc-link { display: block; padding: 8px 10px; color: var(--text); border-radius: 10px; border: 1px solid transparent; margin-bottom: 6px; }
+    .toc-link:hover { background: var(--primary-soft); border-color: var(--line); }
+    .level-1 { font-weight: 700; }
+    .level-2 { padding-left: 18px; }
+    .level-3 { padding-left: 34px; color: var(--muted); }
+    details { border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; background: var(--panel-strong); margin: 1rem 0; }
+    summary { cursor: pointer; font-weight: 700; }
+    .pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
+    .pager-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 140px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-strong); color: var(--text); }
+    .pager-btn.disabled { opacity: .45; pointer-events: none; }
+    .toc-empty { color: var(--muted); font-size: 14px; }
+    @media (max-width: 1100px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; max-height: none; }
+      .article { padding: 22px 18px; }
+      .hero { padding: 20px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="toc-title">目录导航</div>
+      <a class="toc-link level-1" href="#08-file-i-o-and-exceptions-文件流-持久化输入输出与异常处理基础">08 File I/O and Exceptions：文件流、持久化输入输出与异常处理基础</a>
+<a class="toc-link level-2" href="#模块一-正文讲解">模块一：正文讲解</a>
+<a class="toc-link level-3" href="#易错点总结">易错点总结</a>
+<a class="toc-link level-2" href="#模块二-应试考点">模块二：应试考点</a>
+<a class="toc-link level-3" href="#历年常见题型举例">历年常见题型举例</a>
+<a class="toc-link level-2" href="#模块三-课程融合注记">模块三：课程融合注记</a>
+<a class="toc-link level-2" href="#模块四-检测题目">模块四：检测题目</a>
+<a class="toc-link level-3" href="#1-概念辨析题">1. 概念辨析题</a>
+<a class="toc-link level-3" href="#2-手写代码题">2. 手写代码题</a>
+<a class="toc-link level-3" href="#3-复杂度分析题">3. 复杂度分析题</a>
+<a class="toc-link level-3" href="#4-输出预测题">4. 输出预测题</a>
+<a class="toc-link level-3" href="#5-综合应用题">5. 综合应用题</a>
+<a class="toc-link level-3" href="#6-易错陷阱题">6. 易错陷阱题</a>
+<a class="toc-link level-3" href="#7-异常机制题">7. 异常机制题</a>
+    </aside>
+    <main class="content-wrap">
+      <section class="hero">
+        <div class="hero-top">
+          <div>
+            <div class="course-chip">📘 01 C++ Basics</div>
+            <h1>08_file_io_exceptions</h1>
+            <div class="subtitle">Markdown 已转换为增强阅读版 HTML，支持代码高亮、折叠答案、Mermaid 图表、目录导航与深浅色切换。</div>
+          </div>
+          <button class="theme-btn" id="themeToggle">🌙 深色</button>
+        </div>
+      </section>
+      <article class="article markdown-body">
+        <h1 id="08-file-i-o-and-exceptions-文件流-持久化输入输出与异常处理基础">08 File I/O and Exceptions：文件流、持久化输入输出与异常处理基础</h1>
+<blockquote>
+<p>对应教材主线：流式输入输出扩展、文件操作、异常处理等内容。<br/>
+本节目标：理解程序与外部文件如何交互，掌握文件流的打开、读写、关闭和状态判断，同时建立异常处理的基本思想，理解“错误不是简单输出一句话，而是需要被传递和处理的程序事件”。</p>
+</blockquote>
+<hr/>
+<h2 id="模块一-正文讲解">模块一：正文讲解</h2>
+<p>在前面的基础章节中，我们主要使用 <code>cin</code> 和 <code>cout</code> 与控制台交互。这种方式适合即时输入输出，但一旦程序需要处理大量数据、保存计算结果、读取配置文件，控制台显然不够。于是《C++程序设计：思想与方法》把输入输出模型进一步扩展到文件流，让程序能够与磁盘文件交互。与此同时，教材也会引出异常处理，用来应对运行过程中可能发生的错误情况。二者虽然看似分属不同主题，但本质上都在回答一个问题：<strong>当程序走出理想环境时，如何稳健地与外部世界打交道？</strong></p>
+<p>文件输入输出的核心依旧是“流”思想。流可以理解为数据流动的通道：输入流负责把外部数据送入程序，输出流负责把程序数据送到外部。控制台输入输出使用 <code>istream</code> / <code>ostream</code> 的对象 <code>cin</code>、<code>cout</code>；文件操作则使用 <code>ifstream</code>、<code>ofstream</code> 或 <code>fstream</code>。这说明文件 I/O 并不是完全新的一套体系，而是对流模型的自然扩展。</p>
+<p>最简单的文件输出通常使用 <code>ofstream</code>。定义上，<code>ofstream</code> 表示输出文件流；原理上，它把数据按照流插入运算符 <code>&lt;&lt;</code> 写入指定文件，而不是终端屏幕。</p>
+<pre><code class="language-cpp">#include &lt;fstream&gt;
+#include &lt;iostream&gt;
+using namespace std;
+
+int main() {
+    // 创建输出文件流对象，并尝试打开文件
+    ofstream fout("output.txt");
+
+    if (!fout) {
+        cout &lt;&lt; "文件打开失败" &lt;&lt; endl;
+        return 1;
+    }
+
+    // 向文件中写入数据
+    fout &lt;&lt; "Hello File" &lt;&lt; endl;
+    fout &lt;&lt; 123 &lt;&lt; endl;
+
+    // 显式关闭文件
+    fout.close();
+    return 0;
+}
+</code></pre>
+<p>这段代码与 <code>cout &lt;&lt;</code> 的语法极其相似，这正是流抽象的价值：无论目标是屏幕还是文件，插入运算符的使用方式都基本一致。代码解析时应强调两点。第一，打开文件后必须检查是否成功；第二，写完后应关闭文件，以确保缓冲区内容被正确刷新到磁盘。虽然流对象析构时通常也会自动关闭文件，但教材和考试更偏向鼓励显式写出 <code>close()</code>，体现操作完整性。</p>
+<p>文件输入使用 <code>ifstream</code>，其基本操作与 <code>cin</code> 也非常相似。</p>
+<pre><code class="language-cpp">#include &lt;fstream&gt;
+#include &lt;iostream&gt;
+using namespace std;
+
+int main() {
+    ifstream fin("data.txt");
+
+    if (!fin) {
+        cout &lt;&lt; "无法打开输入文件" &lt;&lt; endl;
+        return 1;
+    }
+
+    int x, y;
+    fin &gt;&gt; x &gt;&gt; y;
+
+    cout &lt;&lt; "从文件读出的两个数：" &lt;&lt; x &lt;&lt; " " &lt;&lt; y &lt;&lt; endl;
+
+    fin.close();
+    return 0;
+}
+</code></pre>
+<p>这里 <code>fin &gt;&gt; x &gt;&gt; y</code> 与 <code>cin &gt;&gt; x &gt;&gt; y</code> 的行为本质相同：都是从输入流中提取格式化数据。区别在于数据来源不是键盘，而是文件。教材通过这一章实际上在强化一个统一认知：控制台、文件、字符串流都服从同一套流接口风格。</p>
+<p>文件打开方式（open mode）是另一重要知识点。默认情况下，<code>ofstream</code> 通常以输出方式打开，并可能清空原有内容；若希望追加写入，可使用 <code>ios::app</code>；若既要读又要写，可使用 <code>fstream</code> 搭配适当模式。考试中常通过判断题或填空题考查这些模式含义。</p>
+<pre><code class="language-cpp">#include &lt;fstream&gt;
+using namespace std;
+
+int main() {
+    // 以追加方式打开文件，原有内容保留，新内容写在末尾
+    ofstream fout("log.txt", ios::app);
+    fout &lt;&lt; "new line" &lt;&lt; endl;
+    fout.close();
+    return 0;
+}
+</code></pre>
+<p>原理上，这里的第二个参数就是在告诉文件流“应以什么策略与文件建立连接”。理解这一点，比单纯背模式名更重要。</p>
+<p>文本文件与二进制文件的区别也常在教材中被提及。文本文件以字符形式存储，可直接查看；二进制文件按内存中的字节形式写入，更适合高效、精确保留对象数据。基础课程通常重点仍在文本文件，但至少要知道二进制方式常用 <code>ios::binary</code> 标记，并可能配合 <code>read</code> / <code>write</code> 完成按字节操作。</p>
+<p>文件流状态检查非常关键。流对象在读取失败、到达文件末尾、格式不匹配或打开失败时，都会进入相应状态。最常见的写法是把输入操作直接放入循环条件中：</p>
+<pre><code class="language-cpp">#include &lt;fstream&gt;
+#include &lt;iostream&gt;
+using namespace std;
+
+int main() {
+    ifstream fin("numbers.txt");
+    int x;
+
+    // 只要读取成功，就继续处理
+    while (fin &gt;&gt; x) {
+        cout &lt;&lt; x &lt;&lt; endl;
+    }
+
+    fin.close();
+    return 0;
+}
+</code></pre>
+<p>这段代码的精髓在于：提取操作本身会返回流对象，而流对象在条件判断中会根据状态转换成真或假。因此 <code>while (fin &gt;&gt; x)</code> 其实同时完成了“读取 + 判断是否成功”两件事。这是教材非常喜欢强调的流式编程习惯。</p>
+<p>接下来是异常处理。此前我们处理错误的常见方式往往是返回一个特殊值，或者输出错误提示后直接结束程序。但这种方式在复杂程序中有局限：错误信息可能被忽略，特殊值可能与合法结果混淆，错误也很难跨越多层函数传递。异常机制的定义是：<strong>当程序运行中出现异常情况时，用 <code>throw</code> 抛出异常对象，由能够处理该问题的代码在合适层次通过 <code>catch</code> 捕获</strong>。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+double divide(double a, double b) {
+    if (b == 0) {
+        // 抛出一个字符串字面量作为异常信息
+        throw "除数不能为 0";
+    }
+    return a / b;
+}
+
+int main() {
+    try {
+        cout &lt;&lt; divide(10, 2) &lt;&lt; endl;
+        cout &lt;&lt; divide(5, 0) &lt;&lt; endl;
+    } catch (const char* msg) {
+        cout &lt;&lt; "捕获到异常：" &lt;&lt; msg &lt;&lt; endl;
+    }
+
+    return 0;
+}
+</code></pre>
+<p>这段程序的执行过程值得细致理解。进入 <code>try</code> 块后，第一次调用 <code>divide(10, 2)</code> 正常返回 5。第二次调用时，因为除数为 0，函数执行 <code>throw</code>，立即中止当前函数正常流程，并沿调用链向外寻找匹配的 <code>catch</code>。<code>main</code> 中的 <code>catch (const char* msg)</code> 与抛出的字符串类型匹配，于是异常被捕获并处理。这里的核心原理是：<strong>异常处理把“错误如何处理”的责任从出错点转移到了更合适的上层位置</strong>。</p>
+<p><code>try</code>、<code>throw</code>、<code>catch</code> 三者构成异常处理基本语法。<code>try</code> 用来标记“这里面的语句可能抛出异常”；<code>throw</code> 用来抛出异常对象；<code>catch</code> 用来匹配并处理特定类型异常。多个 <code>catch</code> 可以并列，用来处理不同类型的异常。</p>
+<pre><code class="language-cpp">try {
+    // 可能抛出 int、double 或 string 等异常
+} catch (int x) {
+    // 处理 int 类型异常
+} catch (double y) {
+    // 处理 double 类型异常
+}
+</code></pre>
+<p>教材通常不会把异常讲得过于工程化，但至少要掌握：抛出异常后，后续普通语句不会继续执行；匹配从最近的 <code>try</code> 配套 <code>catch</code> 开始；若没有任何地方捕获异常，程序会异常终止。</p>
+<p>标准异常类是更规范的异常表达方式。C++ 标准库提供了 <code>exception</code>、<code>runtime_error</code> 等异常类型，能够携带更清晰的错误语义。虽然基础考试可能更偏向简单类型异常，但理解标准异常类有助于与现代 C++ 知识体系对接。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;stdexcept&gt;
+using namespace std;
+
+int main() {
+    try {
+        throw runtime_error("文件内容格式错误");
+    } catch (const exception&amp; e) {
+        cout &lt;&lt; e.what() &lt;&lt; endl;
+    }
+    return 0;
+}
+</code></pre>
+<p>这里 <code>runtime_error</code> 是标准库异常类，<code>what()</code> 返回错误描述字符串。从课程融合视角看，这比抛字符串更接近现代工程实践。</p>
+<p>文件 I/O 与异常处理之间还有天然联系：文件打不开、读到格式错误、写入失败，都可能是异常来源。教材中即使未要求把文件流异常和 <code>throw</code> 机制深度结合，你也应意识到二者共同目标都是提高程序对外部环境不确定性的应对能力。</p>
+<p>总的来说，本章的核心不是机械记住几个头文件或关键字，而是建立这样一个认知：程序不只在理想输入下运行，它要和文件系统、数据格式、错误场景打交道；因此需要既能读写外部资源，又能在出错时把问题有层次地报告和处理。这是程序从“课堂小脚本”走向“稍具鲁棒性的系统”的重要一步。</p>
+<h3 id="易错点总结">易错点总结</h3>
+<p>第一，打开文件后不检查是否成功。<br/>
+第二，读写完文件忘记关闭，或错误假设数据一定已经写入磁盘。<br/>
+第三，把 <code>while (!fin.eof())</code> 当作标准读文件循环，导致多读或处理失败数据。<br/>
+第四，混淆文本模式和二进制模式。<br/>
+第五，<code>throw</code> 后仍以为后续语句会继续执行。<br/>
+第六，<code>catch</code> 类型与抛出类型不匹配，导致异常未被捕获。<br/>
+第七，把异常处理当作普通分支替代品，滥用于本可正常判断的常规流程。</p>
+<hr/>
+<h2 id="模块二-应试考点">模块二：应试考点</h2>
+<p>从 SJTU 的考试习惯看，文件与异常往往是课程后段的综合应用章节，考法通常围绕“会用流接口 + 明白错误处理基本语义”展开。</p>
+<p>首先，<strong>文件流对象的选择与基本操作</strong> 是最基础考点。常见题型包括：输入文件应使用哪个类、输出文件用哪个类、如何判断打开是否成功、何时调用 <code>close()</code>。评分关键词一般包括 <code>ifstream</code>、<code>ofstream</code>、<code>fstream</code>、<code>open</code>、<code>close</code>、状态检查。</p>
+<p>其次，<strong>文件读写语法与控制台流的一致性</strong> 是教材非常强调的点。考试常通过填空题要求你把 <code>cin</code> / <code>cout</code> 风格代码改成 <code>fin</code> / <code>fout</code> 风格代码。只要理解“文件流也是流”，这类题并不难。</p>
+<p>第三，<strong>文件打开模式</strong> 容易以小题形式出现。比如 <code>ios::app</code>、<code>ios::binary</code>、<code>ios::in</code>、<code>ios::out</code> 的含义，常被放进判断题或选择题中。评分关键词是“追加”“二进制”“输入”“输出”。</p>
+<p>第四，<strong>流状态与读文件循环</strong> 是高频易错点。教材通常更推崇 <code>while (fin &gt;&gt; x)</code> 这样的写法，而不鼓励简单粗暴使用 <code>while (!fin.eof())</code>。如果考试问为什么后者可能出错，标准答案应指出：<code>eof()</code> 往往在读取失败后才置位，导致循环体可能对无效数据再执行一次。</p>
+<p>第五，<strong>异常处理三要素</strong> —— <code>try</code>、<code>throw</code>、<code>catch</code> —— 是异常章节的绝对核心。常见考法包括：给代码让你说明异常传播流程、补全 <code>catch</code>、判断哪条语句不会执行。评分关键词是“抛出异常立即中断当前正常流程”“沿调用栈查找匹配处理器”“捕获后执行处理代码”。</p>
+<p>第六，<strong>异常类型匹配与标准异常类</strong> 可能作为提升点出现。基础卷一般不会要求复杂自定义异常类，但会考你是否知道 <code>catch</code> 的参数类型必须与抛出对象匹配，或可用基类引用接收派生异常对象。</p>
+<h3 id="历年常见题型举例">历年常见题型举例</h3>
+<ol>
+<li>补全文件打开、读写、关闭代码。  </li>
+<li>判断 <code>ifstream</code>、<code>ofstream</code>、<code>fstream</code> 的用途。  </li>
+<li>改错：文件打开失败未判断、循环条件写错。  </li>
+<li>分析异常抛出后的程序执行路径。  </li>
+<li>写一个除零检测并抛出异常的函数。  </li>
+<li>说明 <code>ios::app</code> 与普通输出打开方式的区别。  </li>
+<li>比较“返回错误码”与“抛出异常”的适用场景。</li>
+</ol>
+<hr/>
+<h2 id="模块三-课程融合注记">模块三：课程融合注记</h2>
+<p>这一章在四门课中的位置，体现的是“程序开始接触真实外部环境”和“错误处理开始系统化”。</p>
+<p>与 <strong>SJTU 数据结构</strong> 的联系主要体现在数据持久化和测试输入输出上。很多数据结构程序虽然课堂上使用控制台输入，但在更复杂实验或项目中，树、图、排序测试数据经常来自文件；此外，异常思想也有助于理解非法操作、边界错误如何被更合理地报告。</p>
+<p>与 <strong>Stanford CS106L</strong> 的联系非常明显。CS106L 专门强调 streams and I/O，以及更现代的异常与资源管理观念。你在本节学到的 <code>ifstream</code>、<code>ofstream</code>、流状态检查、异常基础，会在 CS106L 中被扩展为更系统的流抽象、字符串流、RAII 和异常安全意识。</p>
+<p>与 <strong>Stanford CS106B</strong> 的联系则体现在工程化 problem solving。CS106B 中很多项目需要从文件读入词典、图、地图或配置，再在算法过程中处理各种异常输入和边界情况。因此本节提供的不是某个单独算法，而是让算法程序能真正“吃进真实数据、稳妥报错”的能力。</p>
+<p>从四门课统一视角看，这一章可以视为从“语言内部机制”走向“程序与外部世界交互”的桥梁：SJTU 课程给出考试所需的基础流和异常知识，CS106L 强化其现代工程意义，数据结构与 CS106B 则把这种能力落实到真实数据和项目场景中。</p>
+<hr/>
+<h2 id="模块四-检测题目">模块四：检测题目</h2>
+<h3 id="1-概念辨析题">1. 概念辨析题</h3>
+<p>判断：<code>ofstream</code> 主要用于从文件中读取数据，<code>ifstream</code> 主要用于向文件写数据。</p>
+<details><summary>参考答案</summary>
+
+错误。`ofstream` 是输出文件流，主要用于向文件写数据；`ifstream` 是输入文件流，主要用于从文件读取数据。
+
+</details>
+<h3 id="2-手写代码题">2. 手写代码题</h3>
+<p>补全函数 <code>void saveNumber(const char* filename, int x)</code>，将整数 <code>x</code> 写入文件。</p>
+<pre><code class="language-cpp">void saveNumber(const char* filename, int x) {
+    // 请补全
+}
+</code></pre>
+<details><summary>参考答案</summary>
+<pre><code class="language-cpp">#include &lt;fstream&gt;
+using namespace std;
+
+void saveNumber(const char* filename, int x) {
+    ofstream fout(filename);
+    if (!fout) {
+        return;
+    }
+    fout &lt;&lt; x &lt;&lt; endl;
+    fout.close();
+}
+</code></pre>
+</details>
+<h3 id="3-复杂度分析题">3. 复杂度分析题</h3>
+<p>设文件中有 <code>n</code> 个整数，下面程序依次读入并累计求和。分析其时间复杂度，并写出推导过程。</p>
+<pre><code class="language-cpp">int x, sum = 0;
+while (fin &gt;&gt; x) {
+    sum += x;
+}
+</code></pre>
+<details><summary>参考答案</summary>
+
+循环每成功读入一个整数执行一次，共处理 `n` 个整数，每次循环体只有常数次操作，因此总操作次数约为 `c * n`，时间复杂度为 **O(n)**。
+
+</details>
+<h3 id="4-输出预测题">4. 输出预测题</h3>
+<p>写出下列程序输出结果。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+int main() {
+    try {
+        cout &lt;&lt; 1 &lt;&lt; endl;
+        throw 5;
+        cout &lt;&lt; 2 &lt;&lt; endl;
+    } catch (int x) {
+        cout &lt;&lt; x &lt;&lt; endl;
+    }
+    return 0;
+}
+</code></pre>
+<details><summary>参考答案</summary>
+
+输出结果为：
+
+
+<pre><code class="language-cpp">1
+5
+</code></pre>
+
+
+执行到 `throw 5;` 后，当前 `try` 块后续语句不再执行，因此不会输出 2，而是直接跳转到匹配的 `catch`。
+
+</details>
+<h3 id="5-综合应用题">5. 综合应用题</h3>
+<p>编写程序：从文件 <code>input.txt</code> 中读取若干整数，输出它们的总和；若文件打不开，则输出错误信息并结束。</p>
+<details><summary>参考答案</summary>
+<pre><code class="language-cpp">#include &lt;fstream&gt;
+#include &lt;iostream&gt;
+using namespace std;
+
+int main() {
+    ifstream fin("input.txt");
+    if (!fin) {
+        cout &lt;&lt; "文件打开失败" &lt;&lt; endl;
+        return 1;
+    }
+
+    int x, sum = 0;
+    while (fin &gt;&gt; x) {
+        sum += x;
+    }
+
+    cout &lt;&lt; sum &lt;&lt; endl;
+    fin.close();
+    return 0;
+}
+</code></pre>
+</details>
+<h3 id="6-易错陷阱题">6. 易错陷阱题</h3>
+<p>指出下面读文件循环的问题。</p>
+<pre><code class="language-cpp">while (!fin.eof()) {
+    fin &gt;&gt; x;
+    cout &lt;&lt; x &lt;&lt; endl;
+}
+</code></pre>
+<details><summary>参考答案</summary>
+
+问题在于 `eof()` 往往在读取失败后才置位，因此最后一次循环可能在读取失败后仍执行，导致处理无效数据。更稳妥的写法是：
+
+
+<pre><code class="language-cpp">while (fin &gt;&gt; x) {
+    cout &lt;&lt; x &lt;&lt; endl;
+}
+</code></pre>
+</details>
+<h3 id="7-异常机制题">7. 异常机制题</h3>
+<p>为什么说异常处理比简单返回错误码更适合跨越多层函数传递错误？</p>
+<details><summary>参考答案</summary>
+
+因为异常一旦抛出，可以沿调用栈自动向上传播，直到被合适层次的 `catch` 处理；而错误码需要每一层函数手动检查并继续传递，容易遗漏，也容易与正常返回值混淆。
+
+</details>
+        <div class="pager">
+          <a class="pager-btn" href="07_templates.html">← 上一章</a>
+          <span class="pager-btn disabled">下一章 →</span>
+        </div>
+      </article>
+    </main>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>
+    const key = 'cpp-mega-notes-theme';
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const storedTheme = localStorage.getItem(key);
+    const shouldUseDark = storedTheme ? storedTheme === 'dark' : prefersDark;
+    if (shouldUseDark) document.body.classList.add('dark');
+
+    const btn = document.getElementById('themeToggle');
+    function syncThemeButton() {
+      btn.textContent = document.body.classList.contains('dark') ? '☀️ 浅色' : '🌙 深色';
+    }
+    syncThemeButton();
+
+    btn.addEventListener('click', () => {
+      document.body.classList.toggle('dark');
+      localStorage.setItem(key, document.body.classList.contains('dark') ? 'dark' : 'light');
+      syncThemeButton();
+    });
+
+    document.querySelectorAll('pre code').forEach((el) => hljs.highlightElement(el));
+    mermaid.initialize({ startOnLoad: true, theme: document.body.classList.contains('dark') ? 'dark' : 'default' });
+  </script>
+</body>
+</html>

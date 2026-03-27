@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>04_pointers_references</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --panel: rgba(255,255,255,.88);
+      --panel-strong: #ffffff;
+      --text: #1f2937;
+      --muted: #667085;
+      --line: #dbe3ef;
+      --primary: #2563eb;
+      --primary-soft: #e8f0ff;
+      --shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+      --code-bg: #f8fafc;
+      --quote: #f8fbff;
+    }
+    body.dark {
+      --bg: #0b1220;
+      --panel: rgba(17,24,39,.92);
+      --panel-strong: #111827;
+      --text: #e5eefc;
+      --muted: #9aa8bf;
+      --line: #24324a;
+      --primary: #60a5fa;
+      --primary-soft: rgba(96,165,250,.12);
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+      --code-bg: #0f172a;
+      --quote: #101a2d;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(37,99,235,.10), transparent 28%),
+        radial-gradient(circle at top right, rgba(99,102,241,.10), transparent 24%),
+        var(--bg);
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.75;
+    }
+    a { color: var(--primary); text-decoration: none; }
+    .layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; max-width: 1440px; margin: 0 auto; padding: 24px; }
+    .sidebar { position: sticky; top: 20px; align-self: start; max-height: calc(100vh - 40px); overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 20px; }
+    .content-wrap { min-width: 0; }
+    .hero { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 24px 28px; margin-bottom: 20px; }
+    .course-chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--primary-soft); border: 1px solid var(--line); border-radius: 999px; color: var(--primary); font-weight: 700; margin-bottom: 14px; }
+    h1 { margin: 0; font-size: 2rem; line-height: 1.25; }
+    .subtitle { margin-top: 10px; color: var(--muted); }
+    .theme-btn { border: 1px solid var(--line); background: var(--panel-strong); color: var(--text); padding: 10px 14px; border-radius: 12px; cursor: pointer; font-size: 14px; }
+    .hero-top { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+    .article { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 28px 34px; }
+    .article h1, .article h2, .article h3 { scroll-margin-top: 24px; line-height: 1.35; }
+    .article h2 { margin-top: 2.2em; padding-bottom: .35em; border-bottom: 1px solid var(--line); }
+    .article h3 { margin-top: 1.6em; }
+    .article p, .article li { font-size: 16px; }
+    .article img { max-width: 100%; border-radius: 12px; }
+    .article table { width: 100%; border-collapse: collapse; margin: 1.2rem 0; display: block; overflow-x: auto; }
+    .article th, .article td { border: 1px solid var(--line); padding: 10px 12px; vertical-align: top; }
+    .article th { background: var(--primary-soft); }
+    .article blockquote { margin: 1rem 0; padding: 12px 16px; border-left: 4px solid var(--primary); background: var(--quote); border-radius: 0 12px 12px 0; color: var(--text); }
+    .article pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 16px; padding: 16px; overflow: auto; }
+    .article code { font-family: "Cascadia Code", "Consolas", monospace; }
+    .article :not(pre) > code { background: var(--primary-soft); padding: .15em .45em; border-radius: 8px; }
+    .toc-title { margin: 0 0 12px; font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+    .toc-link { display: block; padding: 8px 10px; color: var(--text); border-radius: 10px; border: 1px solid transparent; margin-bottom: 6px; }
+    .toc-link:hover { background: var(--primary-soft); border-color: var(--line); }
+    .level-1 { font-weight: 700; }
+    .level-2 { padding-left: 18px; }
+    .level-3 { padding-left: 34px; color: var(--muted); }
+    details { border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; background: var(--panel-strong); margin: 1rem 0; }
+    summary { cursor: pointer; font-weight: 700; }
+    .pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
+    .pager-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 140px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-strong); color: var(--text); }
+    .pager-btn.disabled { opacity: .45; pointer-events: none; }
+    .toc-empty { color: var(--muted); font-size: 14px; }
+    @media (max-width: 1100px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; max-height: none; }
+      .article { padding: 22px 18px; }
+      .hero { padding: 20px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="toc-title">目录导航</div>
+      <a class="toc-link level-1" href="#04-pointers-and-references-地址语义-间接访问与动态内存">04 Pointers and References：地址语义、间接访问与动态内存</a>
+<a class="toc-link level-2" href="#模块一-正文讲解">模块一：正文讲解</a>
+<a class="toc-link level-3" href="#易错点总结">易错点总结</a>
+<a class="toc-link level-2" href="#模块二-应试考点">模块二：应试考点</a>
+<a class="toc-link level-3" href="#历年常见题型举例">历年常见题型举例</a>
+<a class="toc-link level-2" href="#模块三-课程融合注记">模块三：课程融合注记</a>
+<a class="toc-link level-2" href="#模块四-检测题目">模块四：检测题目</a>
+<a class="toc-link level-3" href="#1-概念辨析题">1. 概念辨析题</a>
+<a class="toc-link level-3" href="#2-手写代码题">2. 手写代码题</a>
+<a class="toc-link level-3" href="#3-复杂度分析题">3. 复杂度分析题</a>
+<a class="toc-link level-3" href="#4-输出预测题">4. 输出预测题</a>
+<a class="toc-link level-3" href="#5-综合应用题">5. 综合应用题</a>
+<a class="toc-link level-3" href="#6-易错陷阱题">6. 易错陷阱题</a>
+<a class="toc-link level-3" href="#7-动态内存题">7. 动态内存题</a>
+    </aside>
+    <main class="content-wrap">
+      <section class="hero">
+        <div class="hero-top">
+          <div>
+            <div class="course-chip">📘 01 C++ Basics</div>
+            <h1>04_pointers_references</h1>
+            <div class="subtitle">Markdown 已转换为增强阅读版 HTML，支持代码高亮、折叠答案、Mermaid 图表、目录导航与深浅色切换。</div>
+          </div>
+          <button class="theme-btn" id="themeToggle">🌙 深色</button>
+        </div>
+      </section>
+      <article class="article markdown-body">
+        <h1 id="04-pointers-and-references-地址语义-间接访问与动态内存">04 Pointers and References：地址语义、间接访问与动态内存</h1>
+<blockquote>
+<p>对应教材主线：指针、引用与动态存储相关章节。<br/>
+本节目标：理解“变量名之外，程序还能如何访问数据”，掌握地址、指针、引用、数组与指针关系、动态内存分配等核心概念，为链式结构与面向对象资源管理打下基础。</p>
+</blockquote>
+<hr/>
+<h2 id="模块一-正文讲解">模块一：正文讲解</h2>
+<p>在《C++程序设计：思想与方法》的整体结构中，指针与引用常常是初学者最有压力的一章。原因并不在于语法本身多复杂，而在于这一章第一次把程序员的注意力从“值”转向“值所在的位置”。此前我们习惯说变量 <code>x</code> 的值是多少，现在则必须进一步思考：这个变量存在哪块内存里？能不能通过地址找到它？能不能让两个名字绑定到同一份数据？一旦这一层理解建立起来，后续链表、树、对象生命周期、动态内存等内容就会自然很多。</p>
+<p>指针的定义可以概括为：<strong>保存内存地址的变量</strong>。如果说普通变量存的是数据本身，那么指针变量存的是另一个对象的位置。其原理是，内存中的每个字节都有地址，变量占据若干连续字节，因此我们可以用地址定位变量。C++ 用取地址运算符 <code>&amp;</code> 获得对象地址，用解引用运算符 <code>*</code> 通过地址访问对象本身。</p>
+<p>先看一个最基础的例子：</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+int main() {
+    int x = 10;
+
+    // p 是一个指向 int 的指针，保存变量 x 的地址
+    int* p = &amp;x;
+
+    cout &lt;&lt; "x 的值：" &lt;&lt; x &lt;&lt; endl;
+    cout &lt;&lt; "x 的地址：" &lt;&lt; &amp;x &lt;&lt; endl;
+    cout &lt;&lt; "p 保存的地址：" &lt;&lt; p &lt;&lt; endl;
+    cout &lt;&lt; "p 指向的内容：" &lt;&lt; *p &lt;&lt; endl;
+
+    return 0;
+}
+</code></pre>
+<p>这段代码需要从三层角度理解。第一层，<code>x</code> 是普通整型变量，值为 10。第二层，<code>&amp;x</code> 取得 <code>x</code> 的地址。第三层，<code>p</code> 保存这个地址，所以 <code>*p</code> 就能回到那个地址上的整型对象，也就是 <code>x</code> 本身。因此 <code>*p</code> 的结果也是 10。这里最关键的思想是：<strong>指针不是数据本身，而是通往数据的“定位信息”</strong>。</p>
+<p>解引用后不仅可以读值，还可以改值。因为 <code>*p</code> 表示“p 所指向位置上的对象”，所以它本身可以出现在赋值号左边。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+int main() {
+    int x = 10;
+    int* p = &amp;x;
+
+    // 通过指针间接修改 x
+    *p = 25;
+
+    cout &lt;&lt; x &lt;&lt; endl;
+    return 0;
+}
+</code></pre>
+<p>输出为 25。这正是指针的重要能力：它让程序可以不直接写变量名，也能访问和修改目标对象。很多数据结构中的“节点之间相连”，本质上就是用一个对象内部的指针成员去记录另一个对象的位置。</p>
+<p>空指针概念也非常重要。若一个指针暂时不指向任何有效对象，应显式赋值为 <code>nullptr</code>。这表示“当前没有绑定到合法地址”。教材与现代 C++ 都强调，未初始化指针是危险的，因为其中可能是随机地址，若贸然解引用，程序行为不可预测。</p>
+<pre><code class="language-cpp">int* p = nullptr;
+</code></pre>
+<p>这里的原理很简单：既然指针保存地址，那么只有在地址有效时才能解引用。<code>nullptr</code> 并不对应一个可访问的普通对象，因此不能做 <code>*p</code>。考试中常通过改错题检查这一点。</p>
+<p>指针与数组的关系是本章最核心的连接点之一。数组名在很多表达式中会退化为首元素地址，因此 <code>arr</code> 可以看作指向 <code>arr[0]</code> 的地址。于是 <code>arr[i]</code> 与 <code>*(arr + i)</code> 在语义上等价。这并不是两个独立规则，而是同一个内存访问公式的两种写法。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+int main() {
+    int arr[4] = {10, 20, 30, 40};
+
+    cout &lt;&lt; arr[0] &lt;&lt; endl;        // 直接下标访问
+    cout &lt;&lt; *(arr + 1) &lt;&lt; endl;    // 指针方式访问第二个元素
+
+    return 0;
+}
+</code></pre>
+<p>代码解析时要讲清：<code>arr + 1</code> 并不是地址简单加 1 个字节，而是前进一个 <code>int</code> 元素大小。因为指针运算会自动乘上所指类型的大小。这也是所谓“指针算术”的本质。若 <code>p</code> 是 <code>int*</code>，那么 <code>p + k</code> 表示向后移动 <code>k</code> 个 <code>int</code> 单元，而不是 <code>k</code> 个字节。</p>
+<p>函数参数中的指针则让函数能够间接修改外部对象。例如传统的交换函数常通过指针完成：</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+void swapValue(int* a, int* b) {
+    int temp = *a;
+    *a = *b;
+    *b = temp;
+}
+
+int main() {
+    int x = 3, y = 5;
+    swapValue(&amp;x, &amp;y);
+
+    cout &lt;&lt; x &lt;&lt; " " &lt;&lt; y &lt;&lt; endl;
+    return 0;
+}
+</code></pre>
+<p>这里调用 <code>swapValue(&amp;x, &amp;y)</code>，实际传入的是两个变量的地址。函数内部通过 <code>*a</code>、<code>*b</code> 访问原变量，因此交换结果会反映到 <code>main</code> 中。这正是“指针传参”的核心意义：值传递时传的是地址，而不是对象值本身，于是函数就能顺着地址回去修改原对象。</p>
+<p>与指针相比，引用可以看作<strong>对象的别名</strong>。定义时必须绑定到一个已有对象，一旦绑定后就不能改绑到别处。教材一般把引用讲成“更安全、更直观的间接访问方式”。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+int main() {
+    int x = 10;
+
+    // r 是 x 的引用，也就是 x 的另一个名字
+    int&amp; r = x;
+
+    r = 30;
+
+    cout &lt;&lt; x &lt;&lt; endl;
+    cout &lt;&lt; r &lt;&lt; endl;
+    return 0;
+}
+</code></pre>
+<p>输出的两个值都是 30，因为 <code>r</code> 并不是新对象，而是 <code>x</code> 的别名。引用最常见的应用之一就是函数参数。与传指针相比，传引用语法更自然，调用时也不需要显式写取地址符。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+void swapRef(int&amp; a, int&amp; b) {
+    int temp = a;
+    a = b;
+    b = temp;
+}
+
+int main() {
+    int x = 8, y = 12;
+    swapRef(x, y);
+
+    cout &lt;&lt; x &lt;&lt; " " &lt;&lt; y &lt;&lt; endl;
+    return 0;
+}
+</code></pre>
+<p>代码原理是：<code>a</code> 和 <code>b</code> 直接成为 <code>x</code>、<code>y</code> 的别名，因此函数体内的交换就是对原变量本身操作。教材在这里常要求学生比较值传递、指针传递和引用传递的差别：值传递不能改实参；指针传递能改，但调用和使用都要显式解引用；引用传递也能改，但语法更接近普通变量。</p>
+<p><code>const</code> 与指针、引用的组合是另一个高频难点。比如 <code>const int* p</code> 表示“指向常量整数的指针”，通过 <code>p</code> 不能修改所指对象；<code>int* const p</code> 表示“常指针”，指针自身不能改指向，但所指内容可以改。虽然教材考试一般不会把类型声明玩得特别绕，但至少要掌握“<code>const</code> 修饰谁，谁就不能通过该名字被改动”的判读方法。</p>
+<p>动态内存分配是指针章节真正体现工程意义的部分。普通局部变量的存储空间在进入作用域时自动分配、离开作用域时自动释放；但若程序在运行期间才知道需要多大空间，就需要向自由存储区动态申请内存。在 C++ 中常用 <code>new</code> 申请、<code>delete</code> 释放。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+int main() {
+    // 动态申请一个 int 对象，并初始化为 100
+    int* p = new int(100);
+
+    cout &lt;&lt; *p &lt;&lt; endl;
+
+    // 用完后释放，避免内存泄漏
+    delete p;
+    p = nullptr;
+
+    return 0;
+}
+</code></pre>
+<p>这段代码中，<code>new int(100)</code> 在运行时申请了一块足以存放 <code>int</code> 的空间，并把地址返回给指针 <code>p</code>。使用结束后必须 <code>delete p</code>，否则这块内存无法再被正常回收，形成内存泄漏。教材之所以强调“谁申请，谁负责释放”，是在培养资源责任意识。</p>
+<p>动态数组同理，只不过需要用 <code>new[]</code> 和 <code>delete[]</code> 配套：</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+int main() {
+    int n;
+    cin &gt;&gt; n;
+
+    // 运行时根据 n 动态申请数组
+    int* a = new int[n];
+
+    for (int i = 0; i &lt; n; ++i) {
+        a[i] = i * i;
+    }
+
+    for (int i = 0; i &lt; n; ++i) {
+        cout &lt;&lt; a[i] &lt;&lt; " ";
+    }
+    cout &lt;&lt; endl;
+
+    delete[] a;
+    a = nullptr;
+
+    return 0;
+}
+</code></pre>
+<p>原理上，动态数组和普通数组一样都可用下标访问，但其长度是在运行时决定的。这为后续链表、树和类中手动管理资源埋下了基础。不过从现代 C++ 融合视角看，也要意识到更推荐使用 <code>vector</code>、<code>string</code>、智能指针等自动管理资源的抽象；但在应试语境下，裸指针和 <code>new/delete</code> 仍是必须掌握的核心知识。</p>
+<p>返回指针和返回引用时还涉及对象生命周期问题。绝不能返回指向局部变量的指针或引用，因为局部变量在函数结束后已经销毁，返回出去的地址成为悬空地址。这类题是教材和考试都非常喜欢出的经典陷阱。</p>
+<pre><code class="language-cpp">int* wrong() {
+    int x = 10;
+    return &amp;x;   // 错误：返回局部变量地址
+}
+</code></pre>
+<p>这个错误的根源不在于语法，而在于生存期。函数结束后，<code>x</code> 的存储空间失效，继续访问该地址的结果不可靠。真正掌握指针与引用，不只是会写 <code>*</code> 和 <code>&amp;</code>，更是要建立“地址是否合法、对象是否仍然活着”的判断能力。</p>
+<h3 id="易错点总结">易错点总结</h3>
+<p>第一，未初始化指针就直接解引用。<br/>
+第二，把 <code>&amp;</code> 的“取地址”与引用声明中的 <code>&amp;</code> 混为一谈。<br/>
+第三，误以为指针加 1 是加 1 个字节，而不是前进一个元素单位。<br/>
+第四，<code>new</code> 和 <code>delete</code>、<code>new[]</code> 和 <code>delete[]</code> 混用。<br/>
+第五，返回局部变量的地址或引用，造成悬空指针 / 悬空引用。<br/>
+第六，把引用当成“可为空、可改绑”的指针使用，这是错误的。<br/>
+第七，数组名与普通指针完全等同的理解过度化；数组名不是可修改左值，不能随意重新指向别处。</p>
+<hr/>
+<h2 id="模块二-应试考点">模块二：应试考点</h2>
+<p>从 SJTU 的出题传统看，指针与引用章节是基础课中区分度较高的一部分，因为它既考语法判读，也考内存语义理解。</p>
+<p>首先，<strong>指针定义、取地址与解引用</strong> 是最基础也最高频的题型。常见考法包括：判断指针声明是否正确、写出 <code>p</code> 与 <code>*p</code> 分别表示什么、给出某段代码写出输出结果。评分关键词一般包括“指针变量存放地址”“<code>&amp;</code> 取地址”“<code>*</code> 解引用访问所指对象”。</p>
+<p>其次，<strong>指针传参与引用传参</strong> 是期末极爱考的比较题。教材很强调参数传递方式的区别，因此考试经常给出交换函数、修改变量值函数、数组处理函数，让你判断实参是否会改变。评分关键词是“值传递传值副本”“指针/引用可间接修改实参”“引用是别名”。</p>
+<p>第三，<strong>数组与指针关系</strong> 是高频综合点。老师可能要求解释为什么 <code>arr[i]</code> 等价于 <code>*(arr + i)</code>，也可能给出指针遍历数组代码让你判断结果。评分关键词一般包括“数组名退化为首地址”“指针运算按元素类型步进”“数组参数本质上传地址”。</p>
+<p>第四，<strong>动态内存分配</strong> 是必考概念。常见题型有：写出 <code>new</code> / <code>delete</code> 的配对形式、指出内存泄漏、判断 <code>new[]</code> 与 <code>delete[]</code> 是否匹配。教材在这里的评分关键词非常稳定：动态申请、动态释放、避免泄漏、释放后将指针置空更安全。</p>
+<p>第五，<strong>引用的定义与限制</strong> 经常以判断题形式出现。比如：引用是否必须初始化？能否重新绑定？能否引用常量？这些都属于容易丢分的小点。只要牢牢记住“引用定义时必须初始化，之后不能改绑”，很多判断题就能稳拿。</p>
+<p>第六，<strong>悬空指针、野指针、空指针</strong> 是改错题热点。SJTU 风格非常强调“程序为什么错”，不仅仅要改对，还要说清原因。若能写出“局部变量离开作用域已销毁，因此返回其地址非法”，通常能拿到关键步骤分。</p>
+<h3 id="历年常见题型举例">历年常见题型举例</h3>
+<ol>
+<li>给出指针定义，判断哪些合法、哪些非法。  </li>
+<li>写出某段指针与数组代码的输出结果。  </li>
+<li>用指针或引用实现交换函数。  </li>
+<li>说明 <code>arr[i]</code> 与 <code>*(arr+i)</code> 的关系。  </li>
+<li>改错：返回局部变量地址、空指针解引用、<code>delete[]</code> 用错。  </li>
+<li>写动态申请数组并完成输入输出。  </li>
+<li>判断 <code>const int*</code>、<code>int* const</code> 的含义。</li>
+</ol>
+<hr/>
+<h2 id="模块三-课程融合注记">模块三：课程融合注记</h2>
+<p>这一节是四门课真正开始“从语法进入底层语义”的关键转折点。</p>
+<p>与 <strong>SJTU 数据结构</strong> 的联系最紧密。链表节点中的 <code>next</code>、树节点中的左右孩子、图的邻接表结点，本质上都在用指针把离散对象串联起来。若你只会数组而不会指针，就只能理解顺序存储，无法真正理解链式存储。动态内存分配也正是实现结点按需创建和释放的基础。</p>
+<p>与 <strong>Stanford CS106L</strong> 的联系体现在资源管理观念升级。CS106L 会明确告诉你：理解裸指针很重要，但现代 C++ 不应把裸指针当默认所有权工具，而应优先使用 RAII、<code>vector</code>、<code>string</code>、智能指针等自动管理资源的方式。换句话说，CS106L 不是否定本节内容，而是在你理解底层后，引导你写出更安全的上层代码。</p>
+<p>与 <strong>Stanford CS106B</strong> 的联系主要体现在抽象问题求解中的结构表示。很多递归树、图搜索、回溯状态结构都可以通过指针或引用高效组织与传递。同时，CS106B 也经常通过引用参数减少不必要拷贝，提高递归和搜索函数的表达效率。</p>
+<p>因此，这一章在四门课共同体系中的位置可以概括为：SJTU 课程教你看见地址，数据结构课让你用地址搭结构，CS106L 教你安全地管理地址背后的资源，CS106B 则把这种能力用于复杂问题建模。四者并不是冲突关系，而是同一层知识逐步升级的过程。</p>
+<hr/>
+<h2 id="模块四-检测题目">模块四：检测题目</h2>
+<h3 id="1-概念辨析题">1. 概念辨析题</h3>
+<p>判断：引用在定义后可以像指针一样重新指向另一个变量。</p>
+<details><summary>参考答案</summary>
+
+错误。引用本质上是对象别名，定义时必须初始化，初始化后不能再改绑到别的对象。
+
+</details>
+<h3 id="2-手写代码题">2. 手写代码题</h3>
+<p>补全函数 <code>void addOne(int* p)</code>，使其将 <code>p</code> 所指向的整数加 1。</p>
+<pre><code class="language-cpp">void addOne(int* p) {
+    // 请补全
+}
+</code></pre>
+<details><summary>参考答案</summary>
+<pre><code class="language-cpp">void addOne(int* p) {
+    if (p != nullptr) {
+        ++(*p);
+    }
+}
+</code></pre>
+</details>
+<h3 id="3-复杂度分析题">3. 复杂度分析题</h3>
+<p>分析下面利用指针遍历数组代码的时间复杂度，并写出推导过程。</p>
+<pre><code class="language-cpp">int sum = 0;
+for (int i = 0; i &lt; n; ++i) {
+    sum += *(a + i);
+}
+</code></pre>
+<details><summary>参考答案</summary>
+
+循环执行 `n` 次。每次循环中，指针偏移和解引用都属于常数时间操作，因此总时间为 `c1 + c2 * n`，忽略常数项与低阶项，时间复杂度为 **O(n)**。
+
+</details>
+<h3 id="4-输出预测题">4. 输出预测题</h3>
+<p>写出下列程序输出结果。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+int main() {
+    int x = 7;
+    int* p = &amp;x;
+    *p = *p + 3;
+    cout &lt;&lt; x &lt;&lt; endl;
+    return 0;
+}
+</code></pre>
+<details><summary>参考答案</summary>
+
+输出结果为：
+
+
+<pre><code class="language-cpp">10
+</code></pre>
+
+
+因为 `p` 指向 `x`，所以修改 `*p` 就是在修改 `x`。
+
+</details>
+<h3 id="5-综合应用题">5. 综合应用题</h3>
+<p>用引用参数写函数 <code>void sort2(int&amp; a, int&amp; b)</code>，使得调用后 <code>a &lt;= b</code>。</p>
+<details><summary>参考答案</summary>
+<pre><code class="language-cpp">void sort2(int&amp; a, int&amp; b) {
+    if (a &gt; b) {
+        int temp = a;
+        a = b;
+        b = temp;
+    }
+}
+</code></pre>
+</details>
+<h3 id="6-易错陷阱题">6. 易错陷阱题</h3>
+<p>指出下面代码的问题并修正。</p>
+<pre><code class="language-cpp">int* f() {
+    int x = 5;
+    return &amp;x;
+}
+</code></pre>
+<details><summary>参考答案</summary>
+
+问题在于返回了局部变量 `x` 的地址。函数结束后，`x` 已销毁，返回地址成为悬空指针。可改为动态申请，或由调用者提供存储空间。例如：
+
+
+<pre><code class="language-cpp">int* f() {
+    int* p = new int(5);
+    return p;
+}
+</code></pre>
+
+
+但此时调用者必须负责 `delete`。
+
+</details>
+<h3 id="7-动态内存题">7. 动态内存题</h3>
+<p>为什么下面代码存在问题？</p>
+<pre><code class="language-cpp">int* a = new int[10];
+delete a;
+</code></pre>
+<details><summary>参考答案</summary>
+
+因为数组是用 `new[]` 申请的，必须用 `delete[]` 释放。应改为：
+
+
+<pre><code class="language-cpp">int* a = new int[10];
+delete[] a;
+</code></pre>
+</details>
+        <div class="pager">
+          <a class="pager-btn" href="03_arrays_strings.html">← 上一章</a>
+          <a class="pager-btn" href="05_oop_basics.html">下一章 →</a>
+        </div>
+      </article>
+    </main>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>
+    const key = 'cpp-mega-notes-theme';
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const storedTheme = localStorage.getItem(key);
+    const shouldUseDark = storedTheme ? storedTheme === 'dark' : prefersDark;
+    if (shouldUseDark) document.body.classList.add('dark');
+
+    const btn = document.getElementById('themeToggle');
+    function syncThemeButton() {
+      btn.textContent = document.body.classList.contains('dark') ? '☀️ 浅色' : '🌙 深色';
+    }
+    syncThemeButton();
+
+    btn.addEventListener('click', () => {
+      document.body.classList.toggle('dark');
+      localStorage.setItem(key, document.body.classList.contains('dark') ? 'dark' : 'light');
+      syncThemeButton();
+    });
+
+    document.querySelectorAll('pre code').forEach((el) => hljs.highlightElement(el));
+    mermaid.initialize({ startOnLoad: true, theme: document.body.classList.contains('dark') ? 'dark' : 'default' });
+  </script>
+</body>
+</html>

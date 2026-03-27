@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>05_graph_theory</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --panel: rgba(255,255,255,.88);
+      --panel-strong: #ffffff;
+      --text: #1f2937;
+      --muted: #667085;
+      --line: #dbe3ef;
+      --primary: #2563eb;
+      --primary-soft: #e8f0ff;
+      --shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+      --code-bg: #f8fafc;
+      --quote: #f8fbff;
+    }
+    body.dark {
+      --bg: #0b1220;
+      --panel: rgba(17,24,39,.92);
+      --panel-strong: #111827;
+      --text: #e5eefc;
+      --muted: #9aa8bf;
+      --line: #24324a;
+      --primary: #60a5fa;
+      --primary-soft: rgba(96,165,250,.12);
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+      --code-bg: #0f172a;
+      --quote: #101a2d;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(37,99,235,.10), transparent 28%),
+        radial-gradient(circle at top right, rgba(99,102,241,.10), transparent 24%),
+        var(--bg);
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.75;
+    }
+    a { color: var(--primary); text-decoration: none; }
+    .layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; max-width: 1440px; margin: 0 auto; padding: 24px; }
+    .sidebar { position: sticky; top: 20px; align-self: start; max-height: calc(100vh - 40px); overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 20px; }
+    .content-wrap { min-width: 0; }
+    .hero { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 24px 28px; margin-bottom: 20px; }
+    .course-chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--primary-soft); border: 1px solid var(--line); border-radius: 999px; color: var(--primary); font-weight: 700; margin-bottom: 14px; }
+    h1 { margin: 0; font-size: 2rem; line-height: 1.25; }
+    .subtitle { margin-top: 10px; color: var(--muted); }
+    .theme-btn { border: 1px solid var(--line); background: var(--panel-strong); color: var(--text); padding: 10px 14px; border-radius: 12px; cursor: pointer; font-size: 14px; }
+    .hero-top { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+    .article { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 28px 34px; }
+    .article h1, .article h2, .article h3 { scroll-margin-top: 24px; line-height: 1.35; }
+    .article h2 { margin-top: 2.2em; padding-bottom: .35em; border-bottom: 1px solid var(--line); }
+    .article h3 { margin-top: 1.6em; }
+    .article p, .article li { font-size: 16px; }
+    .article img { max-width: 100%; border-radius: 12px; }
+    .article table { width: 100%; border-collapse: collapse; margin: 1.2rem 0; display: block; overflow-x: auto; }
+    .article th, .article td { border: 1px solid var(--line); padding: 10px 12px; vertical-align: top; }
+    .article th { background: var(--primary-soft); }
+    .article blockquote { margin: 1rem 0; padding: 12px 16px; border-left: 4px solid var(--primary); background: var(--quote); border-radius: 0 12px 12px 0; color: var(--text); }
+    .article pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 16px; padding: 16px; overflow: auto; }
+    .article code { font-family: "Cascadia Code", "Consolas", monospace; }
+    .article :not(pre) > code { background: var(--primary-soft); padding: .15em .45em; border-radius: 8px; }
+    .toc-title { margin: 0 0 12px; font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+    .toc-link { display: block; padding: 8px 10px; color: var(--text); border-radius: 10px; border: 1px solid transparent; margin-bottom: 6px; }
+    .toc-link:hover { background: var(--primary-soft); border-color: var(--line); }
+    .level-1 { font-weight: 700; }
+    .level-2 { padding-left: 18px; }
+    .level-3 { padding-left: 34px; color: var(--muted); }
+    details { border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; background: var(--panel-strong); margin: 1rem 0; }
+    summary { cursor: pointer; font-weight: 700; }
+    .pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
+    .pager-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 140px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-strong); color: var(--text); }
+    .pager-btn.disabled { opacity: .45; pointer-events: none; }
+    .toc-empty { color: var(--muted); font-size: 14px; }
+    @media (max-width: 1100px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; max-height: none; }
+      .article { padding: 22px 18px; }
+      .hero { padding: 20px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="toc-title">目录导航</div>
+      <a class="toc-link level-1" href="#05-graph-theory-从网格搜索到一般图模型">05 Graph Theory：从网格搜索到一般图模型</a>
+<a class="toc-link level-2" href="#模块一-正文讲解">模块一：正文讲解</a>
+<a class="toc-link level-3" href="#1-为什么图是算法课程里最通用的模型">1. 为什么图是算法课程里最通用的模型</a>
+<a class="toc-link level-3" href="#2-图的基本术语与建模方式">2. 图的基本术语与建模方式</a>
+<a class="toc-link level-3" href="#3-邻接表-最常用的图表示">3. 邻接表：最常用的图表示</a>
+<a class="toc-link level-3" href="#4-dfs-一条路走到底的深度优先搜索">4. DFS：一条路走到底的深度优先搜索</a>
+<a class="toc-link level-3" href="#5-bfs-按层推进-因此天然适合无权最短路">5. BFS：按层推进，因此天然适合无权最短路</a>
+<a class="toc-link level-3" href="#6-路径恢复-不仅要知道能到-还要知道怎么到">6. 路径恢复：不仅要知道能到，还要知道怎么到</a>
+<a class="toc-link level-3" href="#7-连通块问题-图搜索最常见应用之一">7. 连通块问题：图搜索最常见应用之一</a>
+<a class="toc-link level-3" href="#8-topological-sort-依赖关系中的线性化">8. Topological Sort：依赖关系中的线性化</a>
+<a class="toc-link level-3" href="#9-图算法中的复杂度意识">9. 图算法中的复杂度意识</a>
+<a class="toc-link level-2" href="#模块二-深度拓展">模块二：深度拓展</a>
+<a class="toc-link level-3" href="#1-stanford-专属-state-space-search">1. Stanford 专属：state space search</a>
+<a class="toc-link level-3" href="#2-经典面试题映射">2. 经典面试题映射</a>
+<a class="toc-link level-3" href="#3-工程中的体现">3. 工程中的体现</a>
+<a class="toc-link level-2" href="#模块三-课程融合注记">模块三：课程融合注记</a>
+<a class="toc-link level-3" href="#1-与-sjtu-数据结构的关系">1. 与 SJTU 数据结构的关系</a>
+<a class="toc-link level-3" href="#2-用-cs106l-现代-c-改写">2. 用 CS106L 现代 C++ 改写</a>
+<a class="toc-link level-3" href="#3-与-sjtu-程设基础语法结合">3. 与 SJTU 程设基础语法结合</a>
+<a class="toc-link level-2" href="#模块四-检测题目">模块四：检测题目</a>
+<a class="toc-link level-3" href="#1-概念辨析题">1. 概念辨析题</a>
+<a class="toc-link level-3" href="#2-手写代码题">2. 手写代码题</a>
+<a class="toc-link level-3" href="#3-复杂度分析题">3. 复杂度分析题</a>
+<a class="toc-link level-3" href="#4-输出预测题">4. 输出预测题</a>
+<a class="toc-link level-3" href="#5-综合应用题">5. 综合应用题</a>
+<a class="toc-link level-3" href="#6-易错陷阱题">6. 易错陷阱题</a>
+<a class="toc-link level-3" href="#7-易错陷阱题">7. 易错陷阱题</a>
+    </aside>
+    <main class="content-wrap">
+      <section class="hero">
+        <div class="hero-top">
+          <div>
+            <div class="course-chip">📘 04 CS106B</div>
+            <h1>05_graph_theory</h1>
+            <div class="subtitle">Markdown 已转换为增强阅读版 HTML，支持代码高亮、折叠答案、Mermaid 图表、目录导航与深浅色切换。</div>
+          </div>
+          <button class="theme-btn" id="themeToggle">🌙 深色</button>
+        </div>
+      </section>
+      <article class="article markdown-body">
+        <h1 id="05-graph-theory-从网格搜索到一般图模型">05 Graph Theory：从网格搜索到一般图模型</h1>
+<blockquote>
+<p>参考覆盖基线：CS106B graphs、BFS、DFS、shortest path、topological ordering、state space search。<br/>
+本节定位：把递归、回溯、树结构统一提升为“状态 + 转移”的图论视角。</p>
+</blockquote>
+<hr/>
+<h2 id="模块一-正文讲解">模块一：正文讲解</h2>
+<h3 id="1-为什么图是算法课程里最通用的模型">1. 为什么图是算法课程里最通用的模型</h3>
+<p>在 CS106B 里，图不是一个孤立章节，而是前面很多思想的汇总。递归让我们学会“从一个状态走向更小或更深状态”，回溯让我们学会“在分支间系统搜索”，树结构让我们理解“节点与连接关系”。图则进一步告诉我们：现实问题往往不是规则树，而是任意状态之间都可能有连接。网页跳转、课程依赖、社交关系、地图导航、字符串状态转换、棋盘移动，全都可以抽象为图。</p>
+<p>暴力法面对这类问题时，常常是“把所有路径都试一遍”。这种做法在有环或分支很多时会迅速爆炸。CS106B 的图算法思维则强调两件事：第一，明确什么是节点、什么是边；第二，用系统化的访问策略避免重复、保证正确性，并尽可能利用图的结构信息。</p>
+<h3 id="2-图的基本术语与建模方式">2. 图的基本术语与建模方式</h3>
+<p>一个 graph 由 vertices（点）和 edges（边）组成。若边有方向，就是 directed graph；否则是 undirected graph。若边带权重，就是 weighted graph。</p>
+<p>在算法问题中，最重要的不是死记术语，而是会建模：</p>
+<ul>
+<li>地图中的城市是点，道路是边；</li>
+<li>课程是点，先修关系是有向边；</li>
+<li>单词 ladder 中每个单词是点，可一步变换的关系是边；</li>
+<li>网格问题也能看作图，每个格子是点，相邻可移动关系是边。</li>
+</ul>
+<p>这一步非常 Stanford：很多题表面不写 graph，内核却是 graph。</p>
+<h3 id="3-邻接表-最常用的图表示">3. 邻接表：最常用的图表示</h3>
+<p>对于稀疏图，邻接表比邻接矩阵更自然，因为大多数图算法的核心操作就是“拿到当前点，访问所有邻居”。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;string&gt;
+#include &lt;unordered_map&gt;
+#include &lt;vector&gt;
+using namespace std;
+
+unordered_map&lt;string, vector&lt;string&gt;&gt; graph = {
+    {"A", {"B", "C"}},
+    {"B", {"D"}},
+    {"C", {"D", "E"}},
+    {"D", {"F"}},
+    {"E", {}},
+    {"F", {}}
+};
+</code></pre>
+<h4>代码解析</h4>
+<ul>
+<li><code>unordered_map</code> 让节点名不必局限于整数；</li>
+<li><code>vector&lt;string&gt;</code> 表示某节点所有出边终点；</li>
+<li>若是无向图，往往需要双向加边。</li>
+</ul>
+<h4>易错点</h4>
+<ul>
+<li>无向图只加单向边；</li>
+<li>遍历时假设某节点一定在 map 中；</li>
+<li>把“边数多寡”和“节点数多寡”混为一谈。</li>
+</ul>
+<h3 id="4-dfs-一条路走到底的深度优先搜索">4. DFS：一条路走到底的深度优先搜索</h3>
+<p>Depth-First Search 的思想是：从当前节点出发，优先走向某个未访问邻居，并不断深入，直到无法继续时再回退。它特别适合递归表达。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;string&gt;
+#include &lt;unordered_map&gt;
+#include &lt;unordered_set&gt;
+#include &lt;vector&gt;
+using namespace std;
+
+void dfs(const string&amp; node,
+         const unordered_map&lt;string, vector&lt;string&gt;&gt;&amp; graph,
+         unordered_set&lt;string&gt;&amp; visited) {
+    if (visited.count(node)) {
+        return;
+    }
+
+    visited.insert(node);
+    cout &lt;&lt; node &lt;&lt; " ";
+
+    for (const string&amp; neighbor : graph.at(node)) {
+        dfs(neighbor, graph, visited);
+    }
+}
+</code></pre>
+<h4>DFS 展开图示</h4>
+<pre><code class="language-text">A
+├── B
+│   └── D
+│       └── F
+└── C
+    ├── D
+    └── E
+</code></pre>
+<p>如果从 <code>A</code> 开始并按邻接表顺序搜索，访问顺序可能是：<code>A B D F C E</code>。</p>
+<h4>代码解析</h4>
+<ul>
+<li><code>visited</code> 是图搜索中的生命线；</li>
+<li>一旦图有环，没有 <code>visited</code> 就可能无限递归；</li>
+<li>DFS 非常适合“判断连通性”“枚举连通块”“检测是否可达”等任务。</li>
+</ul>
+<h4>与暴力法对比</h4>
+<p>暴力想法是“走所有路径再看有没有到终点”，DFS 则是“系统地把所有点至多访问一次”，复杂度从路径级爆炸，收缩为图规模级别。</p>
+<h3 id="5-bfs-按层推进-因此天然适合无权最短路">5. BFS：按层推进，因此天然适合无权最短路</h3>
+<p>Breadth-First Search 的关键思想是按距离层次扩张。先访问距离起点 1 步的所有点，再访问 2 步的所有点，以此类推。因此在无权图中，第一次到达某节点时，所走步数一定最少。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;queue&gt;
+#include &lt;string&gt;
+#include &lt;unordered_map&gt;
+#include &lt;unordered_set&gt;
+#include &lt;vector&gt;
+using namespace std;
+
+void bfs(const string&amp; start,
+         const unordered_map&lt;string, vector&lt;string&gt;&gt;&amp; graph) {
+    queue&lt;string&gt; q;
+    unordered_set&lt;string&gt; visited;
+
+    q.push(start);
+    visited.insert(start);
+
+    while (!q.empty()) {
+        string cur = q.front();
+        q.pop();
+        cout &lt;&lt; cur &lt;&lt; " ";
+
+        for (const string&amp; neighbor : graph.at(cur)) {
+            if (!visited.count(neighbor)) {
+                visited.insert(neighbor);
+                q.push(neighbor);
+            }
+        }
+    }
+}
+</code></pre>
+<h4>层次图示</h4>
+<pre><code class="language-text">Level 0: A
+Level 1: B, C
+Level 2: D, E
+Level 3: F
+</code></pre>
+<h4>代码解析</h4>
+<ul>
+<li><code>queue</code> 保证先进先出，即先扩张更近的一层；</li>
+<li><code>visited</code> 通常在入队时标记，而不是出队时标记，避免重复入队；</li>
+<li>BFS 不一定比 DFS “更高级”，它只是适合不同目标。</li>
+</ul>
+<h4>易错点</h4>
+<ul>
+<li>把 <code>visited.insert</code> 放到出队时，导致节点重复入队；</li>
+<li>把 BFS 用在带权最短路上；</li>
+<li>认为 BFS 找到的是“任意路径”，实际上是“最少边数路径”。</li>
+</ul>
+<h3 id="6-路径恢复-不仅要知道能到-还要知道怎么到">6. 路径恢复：不仅要知道能到，还要知道怎么到</h3>
+<p>很多题不满足于输出 <code>true/false</code>，而是要求恢复实际路径。标准做法是：在搜索过程中记录每个节点第一次被访问时的前驱节点。</p>
+<pre><code class="language-cpp">#include &lt;algorithm&gt;
+
+vector&lt;string&gt; shortestPath(const string&amp; start,
+                            const string&amp; goal,
+                            const unordered_map&lt;string, vector&lt;string&gt;&gt;&amp; graph) {
+    queue&lt;string&gt; q;
+    unordered_set&lt;string&gt; visited;
+    unordered_map&lt;string, string&gt; parent;
+
+    q.push(start);
+    visited.insert(start);
+    parent[start] = "";
+
+    while (!q.empty()) {
+        string cur = q.front();
+        q.pop();
+
+        if (cur == goal) {
+            break;
+        }
+
+        for (const string&amp; neighbor : graph.at(cur)) {
+            if (!visited.count(neighbor)) {
+                visited.insert(neighbor);
+                parent[neighbor] = cur;
+                q.push(neighbor);
+            }
+        }
+    }
+
+    if (!visited.count(goal)) {
+        return {};
+    }
+
+    vector&lt;string&gt; path;
+    for (string cur = goal; cur != ""; cur = parent[cur]) {
+        path.push_back(cur);
+    }
+    reverse(path.begin(), path.end());
+    return path;
+}
+</code></pre>
+<h4>状态回溯图示</h4>
+<pre><code class="language-text">goal &lt;- D &lt;- B &lt;- A
+
+reverse 后：A -&gt; B -&gt; D -&gt; goal
+</code></pre>
+<h3 id="7-连通块问题-图搜索最常见应用之一">7. 连通块问题：图搜索最常见应用之一</h3>
+<p>如果题目问“有多少个岛屿”“社交网络里有几个互不连通的群体”“矩阵里有多少块连通区域”，本质都是 connected components 问题。做法通常是：遍历所有节点，遇到一个未访问节点就启动一次 DFS/BFS，这次搜索会吃掉整个连通块。</p>
+<pre><code class="language-cpp">int countComponents(const unordered_map&lt;string, vector&lt;string&gt;&gt;&amp; graph) {
+    unordered_set&lt;string&gt; visited;
+    int components = 0;
+
+    for (const auto&amp; [node, _] : graph) {
+        if (!visited.count(node)) {
+            ++components;
+            dfs(node, graph, visited);
+        }
+    }
+    return components;
+}
+</code></pre>
+<h4>易错点</h4>
+<ul>
+<li>只从单一起点开始搜索，却忘了图可能不连通；</li>
+<li>混淆“图中节点数”和“连通块数”；</li>
+<li>在无向图中忘了双向建边，导致块数判断错误。</li>
+</ul>
+<h3 id="8-topological-sort-依赖关系中的线性化">8. Topological Sort：依赖关系中的线性化</h3>
+<p>有些图问题不是问“能否到达”，而是问“谁必须先做”。比如课程先修、编译依赖、任务调度。这类问题若能抽象为有向无环图 DAG，就可以做拓扑排序。</p>
+<p>Kahn 算法思路是：</p>
+<ol>
+<li>统计每个节点入度；</li>
+<li>把所有入度为 0 的点入队；</li>
+<li>每次弹出一个点放入答案，并删去它的出边；</li>
+<li>新出现的入度为 0 的点继续入队。</li>
+</ol>
+<pre><code class="language-cpp">#include &lt;queue&gt;
+
+vector&lt;string&gt; topoSort(const unordered_map&lt;string, vector&lt;string&gt;&gt;&amp; graph) {
+    unordered_map&lt;string, int&gt; indegree;
+
+    for (const auto&amp; [u, neighbors] : graph) {
+        if (!indegree.count(u)) indegree[u] = 0;
+        for (const string&amp; v : neighbors) {
+            ++indegree[v];
+        }
+    }
+
+    queue&lt;string&gt; q;
+    for (const auto&amp; [node, deg] : indegree) {
+        if (deg == 0) q.push(node);
+    }
+
+    vector&lt;string&gt; order;
+    while (!q.empty()) {
+        string cur = q.front();
+        q.pop();
+        order.push_back(cur);
+
+        if (!graph.count(cur)) continue;
+        for (const string&amp; nxt : graph.at(cur)) {
+            --indegree[nxt];
+            if (indegree[nxt] == 0) {
+                q.push(nxt);
+            }
+        }
+    }
+
+    return order;
+}
+</code></pre>
+<h4>依赖图示</h4>
+<pre><code class="language-text">CS101 -&gt; CS102 -&gt; CS201
+   \                 ^
+    -&gt; Math101 ------|
+</code></pre>
+<h3 id="9-图算法中的复杂度意识">9. 图算法中的复杂度意识</h3>
+<p>DFS 与 BFS 在邻接表表示下，时间复杂度通常都是 <code>O(V + E)</code>，其中 <code>V</code> 是点数，<code>E</code> 是边数。这个结论很重要，因为它体现了图算法不是按“所有路径数”计价，而是按“每个点、每条边至多被系统处理有限次”计价。</p>
+<p>这正是从暴力枚举到结构化搜索的本质跃迁。</p>
+<hr/>
+<h2 id="模块二-深度拓展">模块二：深度拓展</h2>
+<h3 id="1-stanford-专属-state-space-search">1. Stanford 专属：state space search</h3>
+<p>Stanford 很强调把很多“看似不是图”的题，重新视为 state space search。也就是说，节点不一定是真实地图上的点，也可能是一个字符串状态、棋盘布局、单词、页面、程序配置。只要状态之间存在合法转移，就能用 graph search。</p>
+<h3 id="2-经典面试题映射">2. 经典面试题映射</h3>
+<p>本节可直接映射到 <code>Number of Islands</code>、<code>Clone Graph</code>、<code>Course Schedule</code>、<code>Word Ladder</code>、<code>Rotting Oranges</code>、<code>Open the Lock</code>、<code>Shortest Path in Binary Matrix</code> 等经典题。</p>
+<h3 id="3-工程中的体现">3. 工程中的体现</h3>
+<p>搜索引擎爬虫、社交关系推荐、依赖构建系统、地图导航、服务调用链分析、网络拓扑发现，本质都离不开 graph traversal 与 shortest path 思维。</p>
+<hr/>
+<h2 id="模块三-课程融合注记">模块三：课程融合注记</h2>
+<h3 id="1-与-sjtu-数据结构的关系">1. 与 SJTU 数据结构的关系</h3>
+<p>SJTU 数据结构已经介绍图的表示、遍历和基本性质；CS106B 在此基础上更强调“把问题抽象成图”的能力。也就是说，前者更偏知识体系，后者更偏建模与应用。</p>
+<h3 id="2-用-cs106l-现代-c-改写">2. 用 CS106L 现代 C++ 改写</h3>
+<p>现代 C++ 中，图常可用 <code>unordered_map&lt;T, vector&lt;T&gt;&gt;</code>、<code>queue</code>、<code>stack</code>、<code>unordered_set</code> 直接表达；若节点类型更复杂，可用 <code>struct</code>、<code>tuple</code>、structured bindings；若想写更泛型的搜索框架，可结合 template 与 lambda。</p>
+<h3 id="3-与-sjtu-程设基础语法结合">3. 与 SJTU 程设基础语法结合</h3>
+<p>图题很容易暴露基础语法问题：容器是否初始化正确、遍历写法是否安全、引用和值传递是否合适、坐标边界是否完整。算法思想不能代替基本编码准确性。</p>
+<hr/>
+<h2 id="模块四-检测题目">模块四：检测题目</h2>
+<h3 id="1-概念辨析题">1. 概念辨析题</h3>
+<p>为什么说 BFS 在无权图中能保证最短路径，而 DFS 一般不能？</p>
+<details><summary>参考答案</summary>
+
+因为 BFS 按层扩张，先访问所有距离起点 1 条边的节点，再访问距离 2 条边的节点，因此第一次到达某节点时所用边数最少。DFS 则可能先沿一条很深但不短的路径走下去，因此不能保证首次找到的路径最短。
+
+</details>
+<h3 id="2-手写代码题">2. 手写代码题</h3>
+<p>写出一个函数框架 <code>bool hasPath(start, goal)</code>，用 DFS 判断图中两点是否连通。</p>
+<details><summary>参考答案</summary>
+<pre><code class="language-cpp">bool hasPathDFS(const string&amp; cur,
+                const string&amp; goal,
+                const unordered_map&lt;string, vector&lt;string&gt;&gt;&amp; graph,
+                unordered_set&lt;string&gt;&amp; visited) {
+    if (cur == goal) return true;
+    if (visited.count(cur)) return false;
+
+    visited.insert(cur);
+    for (const string&amp; nxt : graph.at(cur)) {
+        if (hasPathDFS(nxt, goal, graph, visited)) {
+            return true;
+        }
+    }
+    return false;
+}
+</code></pre>
+</details>
+<h3 id="3-复杂度分析题">3. 复杂度分析题</h3>
+<p>请推导为什么邻接表上的 BFS/DFS 时间复杂度是 <code>O(V + E)</code>。</p>
+<details><summary>参考答案</summary>
+
+每个节点最多入队 / 出队或进入递归一次，因此与节点相关的总代价是 `O(V)`；每条边在遍历某节点的邻接表时最多被检查常数次，因此与边相关的总代价是 `O(E)`。故总时间复杂度为 `O(V + E)`。
+
+</details>
+<h3 id="4-输出预测题">4. 输出预测题</h3>
+<p>若图为 <code>A -&gt; {B, C}</code>，<code>B -&gt; {D}</code>，<code>C -&gt; {}</code>，<code>D -&gt; {}</code>，且 DFS 总按邻接表顺序访问，<code>dfs(A)</code> 的一个可能输出是什么？</p>
+<details><summary>参考答案</summary>
+
+输出为 `A B D C`。
+
+</details>
+<h3 id="5-综合应用题">5. 综合应用题</h3>
+<p>“岛屿数量”这类二维网格题为什么本质上是图的连通块问题？</p>
+<details><summary>参考答案</summary>
+
+因为每个陆地格子可以视作一个节点，相邻陆地之间存在边。题目要求统计多少个互不连通的陆地区域，本质就是统计图中连通块数量。
+
+</details>
+<h3 id="6-易错陷阱题">6. 易错陷阱题</h3>
+<p>判断正误：只要图里有环，DFS 就不能使用。</p>
+<details><summary>参考答案</summary>
+
+错误。图里有环时 DFS 仍然完全可以使用，只是必须配合 `visited` 集合避免无限重复访问。
+
+</details>
+<h3 id="7-易错陷阱题">7. 易错陷阱题</h3>
+<p>为什么在 BFS 中通常在“入队时”标记 <code>visited</code>，而不是“出队时”标记？</p>
+<details><summary>参考答案</summary>
+
+因为若等到出队时才标记，多个前驱节点可能把同一节点重复入队，导致队列中出现大量重复状态。入队时立即标记，可以保证每个节点至多入队一次。
+
+</details>
+        <div class="pager">
+          <a class="pager-btn" href="04_pointer_structures.html">← 上一章</a>
+          <a class="pager-btn" href="06_dynamic_programming.html">下一章 →</a>
+        </div>
+      </article>
+    </main>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>
+    const key = 'cpp-mega-notes-theme';
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const storedTheme = localStorage.getItem(key);
+    const shouldUseDark = storedTheme ? storedTheme === 'dark' : prefersDark;
+    if (shouldUseDark) document.body.classList.add('dark');
+
+    const btn = document.getElementById('themeToggle');
+    function syncThemeButton() {
+      btn.textContent = document.body.classList.contains('dark') ? '☀️ 浅色' : '🌙 深色';
+    }
+    syncThemeButton();
+
+    btn.addEventListener('click', () => {
+      document.body.classList.toggle('dark');
+      localStorage.setItem(key, document.body.classList.contains('dark') ? 'dark' : 'light');
+      syncThemeButton();
+    });
+
+    document.querySelectorAll('pre code').forEach((el) => hljs.highlightElement(el));
+    mermaid.initialize({ startOnLoad: true, theme: document.body.classList.contains('dark') ? 'dark' : 'default' });
+  </script>
+</body>
+</html>

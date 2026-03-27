@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>07_algorithm_design</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --panel: rgba(255,255,255,.88);
+      --panel-strong: #ffffff;
+      --text: #1f2937;
+      --muted: #667085;
+      --line: #dbe3ef;
+      --primary: #2563eb;
+      --primary-soft: #e8f0ff;
+      --shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+      --code-bg: #f8fafc;
+      --quote: #f8fbff;
+    }
+    body.dark {
+      --bg: #0b1220;
+      --panel: rgba(17,24,39,.92);
+      --panel-strong: #111827;
+      --text: #e5eefc;
+      --muted: #9aa8bf;
+      --line: #24324a;
+      --primary: #60a5fa;
+      --primary-soft: rgba(96,165,250,.12);
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+      --code-bg: #0f172a;
+      --quote: #101a2d;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(37,99,235,.10), transparent 28%),
+        radial-gradient(circle at top right, rgba(99,102,241,.10), transparent 24%),
+        var(--bg);
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.75;
+    }
+    a { color: var(--primary); text-decoration: none; }
+    .layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; max-width: 1440px; margin: 0 auto; padding: 24px; }
+    .sidebar { position: sticky; top: 20px; align-self: start; max-height: calc(100vh - 40px); overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 20px; }
+    .content-wrap { min-width: 0; }
+    .hero { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 24px 28px; margin-bottom: 20px; }
+    .course-chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--primary-soft); border: 1px solid var(--line); border-radius: 999px; color: var(--primary); font-weight: 700; margin-bottom: 14px; }
+    h1 { margin: 0; font-size: 2rem; line-height: 1.25; }
+    .subtitle { margin-top: 10px; color: var(--muted); }
+    .theme-btn { border: 1px solid var(--line); background: var(--panel-strong); color: var(--text); padding: 10px 14px; border-radius: 12px; cursor: pointer; font-size: 14px; }
+    .hero-top { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+    .article { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 28px 34px; }
+    .article h1, .article h2, .article h3 { scroll-margin-top: 24px; line-height: 1.35; }
+    .article h2 { margin-top: 2.2em; padding-bottom: .35em; border-bottom: 1px solid var(--line); }
+    .article h3 { margin-top: 1.6em; }
+    .article p, .article li { font-size: 16px; }
+    .article img { max-width: 100%; border-radius: 12px; }
+    .article table { width: 100%; border-collapse: collapse; margin: 1.2rem 0; display: block; overflow-x: auto; }
+    .article th, .article td { border: 1px solid var(--line); padding: 10px 12px; vertical-align: top; }
+    .article th { background: var(--primary-soft); }
+    .article blockquote { margin: 1rem 0; padding: 12px 16px; border-left: 4px solid var(--primary); background: var(--quote); border-radius: 0 12px 12px 0; color: var(--text); }
+    .article pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 16px; padding: 16px; overflow: auto; }
+    .article code { font-family: "Cascadia Code", "Consolas", monospace; }
+    .article :not(pre) > code { background: var(--primary-soft); padding: .15em .45em; border-radius: 8px; }
+    .toc-title { margin: 0 0 12px; font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+    .toc-link { display: block; padding: 8px 10px; color: var(--text); border-radius: 10px; border: 1px solid transparent; margin-bottom: 6px; }
+    .toc-link:hover { background: var(--primary-soft); border-color: var(--line); }
+    .level-1 { font-weight: 700; }
+    .level-2 { padding-left: 18px; }
+    .level-3 { padding-left: 34px; color: var(--muted); }
+    details { border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; background: var(--panel-strong); margin: 1rem 0; }
+    summary { cursor: pointer; font-weight: 700; }
+    .pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
+    .pager-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 140px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-strong); color: var(--text); }
+    .pager-btn.disabled { opacity: .45; pointer-events: none; }
+    .toc-empty { color: var(--muted); font-size: 14px; }
+    @media (max-width: 1100px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; max-height: none; }
+      .article { padding: 22px 18px; }
+      .hero { padding: 20px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="toc-title">目录导航</div>
+      <a class="toc-link level-1" href="#07-algorithm-design-从会做题到会设计解法">07 Algorithm Design：从会做题到会设计解法</a>
+<a class="toc-link level-2" href="#模块一-正文讲解">模块一：正文讲解</a>
+<a class="toc-link level-3" href="#1-为什么-algorithm-design-是-cs106b-的真正终点">1. 为什么 algorithm design 是 CS106B 的真正终点</a>
+<a class="toc-link level-3" href="#2-设计算法的第一步-先做建模-而不是先写代码">2. 设计算法的第一步：先做建模，而不是先写代码</a>
+<a class="toc-link level-3" href="#3-从暴力法出发-baseline-永远有价值">3. 从暴力法出发：baseline 永远有价值</a>
+<a class="toc-link level-3" href="#4-常见设计策略一-分治-divide-and-conquer">4. 常见设计策略一：分治（divide and conquer）</a>
+<a class="toc-link level-3" href="#5-常见设计策略二-greedy-贪心">5. 常见设计策略二：greedy（贪心）</a>
+<a class="toc-link level-3" href="#6-常见设计策略三-backtracking-与-constraint-search">6. 常见设计策略三：backtracking 与 constraint search</a>
+<a class="toc-link level-3" href="#7-常见设计策略四-dynamic-programming">7. 常见设计策略四：dynamic programming</a>
+<a class="toc-link level-3" href="#8-常见设计策略五-reduction-把新问题化成旧问题">8. 常见设计策略五：reduction，把新问题化成旧问题</a>
+<a class="toc-link level-3" href="#9-复杂度预算-算法设计不是只求正确-还要可运行">9. 复杂度预算：算法设计不是只求正确，还要可运行</a>
+<a class="toc-link level-3" href="#10-正确性证明意识-不是-感觉对-而是-为什么对">10. 正确性证明意识：不是“感觉对”，而是“为什么对”</a>
+<a class="toc-link level-2" href="#模块二-深度拓展">模块二：深度拓展</a>
+<a class="toc-link level-3" href="#1-stanford-专属-problem-solving-比模板更重要">1. Stanford 专属：problem solving 比模板更重要</a>
+<a class="toc-link level-3" href="#2-经典面试题映射">2. 经典面试题映射</a>
+<a class="toc-link level-3" href="#3-工程中的体现">3. 工程中的体现</a>
+<a class="toc-link level-2" href="#模块三-课程融合注记">模块三：课程融合注记</a>
+<a class="toc-link level-3" href="#1-与-sjtu-数据结构的关系">1. 与 SJTU 数据结构的关系</a>
+<a class="toc-link level-3" href="#2-用-cs106l-现代-c-改写">2. 用 CS106L 现代 C++ 改写</a>
+<a class="toc-link level-3" href="#3-与-sjtu-程设基础语法结合">3. 与 SJTU 程设基础语法结合</a>
+<a class="toc-link level-2" href="#模块四-检测题目">模块四：检测题目</a>
+<a class="toc-link level-3" href="#1-概念辨析题">1. 概念辨析题</a>
+<a class="toc-link level-3" href="#2-手写代码题">2. 手写代码题</a>
+<a class="toc-link level-3" href="#3-复杂度分析题">3. 复杂度分析题</a>
+<a class="toc-link level-3" href="#4-输出预测题">4. 输出预测题</a>
+<a class="toc-link level-3" href="#5-综合应用题">5. 综合应用题</a>
+<a class="toc-link level-3" href="#6-易错陷阱题">6. 易错陷阱题</a>
+<a class="toc-link level-3" href="#7-易错陷阱题">7. 易错陷阱题</a>
+    </aside>
+    <main class="content-wrap">
+      <section class="hero">
+        <div class="hero-top">
+          <div>
+            <div class="course-chip">📘 04 CS106B</div>
+            <h1>07_algorithm_design</h1>
+            <div class="subtitle">Markdown 已转换为增强阅读版 HTML，支持代码高亮、折叠答案、Mermaid 图表、目录导航与深浅色切换。</div>
+          </div>
+          <button class="theme-btn" id="themeToggle">🌙 深色</button>
+        </div>
+      </section>
+      <article class="article markdown-body">
+        <h1 id="07-algorithm-design-从会做题到会设计解法">07 Algorithm Design：从会做题到会设计解法</h1>
+<blockquote>
+<p>参考覆盖基线：CS106B 中关于 problem solving、algorithmic strategies、trade-offs、optimization、reduction、search vs greedy vs DP 等综合性思维。<br/>
+本节定位：不再把算法看成零散技巧，而是形成“面对新题如何选模型、构思解法、分析复杂度”的整体方法论。</p>
+</blockquote>
+<hr/>
+<h2 id="模块一-正文讲解">模块一：正文讲解</h2>
+<h3 id="1-为什么-algorithm-design-是-cs106b-的真正终点">1. 为什么 algorithm design 是 CS106B 的真正终点</h3>
+<p>前面几章你已经学了 recursion、backtracking、sorting、searching、pointer structures、graph、dynamic programming。如果把这些内容只当作若干独立知识点，很容易出现一个问题：每道题都像新题，每次都要从零开始猜。CS106B 更想培养的，其实是 algorithm design 的能力——看到问题后，不是立刻写代码，而是先判断问题属于哪一类、哪种结构可以利用、哪种策略可能有效、什么复杂度才可接受。</p>
+<p>也就是说，本章讨论的不是某一个具体算法，而是“如何发明、筛选、修正算法”。这正是从会做题走向会设计算法的关键一步。</p>
+<h3 id="2-设计算法的第一步-先做建模-而不是先写代码">2. 设计算法的第一步：先做建模，而不是先写代码</h3>
+<p>很多初学者一拿到题目就开始想循环怎么写、数组怎么开、函数怎么命名。但真正高质量的解法往往在写代码前就已经决定了成败。首先要问的是：</p>
+<ul>
+<li>输入规模有多大？</li>
+<li>数据之间的关系是什么？是线性的、树形的、图状的、区间的、集合选择的？</li>
+<li>题目要求求可行解、所有解、最优解，还是计数？</li>
+<li>是否存在单调性、有序性、重复子问题、局部贪心性质？</li>
+</ul>
+<p>这些问题决定你应优先考虑 binary search、greedy、backtracking、graph search 还是 DP。算法设计的本质不是“会多少模板”，而是“会不会把题目映射到正确模型”。</p>
+<h3 id="3-从暴力法出发-baseline-永远有价值">3. 从暴力法出发：baseline 永远有价值</h3>
+<p>CS106B 很强调一个健康习惯：先想 brute force，再逐步优化。因为没有 baseline，你就很难知道自己优化了什么。</p>
+<p>例如在“找数组中两数之和等于 target”问题里：</p>
+<ul>
+<li>暴力法：双重循环枚举所有二元组；</li>
+<li>优化方向 1：排序 + 双指针；</li>
+<li>优化方向 2：哈希表记录补数。</li>
+</ul>
+<p>先有暴力法，才能清楚看到：优化究竟是靠减少比较次数、利用结构、还是增加空间换时间。</p>
+<pre><code class="language-cpp">#include &lt;vector&gt;
+using namespace std;
+
+bool twoSumBruteForce(const vector&lt;int&gt;&amp; nums, int target) {
+    for (int i = 0; i &lt; static_cast&lt;int&gt;(nums.size()); ++i) {
+        for (int j = i + 1; j &lt; static_cast&lt;int&gt;(nums.size()); ++j) {
+            if (nums[i] + nums[j] == target) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+</code></pre>
+<h4>代码解析</h4>
+<ul>
+<li>这是最直接的正确解；</li>
+<li>时间复杂度是 <code>O(n^2)</code>；</li>
+<li>它的价值不在于最终采用，而在于提供比较基准。</li>
+</ul>
+<h3 id="4-常见设计策略一-分治-divide-and-conquer">4. 常见设计策略一：分治（divide and conquer）</h3>
+<p>当一个问题能拆成若干规模更小、彼此相对独立的子问题，并且子问题结果能够合并时，分治往往是首选。例如 merge sort。</p>
+<pre><code class="language-cpp">#include &lt;vector&gt;
+using namespace std;
+
+int mergeCount(const vector&lt;int&gt;&amp; left, const vector&lt;int&gt;&amp; right) {
+    int i = 0, j = 0, count = 0;
+    while (i &lt; static_cast&lt;int&gt;(left.size()) &amp;&amp; j &lt; static_cast&lt;int&gt;(right.size())) {
+        if (left[i] &lt;= right[j]) {
+            ++i;
+        } else {
+            count += static_cast&lt;int&gt;(left.size()) - i;
+            ++j;
+        }
+    }
+    return count;
+}
+
+int countInversions(vector&lt;int&gt; nums) {
+    if (nums.size() &lt;= 1) return 0;
+
+    int mid = static_cast&lt;int&gt;(nums.size()) / 2;
+    vector&lt;int&gt; left(nums.begin(), nums.begin() + mid);
+    vector&lt;int&gt; right(nums.begin() + mid, nums.end());
+
+    int ans = countInversions(left) + countInversions(right);
+    ans += mergeCount(left, right);
+    return ans;
+}
+</code></pre>
+<p>上面的代码只展示分治视角：把整体问题拆小，再在合并阶段提取信息。尽管严格实现 inversion counting 还需要在 merge 过程中同步排序，但它很好说明一个设计思想：有时真正难点不在“把问题拆开”，而在“如何利用合并阶段”。</p>
+<h4>易错点</h4>
+<ul>
+<li>误把有重叠子问题的问题写成分治，结果重复计算严重；</li>
+<li>只会拆，不会合并；</li>
+<li>忽略递归深度与辅助空间开销。</li>
+</ul>
+<h3 id="5-常见设计策略二-greedy-贪心">5. 常见设计策略二：greedy（贪心）</h3>
+<p>贪心法的核心不是“每次选当前最大 / 最小”，而是：是否存在一种局部最优选择，可以保证导向全局最优。它的魅力在于实现简洁、效率高，但难点在于正确性证明。</p>
+<p>以区间调度为例：给定若干区间，最多能选多少个互不重叠区间？经典策略是按结束时间排序，每次优先选结束最早的区间。</p>
+<pre><code class="language-cpp">#include &lt;algorithm&gt;
+#include &lt;vector&gt;
+using namespace std;
+
+struct Interval {
+    int start;
+    int end;
+};
+
+int maxNonOverlapping(vector&lt;Interval&gt; intervals) {
+    sort(intervals.begin(), intervals.end(), [](const Interval&amp; a, const Interval&amp; b) {
+        return a.end &lt; b.end;
+    });
+
+    int count = 0;
+    int currentEnd = -1e9;
+
+    for (const auto&amp; interval : intervals) {
+        if (interval.start &gt;= currentEnd) {
+            ++count;
+            currentEnd = interval.end;
+        }
+    }
+    return count;
+}
+</code></pre>
+<h4>代码解析</h4>
+<ul>
+<li>核心不是排序本身，而是排序后形成了“结束早更优”的结构；</li>
+<li>每次尽量留出更多未来空间；</li>
+<li>贪心法常常来自交换论证（exchange argument）。</li>
+</ul>
+<h4>与暴力法对比</h4>
+<p>暴力会尝试所有区间子集；贪心通过结构性质，直接锁定一条高效选择路径。</p>
+<h3 id="6-常见设计策略三-backtracking-与-constraint-search">6. 常见设计策略三：backtracking 与 constraint search</h3>
+<p>如果问题要求找所有解、验证可行性，且当前每一步存在多个离散选择，backtracking 往往很自然。例如 N 皇后、数独、单词搜索。</p>
+<pre><code class="language-cpp">#include &lt;cmath&gt;
+#include &lt;vector&gt;
+using namespace std;
+
+bool safe(const vector&lt;int&gt;&amp; queens, int row, int col) {
+    for (int r = 0; r &lt; row; ++r) {
+        int c = queens[r];
+        if (c == col || abs(c - col) == abs(r - row)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool placeQueens(vector&lt;int&gt;&amp; queens, int row, int n) {
+    if (row == n) return true;
+
+    for (int col = 0; col &lt; n; ++col) {
+        if (safe(queens, row, col)) {
+            queens[row] = col;
+            if (placeQueens(queens, row + 1, n)) {
+                return true;
+            }
+            queens[row] = -1;
+        }
+    }
+    return false;
+}
+</code></pre>
+<h4>设计要点</h4>
+<ul>
+<li>state 是什么？这里是“前几行皇后摆放结果”；</li>
+<li>choice 是什么？这里是“当前行放哪个列”；</li>
+<li>prune 是什么？这里是“是否冲突”。</li>
+</ul>
+<p>这说明 algorithm design 中最重要的不是背模板，而是能否快速识别：当前题目到底是在做搜索、优化，还是结构遍历。</p>
+<h3 id="7-常见设计策略四-dynamic-programming">7. 常见设计策略四：dynamic programming</h3>
+<p>如果递归搜索中出现明显重叠子问题，DP 往往比纯 backtracking 更优。以 0/1 knapsack 为例：每个物品选或不选，听起来像回溯；但若状态只与“考虑到第几个物品、剩余容量多少”有关，就能转成 DP。</p>
+<pre><code class="language-cpp">#include &lt;algorithm&gt;
+#include &lt;vector&gt;
+using namespace std;
+
+int knapsack(const vector&lt;int&gt;&amp; weight,
+             const vector&lt;int&gt;&amp; value,
+             int capacity) {
+    int n = static_cast&lt;int&gt;(weight.size());
+    vector&lt;vector&lt;int&gt;&gt; dp(n + 1, vector&lt;int&gt;(capacity + 1, 0));
+
+    for (int i = 1; i &lt;= n; ++i) {
+        for (int c = 0; c &lt;= capacity; ++c) {
+            dp[i][c] = dp[i - 1][c];
+            if (c &gt;= weight[i - 1]) {
+                dp[i][c] = max(dp[i][c],
+                               dp[i - 1][c - weight[i - 1]] + value[i - 1]);
+            }
+        }
+    }
+    return dp[n][capacity];
+}
+</code></pre>
+<h4>关键理解</h4>
+<ul>
+<li>回溯视角：对每个物品做“选 / 不选”；</li>
+<li>DP 视角：相同 <code>(i, c)</code> 状态会反复出现，因此可复用；</li>
+<li>这就是从搜索到状态设计的升级。</li>
+</ul>
+<h3 id="8-常见设计策略五-reduction-把新问题化成旧问题">8. 常见设计策略五：reduction，把新问题化成旧问题</h3>
+<p>高级算法思维常常体现在 reduction。也就是说，不是每次都发明新算法，而是把新题转换成熟悉的问题。</p>
+<p>例如：</p>
+<ul>
+<li>“最少编辑次数”可转成字符串 DP；</li>
+<li>“课程是否能上完”可转成有向图判环 / topo sort；</li>
+<li>“页面最短跳转”可转成无权图 BFS；</li>
+<li>“区间是否冲突”可转成排序后扫描。</li>
+</ul>
+<p>真正强的算法设计者，不是题库背得多，而是看到陌生表述时，能迅速完成 reduction。</p>
+<h3 id="9-复杂度预算-算法设计不是只求正确-还要可运行">9. 复杂度预算：算法设计不是只求正确，还要可运行</h3>
+<p>设计算法时必须先估算复杂度预算。例如：</p>
+<ul>
+<li><code>n = 10^5</code>，<code>O(n^2)</code> 通常不可接受；</li>
+<li><code>n = 20</code>，指数搜索可能反而可行；</li>
+<li>状态数若是 <code>n * m</code>，DP 通常可行；</li>
+<li>图有 <code>V</code> 个点、<code>E</code> 条边时，<code>O(V + E)</code> 常是理想级别。</li>
+</ul>
+<p>这意味着算法选择不仅由“问题长什么样”决定，还由“输入规模允许什么样的代价”决定。</p>
+<h4>复杂度决策图示</h4>
+<pre><code class="language-text">看到题目
+   |
+   v
+先估 n 的量级
+   |
+   +--&gt; n 很小：可考虑 backtracking / subset search
+   |
+   +--&gt; n 中等且有重叠：考虑 DP
+   |
+   +--&gt; n 很大且有顺序/单调：考虑 sort / greedy / binary search
+   |
+   +--&gt; 是状态连接问题：考虑 graph search
+</code></pre>
+<h3 id="10-正确性证明意识-不是-感觉对-而是-为什么对">10. 正确性证明意识：不是“感觉对”，而是“为什么对”</h3>
+<p>CS106B 和应试课最大的不同之一，是它鼓励你解释算法为什么正确。特别是 greedy 和 pruning，如果没有证明，很容易写出“看起来合理、其实错误”的解法。</p>
+<p>常见证明思路包括：</p>
+<ul>
+<li>归纳法：递归 / DP 特别常见；</li>
+<li>循环不变量：排序、扫描、双指针常见；</li>
+<li>反证法：证明某种坏情况不可能出现；</li>
+<li>交换论证：greedy 常用。</li>
+</ul>
+<p>算法设计成熟的标志之一，就是你不仅能写出代码，还能解释：为什么一定不会漏解、不会错解、复杂度为何如此。</p>
+<hr/>
+<h2 id="模块二-深度拓展">模块二：深度拓展</h2>
+<h3 id="1-stanford-专属-problem-solving-比模板更重要">1. Stanford 专属：problem solving 比模板更重要</h3>
+<p>Stanford 风格很少把算法教学停留在“这题属于某模板，所以照抄”。它更强调：读题后先从暴力思路出发，再逐步发现结构、提出假设、验证策略、修正边界。也就是说，课程真正训练的是 algorithmic thinking，而不是题型分类记忆。</p>
+<h3 id="2-经典面试题映射">2. 经典面试题映射</h3>
+<p>本节综合映射到 <code>Two Sum</code>、<code>Interval Scheduling</code>、<code>Course Schedule</code>、<code>N-Queens</code>、<code>Knapsack</code>、<code>Word Ladder</code>、<code>Merge Intervals</code>、<code>Search in Rotated Sorted Array</code> 等题。重点不是这些题本身，而是它们分别代表 hashing、greedy、graph、backtracking、DP、sorting + structure 等策略类别。</p>
+<h3 id="3-工程中的体现">3. 工程中的体现</h3>
+<p>工程里的算法设计往往体现在：缓存策略设计、推荐排序、任务调度、日志聚合、构建依赖、路径规划、查询优化。真实系统很少直接问“你会不会 LIS”，但会频繁要求你在复杂约束下挑选合适策略并权衡时间、空间、实现复杂度与可维护性。</p>
+<hr/>
+<h2 id="模块三-课程融合注记">模块三：课程融合注记</h2>
+<h3 id="1-与-sjtu-数据结构的关系">1. 与 SJTU 数据结构的关系</h3>
+<p>SJTU 数据结构像是给你一套“工具箱”：数组、链表、树、堆、图、哈希表。CS106B 的 algorithm design 则进一步教你：面对问题时如何选工具、如何组合工具、如何根据结构和复杂度预算决策。没有数据结构，算法无处落地；没有算法设计，数据结构只是静态名词。</p>
+<h3 id="2-用-cs106l-现代-c-改写">2. 用 CS106L 现代 C++ 改写</h3>
+<p>现代 C++ 让算法设计更聚焦思想而不是杂务。例如：<code>std::sort</code>、<code>std::lower_bound</code>、<code>std::priority_queue</code>、ranges、lambda comparator、<code>unordered_map</code>、<code>optional</code>、<code>tuple</code>、smart pointers 等，都能减少样板代码，让你把精力放在建模与策略选择上。</p>
+<h3 id="3-与-sjtu-程设基础语法结合">3. 与 SJTU 程设基础语法结合</h3>
+<p>再好的算法设计也必须落到准确实现上：边界条件、类型选择、引用传递、容器操作、递归终止条件、循环变量、复杂度分析表达，全都依赖扎实的基础语法。SJTU 程设训练“写得出来”，CS106B 训练“为何这样设计”。两者结合，才真正完整。</p>
+<hr/>
+<h2 id="模块四-检测题目">模块四：检测题目</h2>
+<h3 id="1-概念辨析题">1. 概念辨析题</h3>
+<p>algorithm design 与单纯“会写几个经典算法”最核心的区别是什么？</p>
+<details><summary>参考答案</summary>
+
+会写经典算法只说明你知道一些现成工具；algorithm design 更强调面对新问题时，能够从问题建模、结构识别、复杂度预算、策略选择、正确性论证等角度，自主构造合适解法。
+
+</details>
+<h3 id="2-手写代码题">2. 手写代码题</h3>
+<p>请写出一个利用排序后线性扫描判断数组中是否存在重复元素的函数。</p>
+<details><summary>参考答案</summary>
+<pre><code class="language-cpp">bool containsDuplicate(vector&lt;int&gt; nums) {
+    sort(nums.begin(), nums.end());
+    for (int i = 1; i &lt; (int)nums.size(); ++i) {
+        if (nums[i] == nums[i - 1]) {
+            return true;
+        }
+    }
+    return false;
+}
+</code></pre>
+</details>
+<h3 id="3-复杂度分析题">3. 复杂度分析题</h3>
+<p>若某题先排序 <code>O(n log n)</code>，再线性扫描 <code>O(n)</code>，为什么总复杂度仍写作 <code>O(n log n)</code>？请写出完整说明。</p>
+<details><summary>参考答案</summary>
+
+总复杂度为 `O(n log n) + O(n)`。在渐进表示中，增长更快的主导项决定整体量级。由于 `n log n` 比 `n` 增长更快，因此总复杂度记为 `O(n log n)`。
+
+</details>
+<h3 id="4-输出预测题">4. 输出预测题</h3>
+<p>若区间集合按结束时间从小到大排序后为 <code>[(1,2), (2,3), (1,4), (3,5)]</code>，按“能选就选”的 greedy 策略最多选几个？</p>
+<details><summary>参考答案</summary>
+
+可选 `(1,2)`、`(2,3)`、`(3,5)`，共 `3` 个。
+
+</details>
+<h3 id="5-综合应用题">5. 综合应用题</h3>
+<p>当你拿到一道新题时，为什么建议先想暴力法，再想优化？</p>
+<details><summary>参考答案</summary>
+
+因为暴力法通常最容易保证正确，能帮助我们理解问题边界与搜索空间；在此基础上再观察重复计算、结构性质、单调性、有序性、剪枝机会，优化方向会更清晰。没有 baseline，很多“优化”其实只是拍脑袋。
+
+</details>
+<h3 id="6-易错陷阱题">6. 易错陷阱题</h3>
+<p>判断正误：只要一个算法跑得快，它就是好算法，是否容易证明正确并不重要。</p>
+<details><summary>参考答案</summary>
+
+错误。一个快但不可靠、无法论证正确性的算法，在课程、面试和工程里都风险很大。算法设计不仅追求效率，也要求正确性、可解释性和可维护性。
+
+</details>
+<h3 id="7-易错陷阱题">7. 易错陷阱题</h3>
+<p>为什么很多题目不能只靠“看起来最顺手的模板”直接开写？</p>
+<details><summary>参考答案</summary>
+
+因为同一题目表面现象可能误导你。例如看见网格不一定就是 DP，看见树不一定只用递归，看见“最优”不一定就是 DP。若不先做建模与复杂度预算，容易把问题套进错误模板，导致复杂度过高或逻辑不成立。
+
+</details>
+        <div class="pager">
+          <a class="pager-btn" href="06_dynamic_programming.html">← 上一章</a>
+          <span class="pager-btn disabled">下一章 →</span>
+        </div>
+      </article>
+    </main>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>
+    const key = 'cpp-mega-notes-theme';
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const storedTheme = localStorage.getItem(key);
+    const shouldUseDark = storedTheme ? storedTheme === 'dark' : prefersDark;
+    if (shouldUseDark) document.body.classList.add('dark');
+
+    const btn = document.getElementById('themeToggle');
+    function syncThemeButton() {
+      btn.textContent = document.body.classList.contains('dark') ? '☀️ 浅色' : '🌙 深色';
+    }
+    syncThemeButton();
+
+    btn.addEventListener('click', () => {
+      document.body.classList.toggle('dark');
+      localStorage.setItem(key, document.body.classList.contains('dark') ? 'dark' : 'light');
+      syncThemeButton();
+    });
+
+    document.querySelectorAll('pre code').forEach((el) => hljs.highlightElement(el));
+    mermaid.initialize({ startOnLoad: true, theme: document.body.classList.contains('dark') ? 'dark' : 'default' });
+  </script>
+</body>
+</html>

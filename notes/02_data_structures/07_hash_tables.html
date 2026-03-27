@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>07_hash_tables</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --panel: rgba(255,255,255,.88);
+      --panel-strong: #ffffff;
+      --text: #1f2937;
+      --muted: #667085;
+      --line: #dbe3ef;
+      --primary: #2563eb;
+      --primary-soft: #e8f0ff;
+      --shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+      --code-bg: #f8fafc;
+      --quote: #f8fbff;
+    }
+    body.dark {
+      --bg: #0b1220;
+      --panel: rgba(17,24,39,.92);
+      --panel-strong: #111827;
+      --text: #e5eefc;
+      --muted: #9aa8bf;
+      --line: #24324a;
+      --primary: #60a5fa;
+      --primary-soft: rgba(96,165,250,.12);
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+      --code-bg: #0f172a;
+      --quote: #101a2d;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(37,99,235,.10), transparent 28%),
+        radial-gradient(circle at top right, rgba(99,102,241,.10), transparent 24%),
+        var(--bg);
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.75;
+    }
+    a { color: var(--primary); text-decoration: none; }
+    .layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; max-width: 1440px; margin: 0 auto; padding: 24px; }
+    .sidebar { position: sticky; top: 20px; align-self: start; max-height: calc(100vh - 40px); overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 20px; }
+    .content-wrap { min-width: 0; }
+    .hero { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 24px 28px; margin-bottom: 20px; }
+    .course-chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--primary-soft); border: 1px solid var(--line); border-radius: 999px; color: var(--primary); font-weight: 700; margin-bottom: 14px; }
+    h1 { margin: 0; font-size: 2rem; line-height: 1.25; }
+    .subtitle { margin-top: 10px; color: var(--muted); }
+    .theme-btn { border: 1px solid var(--line); background: var(--panel-strong); color: var(--text); padding: 10px 14px; border-radius: 12px; cursor: pointer; font-size: 14px; }
+    .hero-top { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+    .article { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 28px 34px; }
+    .article h1, .article h2, .article h3 { scroll-margin-top: 24px; line-height: 1.35; }
+    .article h2 { margin-top: 2.2em; padding-bottom: .35em; border-bottom: 1px solid var(--line); }
+    .article h3 { margin-top: 1.6em; }
+    .article p, .article li { font-size: 16px; }
+    .article img { max-width: 100%; border-radius: 12px; }
+    .article table { width: 100%; border-collapse: collapse; margin: 1.2rem 0; display: block; overflow-x: auto; }
+    .article th, .article td { border: 1px solid var(--line); padding: 10px 12px; vertical-align: top; }
+    .article th { background: var(--primary-soft); }
+    .article blockquote { margin: 1rem 0; padding: 12px 16px; border-left: 4px solid var(--primary); background: var(--quote); border-radius: 0 12px 12px 0; color: var(--text); }
+    .article pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 16px; padding: 16px; overflow: auto; }
+    .article code { font-family: "Cascadia Code", "Consolas", monospace; }
+    .article :not(pre) > code { background: var(--primary-soft); padding: .15em .45em; border-radius: 8px; }
+    .toc-title { margin: 0 0 12px; font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+    .toc-link { display: block; padding: 8px 10px; color: var(--text); border-radius: 10px; border: 1px solid transparent; margin-bottom: 6px; }
+    .toc-link:hover { background: var(--primary-soft); border-color: var(--line); }
+    .level-1 { font-weight: 700; }
+    .level-2 { padding-left: 18px; }
+    .level-3 { padding-left: 34px; color: var(--muted); }
+    details { border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; background: var(--panel-strong); margin: 1rem 0; }
+    summary { cursor: pointer; font-weight: 700; }
+    .pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
+    .pager-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 140px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-strong); color: var(--text); }
+    .pager-btn.disabled { opacity: .45; pointer-events: none; }
+    .toc-empty { color: var(--muted); font-size: 14px; }
+    @media (max-width: 1100px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; max-height: none; }
+      .article { padding: 22px 18px; }
+      .hero { padding: 20px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="toc-title">目录导航</div>
+      <a class="toc-link level-1" href="#07-hash-tables-散列表-哈希函数与冲突处理">07 Hash Tables：散列表、哈希函数与冲突处理</a>
+<a class="toc-link level-2" href="#模块一-正文讲解">模块一：正文讲解</a>
+<a class="toc-link level-3" href="#1-散列思想-由关键字直接定位">1. 散列思想：由关键字直接定位</a>
+<a class="toc-link level-3" href="#2-哈希函数的要求">2. 哈希函数的要求</a>
+<a class="toc-link level-3" href="#3-冲突不可避免">3. 冲突不可避免</a>
+<a class="toc-link level-3" href="#4-拉链法-separate-chaining">4. 拉链法（separate chaining）</a>
+<a class="toc-link level-3" href="#5-开放寻址法-open-addressing">5. 开放寻址法（open addressing）</a>
+<a class="toc-link level-3" href="#6-装填因子-load-factor">6. 装填因子（load factor）</a>
+<a class="toc-link level-3" href="#7-平均查找长度-asl">7. 平均查找长度 ASL</a>
+<a class="toc-link level-3" href="#8-散列表与其他查找结构比较">8. 散列表与其他查找结构比较</a>
+<a class="toc-link level-3" href="#各操作时间复杂度总览表">各操作时间复杂度总览表</a>
+<a class="toc-link level-2" href="#模块二-应试考点">模块二：应试考点</a>
+<a class="toc-link level-3" href="#1-期末常见考法">1. 期末常见考法</a>
+<a class="toc-link level-3" href="#2-复杂度推导套路">2. 复杂度推导套路</a>
+<a class="toc-link level-3" href="#3-手写代码评分关键步骤">3. 手写代码评分关键步骤</a>
+<a class="toc-link level-3" href="#4-易混淆概念对比">4. 易混淆概念对比</a>
+<a class="toc-link level-2" href="#模块三-课程融合注记">模块三：课程融合注记</a>
+<a class="toc-link level-2" href="#模块四-检测题目">模块四：检测题目</a>
+<a class="toc-link level-3" href="#1-概念辨析题">1. 概念辨析题</a>
+<a class="toc-link level-3" href="#2-手写代码题">2. 手写代码题</a>
+<a class="toc-link level-3" href="#3-复杂度分析题">3. 复杂度分析题</a>
+<a class="toc-link level-3" href="#4-输出预测题">4. 输出预测题</a>
+<a class="toc-link level-3" href="#5-综合应用题">5. 综合应用题</a>
+<a class="toc-link level-3" href="#6-易错陷阱题">6. 易错陷阱题</a>
+<a class="toc-link level-3" href="#7-比较题">7. 比较题</a>
+<a class="toc-link level-3" href="#8-应用题">8. 应用题</a>
+    </aside>
+    <main class="content-wrap">
+      <section class="hero">
+        <div class="hero-top">
+          <div>
+            <div class="course-chip">📘 02 Data Structures</div>
+            <h1>07_hash_tables</h1>
+            <div class="subtitle">Markdown 已转换为增强阅读版 HTML，支持代码高亮、折叠答案、Mermaid 图表、目录导航与深浅色切换。</div>
+          </div>
+          <button class="theme-btn" id="themeToggle">🌙 深色</button>
+        </div>
+      </section>
+      <article class="article markdown-body">
+        <h1 id="07-hash-tables-散列表-哈希函数与冲突处理">07 Hash Tables：散列表、哈希函数与冲突处理</h1>
+<blockquote>
+<p>对应教材主线：查找表、散列思想、hash function、冲突、拉链法、开放寻址法及性能分析。<br/>
+本节目标：理解“以空间换时间”的查找思想，掌握常见冲突处理方法与装填因子对性能的影响。</p>
+</blockquote>
+<hr/>
+<h2 id="模块一-正文讲解">模块一：正文讲解</h2>
+<p>顺序查找是 <code>O(n)</code>，BST 平均可到 <code>O(log n)</code>，那么还能不能更快？教材在查找章节中给出的答案是：若允许通过关键字直接计算存储位置，就有机会把平均查找时间降到接近 <code>O(1)</code>。这就是 <strong>hash table</strong> 的核心思想。</p>
+<h3 id="1-散列思想-由关键字直接定位">1. 散列思想：由关键字直接定位</h3>
+<p>若有一个函数 <code>H(key)</code>，能把关键字映射到表地址，那么查找时不必比较很多次，而是直接到该地址查看。理想情况下，一次命中即可。</p>
+<p>例如简单地用：</p>
+<p><code>H(key) = key % m</code></p>
+<p>若 <code>m</code> 选得合适，关键字分布较均匀，查找速度就非常快。</p>
+<h4>ASCII 图示：散列映射</h4>
+<pre><code class="language-text">key: 18  41  22  44  59
+
+H(key) = key % 10
+
+18 -&gt; 8
+41 -&gt; 1
+22 -&gt; 2
+44 -&gt; 4
+59 -&gt; 9
+</code></pre>
+<h3 id="2-哈希函数的要求">2. 哈希函数的要求</h3>
+<p>好的 hash function 应尽量满足：</p>
+<ol>
+<li>计算简单  </li>
+<li>地址分布均匀  </li>
+<li>尽量减少冲突  </li>
+</ol>
+<p>教材会介绍直接定址法、除留余数法、数字分析法、平方取中法等。考试里最常见还是除留余数法：</p>
+<p><code>H(key) = key mod p</code></p>
+<p>其中 <code>p</code> 常取不大于表长的质数。</p>
+<h3 id="3-冲突不可避免">3. 冲突不可避免</h3>
+<p>由于关键字集合往往远大于表地址范围，不同 key 可能映射到同一地址，这称为 <strong>collision</strong>。例如：</p>
+<pre><code class="language-text">H(18) = 8
+H(28) = 8
+H(38) = 8
+</code></pre>
+<p>因此散列表设计的重点不仅是哈希函数，还包括<strong>冲突处理</strong>。</p>
+<h3 id="4-拉链法-separate-chaining">4. 拉链法（separate chaining）</h3>
+<p>拉链法的做法是：每个表项不只存一个元素，而是存一个链表头，所有映射到同一地址的元素都挂到这条链上。</p>
+<h4>ASCII 图示：拉链法</h4>
+<pre><code class="language-text">index
+0 -&gt; NULL
+1 -&gt; 41 -&gt; 51 -&gt; NULL
+2 -&gt; 22 -&gt; NULL
+3 -&gt; NULL
+4 -&gt; 44 -&gt; NULL
+5 -&gt; NULL
+8 -&gt; 18 -&gt; 28 -&gt; 38 -&gt; NULL
+9 -&gt; 59 -&gt; NULL
+</code></pre>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+struct HashNode {
+    int key;
+    HashNode* next;
+    HashNode(int value, HashNode* nxt = nullptr) : key(value), next(nxt) {}
+};
+
+class HashTableChaining {
+private:
+    static const int M = 10;
+    HashNode* table[M];
+
+    int hash(int key) const {
+        return key % M;
+    }
+
+public:
+    HashTableChaining() {
+        for (int i = 0; i &lt; M; ++i) {
+            table[i] = nullptr;
+        }
+    }
+
+    void insert(int key) {
+        int idx = hash(key);
+        table[idx] = new HashNode(key, table[idx]);
+    }
+
+    bool search(int key) const {
+        int idx = hash(key);
+        HashNode* cur = table[idx];
+        while (cur != nullptr) {
+            if (cur-&gt;key == key) {
+                return true;
+            }
+            cur = cur-&gt;next;
+        }
+        return false;
+    }
+};
+</code></pre>
+<h4>代码解析</h4>
+<p>拉链法中，插入通常比较简单，直接头插到对应桶链表。查找时先算桶号，再在该链中线性扫描。若分布均匀，链不会太长，平均效率仍很高。</p>
+<h4>易错点</h4>
+<ol>
+<li>认为发生冲突就说明哈希函数错误。其实冲突是正常现象。  </li>
+<li>拉链法查找时忘记只扫描对应桶，而不是全表扫描。  </li>
+</ol>
+<h3 id="5-开放寻址法-open-addressing">5. 开放寻址法（open addressing）</h3>
+<p>开放寻址法不使用链表，而是在发生冲突时继续探测其他空位置。常见方法：</p>
+<ul>
+<li>线性探测：<code>(H(key) + i) mod m</code> </li>
+<li>二次探测：<code>(H(key) + i^2) mod m</code> </li>
+<li>双重散列  </li>
+</ul>
+<h4>线性探测示意</h4>
+<pre><code class="language-text">表长 m = 10
+插入 18 -&gt; 8
+插入 28 -&gt; 8 冲突 -&gt; 9
+插入 38 -&gt; 8 冲突 -&gt; 9 冲突 -&gt; 0
+</code></pre>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+class HashTableOpenAddressing {
+private:
+    static const int M = 11;
+    int table[M];
+    bool used[M];
+
+    int hash(int key) const {
+        return key % M;
+    }
+
+public:
+    HashTableOpenAddressing() {
+        for (int i = 0; i &lt; M; ++i) {
+            used[i] = false;
+        }
+    }
+
+    bool insert(int key) {
+        int idx = hash(key);
+        int start = idx;
+
+        while (used[idx]) {
+            idx = (idx + 1) % M;      // 线性探测
+            if (idx == start) {
+                return false;          // 表满
+            }
+        }
+
+        table[idx] = key;
+        used[idx] = true;
+        return true;
+    }
+
+    bool search(int key) const {
+        int idx = hash(key);
+        int start = idx;
+
+        while (used[idx]) {
+            if (table[idx] == key) {
+                return true;
+            }
+            idx = (idx + 1) % M;
+            if (idx == start) {
+                break;
+            }
+        }
+        return false;
+    }
+};
+</code></pre>
+<h4>代码解析</h4>
+<p>开放寻址法中，所有元素都在主表内，没有链表额外开销。但删除会更麻烦，因为简单清空可能破坏后续探测链，因此常需要“删除标记”。</p>
+<h3 id="6-装填因子-load-factor">6. 装填因子（load factor）</h3>
+<p>装填因子是散列表性能分析的核心参数：</p>
+<p><code>α = 元素个数 / 表长</code></p>
+<p>它表示表有多“满”。</p>
+<ul>
+<li>对拉链法，<code>α</code> 可超过 1  </li>
+<li>对开放寻址法，<code>α</code> 必须小于 1  </li>
+</ul>
+<p>随着 <code>α</code> 增大，冲突概率上升，平均查找长度也会变长。因此真实系统里常通过 <strong>rehashing / resize</strong> 控制装填因子。</p>
+<h3 id="7-平均查找长度-asl">7. 平均查找长度 ASL</h3>
+<p>教材很重视 ASL（Average Search Length）。它表示平均一次查找所需比较次数。散列表优秀之处在于，在哈希函数合适、装填因子适中时，ASL 可以接近常数。</p>
+<p>但要牢记：</p>
+<ul>
+<li>平均查找：常接近 <code>O(1)</code> </li>
+<li>最坏情况：仍可能退化到 <code>O(n)</code> </li>
+</ul>
+<h3 id="8-散列表与其他查找结构比较">8. 散列表与其他查找结构比较</h3>
+<p>散列表并不“万能”。它擅长快速判存在、插入、删除，但不擅长：</p>
+<ul>
+<li>维护有序性  </li>
+<li>区间查询  </li>
+<li>输出有序遍历结果  </li>
+</ul>
+<p>这也是为什么 <code>unordered_map</code> 很快，但若你需要有序迭代，往往仍选 <code>map</code>。</p>
+<h3 id="各操作时间复杂度总览表">各操作时间复杂度总览表</h3>
+<table>
+<thead>
+<tr>
+<th>结构 / 操作</th>
+<th style="text-align: right;">search</th>
+<th style="text-align: right;">insert</th>
+<th style="text-align: right;">delete</th>
+<th style="text-align: right;">ordered traversal</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hash Table（平均）</td>
+<td style="text-align: right;"><code>O(1)</code></td>
+<td style="text-align: right;"><code>O(1)</code></td>
+<td style="text-align: right;"><code>O(1)</code></td>
+<td style="text-align: right;">不擅长</td>
+</tr>
+<tr>
+<td>Hash Table（最坏）</td>
+<td style="text-align: right;"><code>O(n)</code></td>
+<td style="text-align: right;"><code>O(n)</code></td>
+<td style="text-align: right;"><code>O(n)</code></td>
+<td style="text-align: right;">不擅长</td>
+</tr>
+<tr>
+<td>BST / Balanced BST</td>
+<td style="text-align: right;"><code>O(log n)</code></td>
+<td style="text-align: right;"><code>O(log n)</code></td>
+<td style="text-align: right;"><code>O(log n)</code></td>
+<td style="text-align: right;"><code>O(n)</code> 可有序</td>
+</tr>
+</tbody>
+</table>
+<hr/>
+<h2 id="模块二-应试考点">模块二：应试考点</h2>
+<h3 id="1-期末常见考法">1. 期末常见考法</h3>
+<ol>
+<li>根据给定哈希函数，模拟插入过程。  </li>
+<li>区分拉链法与开放寻址法。  </li>
+<li>计算装填因子与 ASL。  </li>
+<li>比较散列表与二叉查找树的适用场景。  </li>
+<li>说明开放寻址删除为什么不能简单清空。  </li>
+</ol>
+<h3 id="2-复杂度推导套路">2. 复杂度推导套路</h3>
+<ul>
+<li>哈希表通常强调平均复杂度，而非最坏复杂度。  </li>
+<li>分析时要把“哈希函数分布均匀、装填因子较低”作为平均性能好的前提。  </li>
+<li>若题目问最坏情况，必须敢写 <code>O(n)</code>，不能机械写 <code>O(1)</code>。  </li>
+</ul>
+<h3 id="3-手写代码评分关键步骤">3. 手写代码评分关键步骤</h3>
+<ul>
+<li>哈希地址计算要正确。  </li>
+<li>冲突后探测序列不能写错。  </li>
+<li>拉链法插入需正确挂链。  </li>
+<li>开放寻址查找要按与插入一致的探测顺序继续找。  </li>
+</ul>
+<h3 id="4-易混淆概念对比">4. 易混淆概念对比</h3>
+<table>
+<thead>
+<tr>
+<th>易混点</th>
+<th>正确理解</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>哈希函数好就不会冲突</td>
+<td>错，冲突只可减少，不可完全避免</td>
+</tr>
+<tr>
+<td>hash table 查找永远 <code>O(1)</code></td>
+<td>平均接近 <code>O(1)</code>，最坏可能 <code>O(n)</code></td>
+</tr>
+<tr>
+<td>拉链法 vs 开放寻址法</td>
+<td>前者链外存，后者表内探测</td>
+</tr>
+<tr>
+<td>装填因子越大越好</td>
+<td>错，过大意味着冲突严重</td>
+</tr>
+</tbody>
+</table>
+<hr/>
+<h2 id="模块三-课程融合注记">模块三：课程融合注记</h2>
+<ul>
+<li><strong>与 SJTU 程序设计（C++）的关系</strong>：散列表实现需要数组、链表、模运算、类封装等基础能力。  </li>
+<li><strong>与 CS106B 的关系</strong>：大量算法题用 hash 来做去重、计数、two-sum、前缀和优化。很多看似“算法技巧”的题，本质都是用散列表把查找从 <code>O(n)</code> 降到平均 <code>O(1)</code>。  </li>
+<li><strong>与 CS106L 的关系</strong>：<code>std::unordered_set</code> 与 <code>std::unordered_map</code> 正是哈希表思想的 STL 实现；而 <code>set</code> / <code>map</code> 则对应 balanced BST。两者选择，本质上就是“是否需要有序性”与“平均常数时间”之间的权衡。  </li>
+<li><strong>与 SJTU 程序设计基础语法的支撑关系</strong>：链地址法依赖链表实现，开放寻址依赖数组与状态标记，都是基础语法与指针能力的直接应用。  </li>
+</ul>
+<p>STL 对应关系：</p>
+<table>
+<thead>
+<tr>
+<th>本章结构</th>
+<th>STL 对应</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hash Table</td>
+<td><code>std::unordered_set</code>, <code>std::unordered_map</code></td>
+</tr>
+<tr>
+<td>Chaining / Open addressing</td>
+<td>STL 底层实现思想参考</td>
+</tr>
+<tr>
+<td>Ordered map 对照</td>
+<td><code>std::map</code>, <code>std::set</code></td>
+</tr>
+</tbody>
+</table>
+<hr/>
+<h2 id="模块四-检测题目">模块四：检测题目</h2>
+<h3 id="1-概念辨析题">1. 概念辨析题</h3>
+<p>哈希表为什么常被称为“以空间换时间”？</p>
+<details><summary>参考答案</summary>
+
+因为它通过预留一张较大的地址表，让关键字可直接或近似直接定位，从而减少比较次数、提高查找速度；代价是需要额外表空间，并且可能存在空槽浪费。
+
+</details>
+<h3 id="2-手写代码题">2. 手写代码题</h3>
+<p>写出一个简单哈希函数 <code>int hash(int key)</code>，表长为 <code>11</code>，使用除留余数法。</p>
+<details><summary>参考答案</summary>
+<pre><code class="language-cpp">int hash(int key) {
+    return key % 11;
+}
+</code></pre>
+</details>
+<h3 id="3-复杂度分析题">3. 复杂度分析题</h3>
+<p>说明哈希表查找为何常说是平均 <code>O(1)</code> 而不是绝对 <code>O(1)</code>。</p>
+<details><summary>参考答案</summary>
+
+因为平均情况下，在哈希函数分布均匀、装填因子合理时，只需访问常数个位置即可找到元素；但若冲突严重，可能需要探测或遍历很长链，最坏仍会达到 `O(n)`。
+
+</details>
+<h3 id="4-输出预测题">4. 输出预测题</h3>
+<p>设表长 <code>10</code>，哈希函数 <code>H(key)=key%10</code>，线性探测插入 <code>18, 28, 38</code> 后，它们分别落在哪些位置？</p>
+<details><summary>参考答案</summary>
+
+`18` 落在 8；`28` 原应在 8，冲突后落在 9；`38` 原应在 8，8 和 9 已占用，因此落在 0。
+
+</details>
+<h3 id="5-综合应用题">5. 综合应用题</h3>
+<p>在什么场景下更适合选 <code>unordered_map</code> 而不是 <code>map</code>？</p>
+<details><summary>参考答案</summary>
+
+当主要需求是快速插入、删除、查找，且不要求键有序、不需要区间查询时，更适合 `unordered_map`，因为其平均复杂度通常接近 `O(1)`。
+
+</details>
+<h3 id="6-易错陷阱题">6. 易错陷阱题</h3>
+<p>判断：若使用拉链法，则装填因子绝不能超过 1。</p>
+<details><summary>参考答案</summary>
+
+错误。拉链法允许多个元素挂在同一桶上，因此装填因子可以超过 1；只是装填因子过大时链会变长，平均查找性能下降。
+
+</details>
+<h3 id="7-比较题">7. 比较题</h3>
+<p>拉链法与开放寻址法相比，各自一个显著优点是什么？</p>
+<details><summary>参考答案</summary>
+
+拉链法的优点是删除较方便，且表满压力较小；开放寻址法的优点是元素都在数组中，局部性较好，不需要链表指针额外空间。
+
+</details>
+<h3 id="8-应用题">8. 应用题</h3>
+<p>若需要维护一组学生学号，并频繁判断“某学号是否已经出现过”，散列表为什么通常比顺序表更合适？</p>
+<details><summary>参考答案</summary>
+
+因为顺序表查找通常要线性扫描，复杂度为 `O(n)`；散列表在平均情况下可通过哈希地址快速定位，查找接近 `O(1)`，更适合高频存在性判定。
+
+</details>
+        <div class="pager">
+          <a class="pager-btn" href="06_balanced_trees.html">← 上一章</a>
+          <a class="pager-btn" href="08_graphs.html">下一章 →</a>
+        </div>
+      </article>
+    </main>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>
+    const key = 'cpp-mega-notes-theme';
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const storedTheme = localStorage.getItem(key);
+    const shouldUseDark = storedTheme ? storedTheme === 'dark' : prefersDark;
+    if (shouldUseDark) document.body.classList.add('dark');
+
+    const btn = document.getElementById('themeToggle');
+    function syncThemeButton() {
+      btn.textContent = document.body.classList.contains('dark') ? '☀️ 浅色' : '🌙 深色';
+    }
+    syncThemeButton();
+
+    btn.addEventListener('click', () => {
+      document.body.classList.toggle('dark');
+      localStorage.setItem(key, document.body.classList.contains('dark') ? 'dark' : 'light');
+      syncThemeButton();
+    });
+
+    document.querySelectorAll('pre code').forEach((el) => hljs.highlightElement(el));
+    mermaid.initialize({ startOnLoad: true, theme: document.body.classList.contains('dark') ? 'dark' : 'default' });
+  </script>
+</body>
+</html>

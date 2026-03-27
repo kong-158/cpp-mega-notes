@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03_arrays_strings</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --panel: rgba(255,255,255,.88);
+      --panel-strong: #ffffff;
+      --text: #1f2937;
+      --muted: #667085;
+      --line: #dbe3ef;
+      --primary: #2563eb;
+      --primary-soft: #e8f0ff;
+      --shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+      --code-bg: #f8fafc;
+      --quote: #f8fbff;
+    }
+    body.dark {
+      --bg: #0b1220;
+      --panel: rgba(17,24,39,.92);
+      --panel-strong: #111827;
+      --text: #e5eefc;
+      --muted: #9aa8bf;
+      --line: #24324a;
+      --primary: #60a5fa;
+      --primary-soft: rgba(96,165,250,.12);
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+      --code-bg: #0f172a;
+      --quote: #101a2d;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(37,99,235,.10), transparent 28%),
+        radial-gradient(circle at top right, rgba(99,102,241,.10), transparent 24%),
+        var(--bg);
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.75;
+    }
+    a { color: var(--primary); text-decoration: none; }
+    .layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; max-width: 1440px; margin: 0 auto; padding: 24px; }
+    .sidebar { position: sticky; top: 20px; align-self: start; max-height: calc(100vh - 40px); overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 20px; }
+    .content-wrap { min-width: 0; }
+    .hero { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 24px 28px; margin-bottom: 20px; }
+    .course-chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--primary-soft); border: 1px solid var(--line); border-radius: 999px; color: var(--primary); font-weight: 700; margin-bottom: 14px; }
+    h1 { margin: 0; font-size: 2rem; line-height: 1.25; }
+    .subtitle { margin-top: 10px; color: var(--muted); }
+    .theme-btn { border: 1px solid var(--line); background: var(--panel-strong); color: var(--text); padding: 10px 14px; border-radius: 12px; cursor: pointer; font-size: 14px; }
+    .hero-top { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+    .article { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 28px 34px; }
+    .article h1, .article h2, .article h3 { scroll-margin-top: 24px; line-height: 1.35; }
+    .article h2 { margin-top: 2.2em; padding-bottom: .35em; border-bottom: 1px solid var(--line); }
+    .article h3 { margin-top: 1.6em; }
+    .article p, .article li { font-size: 16px; }
+    .article img { max-width: 100%; border-radius: 12px; }
+    .article table { width: 100%; border-collapse: collapse; margin: 1.2rem 0; display: block; overflow-x: auto; }
+    .article th, .article td { border: 1px solid var(--line); padding: 10px 12px; vertical-align: top; }
+    .article th { background: var(--primary-soft); }
+    .article blockquote { margin: 1rem 0; padding: 12px 16px; border-left: 4px solid var(--primary); background: var(--quote); border-radius: 0 12px 12px 0; color: var(--text); }
+    .article pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 16px; padding: 16px; overflow: auto; }
+    .article code { font-family: "Cascadia Code", "Consolas", monospace; }
+    .article :not(pre) > code { background: var(--primary-soft); padding: .15em .45em; border-radius: 8px; }
+    .toc-title { margin: 0 0 12px; font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+    .toc-link { display: block; padding: 8px 10px; color: var(--text); border-radius: 10px; border: 1px solid transparent; margin-bottom: 6px; }
+    .toc-link:hover { background: var(--primary-soft); border-color: var(--line); }
+    .level-1 { font-weight: 700; }
+    .level-2 { padding-left: 18px; }
+    .level-3 { padding-left: 34px; color: var(--muted); }
+    details { border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; background: var(--panel-strong); margin: 1rem 0; }
+    summary { cursor: pointer; font-weight: 700; }
+    .pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
+    .pager-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 140px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-strong); color: var(--text); }
+    .pager-btn.disabled { opacity: .45; pointer-events: none; }
+    .toc-empty { color: var(--muted); font-size: 14px; }
+    @media (max-width: 1100px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; max-height: none; }
+      .article { padding: 22px 18px; }
+      .hero { padding: 20px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="toc-title">目录导航</div>
+      <a class="toc-link level-1" href="#03-arrays-and-strings-数组-字符序列与顺序存储基础">03 Arrays and Strings：数组、字符序列与顺序存储基础</a>
+<a class="toc-link level-2" href="#模块一-正文讲解">模块一：正文讲解</a>
+<a class="toc-link level-3" href="#易错点总结">易错点总结</a>
+<a class="toc-link level-2" href="#模块二-应试考点">模块二：应试考点</a>
+<a class="toc-link level-3" href="#历年常见题型举例">历年常见题型举例</a>
+<a class="toc-link level-2" href="#模块三-课程融合注记">模块三：课程融合注记</a>
+<a class="toc-link level-2" href="#模块四-检测题目">模块四：检测题目</a>
+<a class="toc-link level-3" href="#1-概念辨析题">1. 概念辨析题</a>
+<a class="toc-link level-3" href="#2-手写代码题">2. 手写代码题</a>
+<a class="toc-link level-3" href="#3-复杂度分析题">3. 复杂度分析题</a>
+<a class="toc-link level-3" href="#4-输出预测题">4. 输出预测题</a>
+<a class="toc-link level-3" href="#5-综合应用题">5. 综合应用题</a>
+<a class="toc-link level-3" href="#6-易错陷阱题">6. 易错陷阱题</a>
+<a class="toc-link level-3" href="#7-输出与输入行为题">7. 输出与输入行为题</a>
+    </aside>
+    <main class="content-wrap">
+      <section class="hero">
+        <div class="hero-top">
+          <div>
+            <div class="course-chip">📘 01 C++ Basics</div>
+            <h1>03_arrays_strings</h1>
+            <div class="subtitle">Markdown 已转换为增强阅读版 HTML，支持代码高亮、折叠答案、Mermaid 图表、目录导航与深浅色切换。</div>
+          </div>
+          <button class="theme-btn" id="themeToggle">🌙 深色</button>
+        </div>
+      </section>
+      <article class="article markdown-body">
+        <h1 id="03-arrays-and-strings-数组-字符序列与顺序存储基础">03 Arrays and Strings：数组、字符序列与顺序存储基础</h1>
+<blockquote>
+<p>对应教材主线：数组与字符串基础章节，并与前面循环、函数知识联动。<br/>
+本节目标：从“多个同类型数据如何整体组织”这个角度，理解一维数组、二维数组、字符数组、C-style string 与 <code>string</code> 的基本使用方式，建立后续数据结构与文本处理的底层认知。</p>
+</blockquote>
+<hr/>
+<h2 id="模块一-正文讲解">模块一：正文讲解</h2>
+<p>在《C++程序设计：思想与方法》的知识展开中，数组是第一个真正体现“批量数据处理”的语言工具。此前我们处理的大多是单个变量，例如一个整数、一个实数、一个字符；但真实问题往往需要处理一组同类型数据，例如一班学生成绩、一串字符、一个矩阵中的元素。此时如果仍然用 <code>a1</code>、<code>a2</code>、<code>a3</code> 这样的离散变量命名方式，程序很快就会失去可读性，也不可能配合循环进行统一处理。因此教材把数组引入为“同类型、连续存储、通过下标访问”的数据组织方式。</p>
+<p>所谓数组，定义上就是<strong>若干个相同类型元素按顺序排列构成的集合</strong>。其原理在于：编译器会为整组数据分配一段连续内存，每个元素大小相同，因此只要知道首地址和元素大小，就可以通过下标快速定位任意元素。正因为连续存储，数组随机访问效率极高，<code>a[i]</code> 可以在常数时间内定位；但也正因为连续，数组长度通常需要在定义时确定，插入和删除中间元素时也往往需要整体移动。</p>
+<p>下面先看一个最基础的一维数组例子：统计 5 个整数中的最大值。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+int main() {
+    // 定义一个长度为 5 的整型数组，用于存放 5 个数
+    int arr[5];
+
+    // 依次输入 5 个元素
+    for (int i = 0; i &lt; 5; ++i) {
+        cin &gt;&gt; arr[i];
+    }
+
+    // 假设第 0 个元素当前最大
+    int maxValue = arr[0];
+
+    // 从第 1 个元素开始比较，寻找更大的值
+    for (int i = 1; i &lt; 5; ++i) {
+        if (arr[i] &gt; maxValue) {
+            maxValue = arr[i];
+        }
+    }
+
+    cout &lt;&lt; "最大值为：" &lt;&lt; maxValue &lt;&lt; endl;
+    return 0;
+}
+</code></pre>
+<p>这段代码的关键并不只是“会写 <code>arr[i]</code>”，而是要理解：数组把一组原本分散的数据压缩成了一个可以被循环统一处理的整体。输入时，<code>i</code> 从 0 到 4 变化，依次把数据写入不同位置；比较最大值时，程序同样利用下标顺序扫描整组元素。这说明数组真正带来的能力不是“多存几个数”，而是<strong>让算法能以统一规则遍历同一类数据</strong>。</p>
+<p>数组下标的使用是考试和编程中的高频失误点。C++ 数组下标从 <code>0</code> 开始，这是由地址计算公式决定的：<code>arr[i]</code> 本质上表示“首地址向后偏移 <code>i</code> 个元素大小后的位置”。因此长度为 <code>n</code> 的数组，合法下标是 <code>0</code> 到 <code>n - 1</code>。如果访问 <code>arr[n]</code>，就越过了数组边界。教材之所以反复强调边界问题，是因为 C++ 不会自动替你检查所有越界访问，越界往往导致运行结果错误甚至未定义行为。</p>
+<p>数组初始化是另一个基础概念。定义数组时，可以同时给出初值，例如：</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+int main() {
+    // 直接列出初始化列表
+    int score[5] = {90, 85, 100, 76, 88};
+
+    // 若初值个数少于数组长度，剩余元素自动补 0
+    int flag[5] = {1, 0};
+
+    for (int i = 0; i &lt; 5; ++i) {
+        cout &lt;&lt; score[i] &lt;&lt; " ";
+    }
+    cout &lt;&lt; endl;
+
+    for (int i = 0; i &lt; 5; ++i) {
+        cout &lt;&lt; flag[i] &lt;&lt; " ";
+    }
+    cout &lt;&lt; endl;
+
+    return 0;
+}
+</code></pre>
+<p>这段代码展示了两个原理。第一，初始化列表中的第 <code>k</code> 个值会写到第 <code>k</code> 个元素中。第二，如果提供的初值不足，剩余元素会补零。考试中常用这类题测试你是否真正理解数组初始化规则，而不是死记语法。</p>
+<p>当数组作为函数参数时，很多同学会误以为“整个数组被完整复制进去”。实际上，教材在这一部分强调：数组传参时会退化为指向首元素的地址，因此函数形参无法仅靠 <code>int a[]</code> 自动知道数组长度。也正因为此，数组参数通常需要额外传入元素个数。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+// 计算数组元素之和，n 表示数组长度
+int sumArray(int a[], int n) {
+    int sum = 0;
+
+    for (int i = 0; i &lt; n; ++i) {
+        sum += a[i];
+    }
+
+    return sum;
+}
+
+int main() {
+    int arr[4] = {1, 2, 3, 4};
+    cout &lt;&lt; sumArray(arr, 4) &lt;&lt; endl;
+    return 0;
+}
+</code></pre>
+<p>代码解析时要特别指出：<code>arr</code> 传入 <code>sumArray</code> 后，并不是生成了一个全新的数组副本，而是把首地址传给了函数。于是函数内部的 <code>a[i]</code> 实际访问的仍然是原数组对应位置。这正是数组与后续指针知识天然相连的地方。</p>
+<p>二维数组则是“数组的元素仍然是数组”。定义上，二维数组可以理解为按行排列的表格数据；原理上，它依旧是一段连续内存，只不过通常按“行优先”方式存储，即先存第 0 行所有元素，再存第 1 行所有元素。教材在讲矩阵处理、成绩表、杨辉三角时，都会反复使用二维数组。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+int main() {
+    // 定义一个 2 行 3 列的二维数组
+    int mat[2][3] = {
+        {1, 2, 3},
+        {4, 5, 6}
+    };
+
+    // 双重循环按行输出矩阵
+    for (int i = 0; i &lt; 2; ++i) {
+        for (int j = 0; j &lt; 3; ++j) {
+            cout &lt;&lt; mat[i][j] &lt;&lt; " ";
+        }
+        cout &lt;&lt; endl;
+    }
+
+    return 0;
+}
+</code></pre>
+<p>这里 <code>mat[i][j]</code> 的本质是“第 <code>i</code> 行第 <code>j</code> 列元素”。二维数组最重要的不是记住两个中括号，而是理解双重循环与二维数据结构的对应关系：外层控制行，内层控制列。今后无论是矩阵乘法、图的邻接矩阵，还是动态规划状态表，本质都建立在这一组织方式上。</p>
+<p>字符串是字符序列的特殊应用。教材一般先讲字符数组，再过渡到 C-style string，即以空字符 <code>\0</code> 结尾的字符数组。例如字符串 <code>"hello"</code> 在内存中实际存储为 <code>{'h', 'e', 'l', 'l', 'o', '\0'}</code>。这里的 <code>\0</code> 不是可见字符，而是结束标记。标准输入输出库中的很多字符串处理函数，正是依赖这个结束标记判断字符串到哪里结束。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;cstring&gt;
+using namespace std;
+
+int main() {
+    // char 数组自动在末尾补上 '\0'
+    char str[20] = "hello";
+
+    cout &lt;&lt; "字符串内容：" &lt;&lt; str &lt;&lt; endl;
+    cout &lt;&lt; "字符串长度：" &lt;&lt; strlen(str) &lt;&lt; endl;
+
+    return 0;
+}
+</code></pre>
+<p>这段代码中，<code>strlen(str)</code> 返回的是 <code>\0</code> 前面的字符个数，因此结果是 5，而不是数组总长度 20。这里非常容易混淆“数组容量”和“字符串实际长度”两个概念。教材中很多改错题、填空题都喜欢围绕这一点设置陷阱。</p>
+<p>字符数组输入还有一个典型问题：<code>cin &gt;&gt; str</code> 遇到空格会停止，因此它只能读入一个“单词”；若要读入整行，通常要使用 <code>cin.getline()</code>。这是教材在字符串输入部分会专门提醒的输入行为差异。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+int main() {
+    char line[100];
+
+    // 读取一整行，包括其中的空格，最多读 99 个字符，最后一个位置留给 '\0'
+    cin.getline(line, 100);
+
+    cout &lt;&lt; "你输入的是：" &lt;&lt; line &lt;&lt; endl;
+    return 0;
+}
+</code></pre>
+<p>从代码原理看，<code>getline</code> 的意义是让输入系统按“行”而不是按“空白符分隔的单词”处理字符数据。这背后其实体现了 I/O 规则与数据组织方式的匹配问题。</p>
+<p>除了 C-style string，现代 C++ 更常使用 <code>string</code> 类。虽然教材可能仍以字符数组作为考试重点，但学习时必须建立二者的区别：字符数组更底层，更接近内存与指针；<code>string</code> 更安全、接口更友好、长度可动态变化。比如拼接、比较、求长度，使用 <code>string</code> 都更自然。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;string&gt;
+using namespace std;
+
+int main() {
+    string first = "Hello";
+    string second = "World";
+
+    // 使用 + 直接拼接字符串
+    string result = first + ", " + second;
+
+    cout &lt;&lt; result &lt;&lt; endl;
+    cout &lt;&lt; "长度为：" &lt;&lt; result.size() &lt;&lt; endl;
+
+    return 0;
+}
+</code></pre>
+<p>代码解析时应明确指出：<code>string</code> 的长度信息由类对象自己维护，因此不需要像字符数组那样靠 <code>\0</code> 结束标记和 <code>strlen</code> 扫描获得。这就是抽象封装带来的便利。SJTU 考试如果仍偏重教材原始表述，通常更爱考字符数组；但在课程融合视角中，应同时知道 <code>string</code> 是更现代、更安全的表达方式。</p>
+<p>字符串处理中的常见操作包括复制、比较、连接、查找子串等。若使用字符数组，常依赖 <code>&lt;cstring&gt;</code> 中的 <code>strcpy</code>、<code>strcmp</code>、<code>strcat</code> 等函数；若使用 <code>string</code>，则可直接使用 <code>=</code>、<code>==</code>、<code>+</code>、<code>find</code> 等接口。两套方式都体现了同一件事：<strong>字符串不是单个字符，而是需要成组处理的顺序结构</strong>。</p>
+<p>最后必须强调数组与字符串共享的一个底层事实：它们都与内存布局、下标边界和长度管理紧密相关。数组不会自动扩容，字符数组也不会自动防止缓冲区溢出。因此教材在这一章既是讲语法，也是讲“程序员必须自己对数据边界负责”的编程意识。</p>
+<h3 id="易错点总结">易错点总结</h3>
+<p>第一，把长度为 <code>n</code> 的数组写成访问下标 <code>1</code> 到 <code>n</code>，忘记了 C++ 从 <code>0</code> 开始。<br/>
+第二，误把数组容量当作字符串长度，分不清 <code>sizeof(arr)</code> 与 <code>strlen(arr)</code>。<br/>
+第三，数组作为函数参数时忘记额外传入长度。<br/>
+第四，<code>cin &gt;&gt; str</code> 遇到空格停止，却误以为能读入整行。<br/>
+第五，字符数组存字符串时没有为 <code>\0</code> 留位置。<br/>
+第六，二维数组形参遗漏第二维大小，导致声明非法。<br/>
+第七，错误理解数组赋值，以为可以像普通变量那样直接 <code>a = b</code>（原生数组不支持整体赋值）。</p>
+<hr/>
+<h2 id="模块二-应试考点">模块二：应试考点</h2>
+<p>按照《C++程序设计：思想与方法》的考试风格，数组与字符串一章常常被视为“基础语法向数据组织过渡”的关键部分，因此出题覆盖非常稳定。</p>
+<p>首先，<strong>一维数组的定义、初始化与遍历</strong>几乎是必考内容。题目常见形式包括：给数组定义判断是否合法、给初始化列表判断各元素最终值、用循环完成求和、最大值、逆序、计数等。评分关键词通常包括“同类型元素”“连续存储”“下标从 0 开始”“初始化个数不足时其余补 0”。</p>
+<p>其次，<strong>数组越界与边界控制</strong>是典型改错题来源。教材非常强调合法下标范围，因此考试常故意给出 <code>for (int i = 0; i &lt;= n; ++i)</code> 这类代码，要求指出越界风险。只要你写清“长度为 <code>n</code> 的数组最后一个下标应为 <code>n-1</code>”，通常就是关键得分点。</p>
+<p>第三，<strong>二维数组与双重循环</strong>是高频综合题。比如矩阵转置、按行求和、求主对角线元素和、统计满足条件元素个数。评分重点一般不是花哨技巧，而是行列边界、双重循环次序以及下标表达式是否正确。</p>
+<p>第四，<strong>字符数组与字符串结束标记 <code>\0</code></strong> 是 SJTU 风格极强的传统考点。常见考法有：写出字符串实际占用多少字符位、比较 <code>strlen</code> 与数组总长度、判断字符数组初始化是否正确、分析字符串函数调用结果。评分关键词通常包括“字符串以 <code>\0</code> 结束”“<code>strlen</code> 不统计 <code>\0</code>”“字符数组必须留出结束符空间”。</p>
+<p>第五，<strong><code>cin</code> 读字符数组与 <code>getline</code> 的区别</strong> 容易以简答或程序填空形式出现。教材特别关注输入行为，因此考试可能直接问：为什么 <code>cin &gt;&gt; str</code> 读到空格就停？如何读取一整行？这类题只要答出“空白符作为分隔符”“用 <code>cin.getline()</code> 读取整行”，基本就能拿到主要分数。</p>
+<p>第六，<strong>数组作为函数参数的退化行为</strong> 常作为理解题。老师可能给一个求和函数或修改数组元素的函数，让你判断调用后原数组是否改变。评分关键词是“数组传参本质上传首地址”“函数中对元素的修改会影响原数组”。这与普通值传递题形成鲜明对照。</p>
+<h3 id="历年常见题型举例">历年常见题型举例</h3>
+<ol>
+<li>给出数组初始化语句，写出所有元素值。  </li>
+<li>补全程序：输入 <code>n</code> 个数，输出最大值和平均值。  </li>
+<li>二维数组题：矩阵相加、主对角线求和、行列交换。  </li>
+<li>给一段字符数组程序，写出 <code>strlen</code>、输出内容或比较结果。  </li>
+<li>改错题：数组越界、字符串结束符遗漏、输入方式错误。  </li>
+<li>设计函数：统计数组中某个值出现次数、删除某字符、判断回文串。  </li>
+<li>综合题：数组 + 函数 + 循环，完成排序、查找或成绩统计。</li>
+</ol>
+<hr/>
+<h2 id="模块三-课程融合注记">模块三：课程融合注记</h2>
+<p>这一章与四门课的关联非常明显，因为“顺序存储”几乎是整个计算机基础课程体系中最先建立的数据组织观。</p>
+<p>与 <strong>SJTU 数据结构</strong> 的关系最直接。顺序表、矩阵存储、字符串和 KMP，都建立在数组与字符序列基础之上。你在本节学到的下标访问、连续存储、长度管理，后续会直接迁移到顺序表插入删除代价分析、二维数组建图、串匹配等内容中。也就是说，这一节其实是在为数据结构课搭建“顺序结构”的底层语义。</p>
+<p>与 <strong>Stanford CS106L</strong> 的联系主要体现在从原生数组过渡到 <code>std::array</code>、<code>std::vector</code> 和 <code>std::string</code>。CS106L 会强调现代 C++ 不鼓励在非必要场景中手写大量裸数组和 C-style string，因为标准库容器能提供更安全的长度管理和更清晰的接口。但如果没有本节对连续存储和字符结束符的理解，就无法真正理解这些现代抽象为什么更好。</p>
+<p>与 <strong>Stanford CS106B</strong> 的联系体现在算法表达。CS106B 中很多基础问题——如扫描数组、窗口统计、字符串递归处理、网格搜索——都依赖你对顺序数据和二维数据的熟练掌握。二维数组进一步会过渡到迷宫、棋盘、状态表等模型，是 problem solving 中极高频的数据载体。</p>
+<p>因此，本节并不只是“把数组语法背下来”，而是在四门课共同的知识体系中建立第一个真正的数据组织视角：同类数据如何成组出现、如何遍历、如何与算法联动、以及何时应该用更现代的库抽象接管底层细节。</p>
+<hr/>
+<h2 id="模块四-检测题目">模块四：检测题目</h2>
+<h3 id="1-概念辨析题">1. 概念辨析题</h3>
+<p>判断：长度为 <code>n</code> 的数组，其合法下标范围是 <code>1</code> 到 <code>n</code>。</p>
+<details><summary>参考答案</summary>
+
+错误。C++ 数组下标从 `0` 开始，因此长度为 `n` 的数组合法下标范围应为 `0` 到 `n - 1`。
+
+</details>
+<h3 id="2-手写代码题">2. 手写代码题</h3>
+<p>补全函数 <code>int countEven(const int a[], int n)</code>，统计数组中偶数元素的个数。</p>
+<pre><code class="language-cpp">int countEven(const int a[], int n) {
+    // 请补全
+}
+</code></pre>
+<details><summary>参考答案</summary>
+<pre><code class="language-cpp">int countEven(const int a[], int n) {
+    int cnt = 0;
+    for (int i = 0; i &lt; n; ++i) {
+        if (a[i] % 2 == 0) {
+            ++cnt;
+        }
+    }
+    return cnt;
+}
+</code></pre>
+</details>
+<h3 id="3-复杂度分析题">3. 复杂度分析题</h3>
+<p>分析下面代码的时间复杂度，并写出推导过程。</p>
+<pre><code class="language-cpp">for (int i = 0; i &lt; n; ++i) {
+    for (int j = 0; j &lt; n; ++j) {
+        cout &lt;&lt; a[i][j] &lt;&lt; " ";
+    }
+}
+</code></pre>
+<details><summary>参考答案</summary>
+
+外层循环执行 `n` 次。对每个 `i`，内层循环执行 `n` 次，每次循环体内只有常数次操作。因此总操作次数约为 `c * n * n = c n^2`。忽略常数项，时间复杂度为 **O(n^2)**。
+
+</details>
+<h3 id="4-输出预测题">4. 输出预测题</h3>
+<p>写出下列程序输出结果。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;cstring&gt;
+using namespace std;
+
+int main() {
+    char s[10] = "abc";
+    cout &lt;&lt; strlen(s) &lt;&lt; endl;
+    return 0;
+}
+</code></pre>
+<details><summary>参考答案</summary>
+
+输出结果为：
+
+
+<pre><code class="language-cpp">3
+</code></pre>
+
+
+因为 `strlen` 统计的是 `\0` 之前的字符个数，而不是整个数组容量。
+
+</details>
+<h3 id="5-综合应用题">5. 综合应用题</h3>
+<p>输入一个 <code>3 x 3</code> 整数矩阵，输出其主对角线元素之和。</p>
+<details><summary>参考答案</summary>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+int main() {
+    int a[3][3];
+    int sum = 0;
+
+    for (int i = 0; i &lt; 3; ++i) {
+        for (int j = 0; j &lt; 3; ++j) {
+            cin &gt;&gt; a[i][j];
+        }
+    }
+
+    for (int i = 0; i &lt; 3; ++i) {
+        sum += a[i][i];
+    }
+
+    cout &lt;&lt; sum &lt;&lt; endl;
+    return 0;
+}
+</code></pre>
+</details>
+<h3 id="6-易错陷阱题">6. 易错陷阱题</h3>
+<p>指出并修正下面程序中的错误。</p>
+<pre><code class="language-cpp">char s[5] = "hello";
+</code></pre>
+<details><summary>参考答案</summary>
+
+错误在于数组空间不足。字符串 `"hello"` 包含 5 个可见字符，还需要 1 个 `\0` 作为结束标记，因此至少需要长度为 6 的数组：
+
+
+<pre><code class="language-cpp">char s[6] = "hello";
+</code></pre>
+</details>
+<h3 id="7-输出与输入行为题">7. 输出与输入行为题</h3>
+<p>为什么下面代码无法读入包含空格的一整句话？如何修改？</p>
+<pre><code class="language-cpp">char line[100];
+cin &gt;&gt; line;
+</code></pre>
+<details><summary>参考答案</summary>
+
+因为 `cin &gt;&gt; line` 会在遇到空白符时停止，只能读入一个单词。若要读入整行，应改用：
+
+
+<pre><code class="language-cpp">cin.getline(line, 100);
+</code></pre>
+</details>
+        <div class="pager">
+          <a class="pager-btn" href="02_functions.html">← 上一章</a>
+          <a class="pager-btn" href="04_pointers_references.html">下一章 →</a>
+        </div>
+      </article>
+    </main>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>
+    const key = 'cpp-mega-notes-theme';
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const storedTheme = localStorage.getItem(key);
+    const shouldUseDark = storedTheme ? storedTheme === 'dark' : prefersDark;
+    if (shouldUseDark) document.body.classList.add('dark');
+
+    const btn = document.getElementById('themeToggle');
+    function syncThemeButton() {
+      btn.textContent = document.body.classList.contains('dark') ? '☀️ 浅色' : '🌙 深色';
+    }
+    syncThemeButton();
+
+    btn.addEventListener('click', () => {
+      document.body.classList.toggle('dark');
+      localStorage.setItem(key, document.body.classList.contains('dark') ? 'dark' : 'light');
+      syncThemeButton();
+    });
+
+    document.querySelectorAll('pre code').forEach((el) => hljs.highlightElement(el));
+    mermaid.initialize({ startOnLoad: true, theme: document.body.classList.contains('dark') ? 'dark' : 'default' });
+  </script>
+</body>
+</html>

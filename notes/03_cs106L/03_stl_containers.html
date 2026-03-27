@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03_stl_containers</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --panel: rgba(255,255,255,.88);
+      --panel-strong: #ffffff;
+      --text: #1f2937;
+      --muted: #667085;
+      --line: #dbe3ef;
+      --primary: #2563eb;
+      --primary-soft: #e8f0ff;
+      --shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+      --code-bg: #f8fafc;
+      --quote: #f8fbff;
+    }
+    body.dark {
+      --bg: #0b1220;
+      --panel: rgba(17,24,39,.92);
+      --panel-strong: #111827;
+      --text: #e5eefc;
+      --muted: #9aa8bf;
+      --line: #24324a;
+      --primary: #60a5fa;
+      --primary-soft: rgba(96,165,250,.12);
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+      --code-bg: #0f172a;
+      --quote: #101a2d;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(37,99,235,.10), transparent 28%),
+        radial-gradient(circle at top right, rgba(99,102,241,.10), transparent 24%),
+        var(--bg);
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.75;
+    }
+    a { color: var(--primary); text-decoration: none; }
+    .layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; max-width: 1440px; margin: 0 auto; padding: 24px; }
+    .sidebar { position: sticky; top: 20px; align-self: start; max-height: calc(100vh - 40px); overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 20px; }
+    .content-wrap { min-width: 0; }
+    .hero { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 24px 28px; margin-bottom: 20px; }
+    .course-chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--primary-soft); border: 1px solid var(--line); border-radius: 999px; color: var(--primary); font-weight: 700; margin-bottom: 14px; }
+    h1 { margin: 0; font-size: 2rem; line-height: 1.25; }
+    .subtitle { margin-top: 10px; color: var(--muted); }
+    .theme-btn { border: 1px solid var(--line); background: var(--panel-strong); color: var(--text); padding: 10px 14px; border-radius: 12px; cursor: pointer; font-size: 14px; }
+    .hero-top { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+    .article { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 28px 34px; }
+    .article h1, .article h2, .article h3 { scroll-margin-top: 24px; line-height: 1.35; }
+    .article h2 { margin-top: 2.2em; padding-bottom: .35em; border-bottom: 1px solid var(--line); }
+    .article h3 { margin-top: 1.6em; }
+    .article p, .article li { font-size: 16px; }
+    .article img { max-width: 100%; border-radius: 12px; }
+    .article table { width: 100%; border-collapse: collapse; margin: 1.2rem 0; display: block; overflow-x: auto; }
+    .article th, .article td { border: 1px solid var(--line); padding: 10px 12px; vertical-align: top; }
+    .article th { background: var(--primary-soft); }
+    .article blockquote { margin: 1rem 0; padding: 12px 16px; border-left: 4px solid var(--primary); background: var(--quote); border-radius: 0 12px 12px 0; color: var(--text); }
+    .article pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 16px; padding: 16px; overflow: auto; }
+    .article code { font-family: "Cascadia Code", "Consolas", monospace; }
+    .article :not(pre) > code { background: var(--primary-soft); padding: .15em .45em; border-radius: 8px; }
+    .toc-title { margin: 0 0 12px; font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+    .toc-link { display: block; padding: 8px 10px; color: var(--text); border-radius: 10px; border: 1px solid transparent; margin-bottom: 6px; }
+    .toc-link:hover { background: var(--primary-soft); border-color: var(--line); }
+    .level-1 { font-weight: 700; }
+    .level-2 { padding-left: 18px; }
+    .level-3 { padding-left: 34px; color: var(--muted); }
+    details { border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; background: var(--panel-strong); margin: 1rem 0; }
+    summary { cursor: pointer; font-weight: 700; }
+    .pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
+    .pager-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 140px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-strong); color: var(--text); }
+    .pager-btn.disabled { opacity: .45; pointer-events: none; }
+    .toc-empty { color: var(--muted); font-size: 14px; }
+    @media (max-width: 1100px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; max-height: none; }
+      .article { padding: 22px 18px; }
+      .hero { padding: 20px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="toc-title">目录导航</div>
+      <a class="toc-link level-1" href="#03-stl-containers-sequence-containers-adaptors-associative-containers">03 STL Containers：sequence containers、adaptors、associative containers</a>
+<a class="toc-link level-2" href="#模块一-正文讲解">模块一：正文讲解</a>
+<a class="toc-link level-3" href="#1-stl-容器体系总览">1. STL 容器体系总览</a>
+<a class="toc-link level-3" href="#2-std-vector-默认首选容器">2. std::vector ：默认首选容器</a>
+<a class="toc-link level-3" href="#3-reserve-size-capacity">3. reserve 、 size 、 capacity</a>
+<a class="toc-link level-3" href="#4-std-deque-双端高效插删">4. std::deque ：双端高效插删</a>
+<a class="toc-link level-3" href="#5-std-list-链表容器">5. std::list ：链表容器</a>
+<a class="toc-link level-3" href="#6-container-adaptors-stack-queue">6. container adaptors： stack 、 queue</a>
+<a class="toc-link level-3" href="#7-std-set-与-std-map">7. std::set 与 std::map</a>
+<a class="toc-link level-3" href="#8-unordered-set-与-unordered-map">8. unordered_set 与 unordered_map</a>
+<a class="toc-link level-2" href="#模块二-深度拓展">模块二：深度拓展</a>
+<a class="toc-link level-3" href="#1-工程中的容器选型思路">1. 工程中的容器选型思路</a>
+<a class="toc-link level-3" href="#2-c-标准演进">2. C++ 标准演进</a>
+<a class="toc-link level-3" href="#3-与-python-java-的对比理解">3. 与 Python / Java 的对比理解</a>
+<a class="toc-link level-2" href="#模块三-课程融合注记">模块三：课程融合注记</a>
+<a class="toc-link level-3" href="#1-stl-如何对应-sjtu-数据结构的手写实现">1. STL 如何对应 SJTU 数据结构的手写实现</a>
+<a class="toc-link level-3" href="#2-现代特性如何让-cs106b-算法写法更简洁">2. 现代特性如何让 CS106B 算法写法更简洁</a>
+<a class="toc-link level-3" href="#3-模板-泛型如何扩展-sjtu-oop-思维">3. 模板 / 泛型如何扩展 SJTU OOP 思维</a>
+<a class="toc-link level-2" href="#模块四-检测题目">模块四：检测题目</a>
+<a class="toc-link level-3" href="#1-概念辨析题">1. 概念辨析题</a>
+<a class="toc-link level-3" href="#2-手写代码题">2. 手写代码题</a>
+<a class="toc-link level-3" href="#3-复杂度分析题">3. 复杂度分析题</a>
+<a class="toc-link level-3" href="#4-输出预测题">4. 输出预测题</a>
+<a class="toc-link level-3" href="#5-综合应用题">5. 综合应用题</a>
+<a class="toc-link level-3" href="#6-易错陷阱题">6. 易错陷阱题</a>
+<a class="toc-link level-3" href="#7-易错陷阱题">7. 易错陷阱题</a>
+    </aside>
+    <main class="content-wrap">
+      <section class="hero">
+        <div class="hero-top">
+          <div>
+            <div class="course-chip">📘 03 CS106L</div>
+            <h1>03_stl_containers</h1>
+            <div class="subtitle">Markdown 已转换为增强阅读版 HTML，支持代码高亮、折叠答案、Mermaid 图表、目录导航与深浅色切换。</div>
+          </div>
+          <button class="theme-btn" id="themeToggle">🌙 深色</button>
+        </div>
+      </section>
+      <article class="article markdown-body">
+        <h1 id="03-stl-containers-sequence-containers-adaptors-associative-containers">03 STL Containers：sequence containers、adaptors、associative containers</h1>
+<blockquote>
+<p>参考覆盖：CS106L <code>WL5_Containers</code>，并结合课程中对 <code>vector / deque / list / stack / queue / set / map / unordered_*</code> 的介绍扩展。<br/>
+本节重点：不仅会“背接口”，更要理解<strong>容器选择 = 数据组织方式 + 操作复杂度 + 迭代器稳定性 + 内存模型</strong>。</p>
+</blockquote>
+<hr/>
+<h2 id="模块一-正文讲解">模块一：正文讲解</h2>
+<h3 id="1-stl-容器体系总览">1. STL 容器体系总览</h3>
+<p>CS106L 在这一讲里把 STL 主要分为三大类：</p>
+<ol>
+<li><strong>Sequence containers</strong>：按位置组织元素，如 <code>vector</code>、<code>deque</code>、<code>list</code>；</li>
+<li><strong>Container adaptors</strong>：在底层容器之上限制接口，如 <code>stack</code>、<code>queue</code>、<code>priority_queue</code>；</li>
+<li><strong>Associative containers</strong>：按键或有序关系组织元素，如 <code>set</code>、<code>map</code>，以及哈希版 <code>unordered_set</code>、<code>unordered_map</code>。</li>
+</ol>
+<p>和 SJTU 数据结构最大的差别在于：SJTU 往往要求你手写“结构的实现”；CS106L 更关注“该用哪种现成抽象，以及为什么”。</p>
+<hr/>
+<h3 id="2-std-vector-默认首选容器">2. <code>std::vector</code>：默认首选容器</h3>
+<p><code>std::vector</code> 是动态数组，是绝大多数场景的首选。CS106L 明确给出建议：<strong>vector: use for most purposes</strong>。</p>
+<p>定义上，<code>vector</code> 是一段连续内存上的可变长数组，支持随机访问，尾部插入高效。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;vector&gt;
+
+int main() {
+    std::vector&lt;int&gt; vec{1, 2, 3};
+
+    // 尾部追加元素，均摊 O(1)
+    vec.push_back(4);
+
+    // 随机访问 O(1)
+    vec[1] = 20;
+
+    for (size_t i = 0; i &lt; vec.size(); ++i) {
+        std::cout &lt;&lt; vec[i] &lt;&lt; ' ';
+    }
+    std::cout &lt;&lt; std::endl;
+    return 0;
+}
+</code></pre>
+<p>底层原理：</p>
+<ul>
+<li>vector 内部通常维护一块连续数组；</li>
+<li>有 <code>size</code> 和 <code>capacity</code> 两个概念；</li>
+<li>当尾插导致容量不足时，会重新分配更大的内存并搬迁元素；</li>
+<li>因此随机访问快，但头部插入/中间插入可能很贵。</li>
+</ul>
+<p>CS106L 讲义特别强调：<code>operator[]</code> <strong>不做边界检查</strong>，这符合 C++ “不为你没要求的安全支付额外成本”的哲学。</p>
+<pre><code class="language-cpp">std::vector&lt;int&gt; vec{5, 6};
+vec[2] = 4; // undefined behavior
+</code></pre>
+<p>易错点：</p>
+<ul>
+<li>把 <code>[]</code> 当成一定安全；</li>
+<li>误以为 <code>push_back</code> 永远是严格 O(1)，忽略扩容时搬迁；</li>
+<li>在频繁头插场景硬用 vector。</li>
+</ul>
+<hr/>
+<h3 id="3-reserve-size-capacity">3. <code>reserve</code>、<code>size</code>、<code>capacity</code></h3>
+<p>CS106L 在 supplemental material 中强调了 vector 的性能最佳实践：<strong>如果已知大致元素个数，优先 <code>reserve</code>。</strong></p>
+<pre><code class="language-cpp">#include &lt;vector&gt;
+
+int main() {
+    std::vector&lt;int&gt; vec;
+    vec.reserve(1000000); // 预留容量，避免多次扩容
+
+    for (int i = 0; i &lt; 1000000; ++i) {
+        vec.push_back(i);
+    }
+}
+</code></pre>
+<p>代码解析：</p>
+<ul>
+<li><code>size()</code> 是当前元素个数；</li>
+<li><code>capacity()</code> 是当前已分配的可容纳元素数；</li>
+<li><code>reserve(n)</code> 不改变元素个数，只改变容量计划。</li>
+</ul>
+<p>易错点：</p>
+<ul>
+<li>误把 <code>reserve</code> 当成 <code>resize</code>；</li>
+<li><code>reserve(100)</code> 后直接使用 <code>vec[99]</code>，这是错误的，因为 <code>size()</code> 仍可能为 0。</li>
+</ul>
+<hr/>
+<h3 id="4-std-deque-双端高效插删">4. <code>std::deque</code>：双端高效插删</h3>
+<p>CS106L 把 <code>deque</code> 作为“你真的需要高效头插头删时”的选择。它的接口与 <code>vector</code> 非常接近，但额外支持 <code>push_front</code> / <code>pop_front</code>。</p>
+<pre><code class="language-cpp">#include &lt;deque&gt;
+#include &lt;iostream&gt;
+
+int main() {
+    std::deque&lt;int&gt; deq{5, 6};
+    deq.push_front(3);  // {3, 5, 6}
+    deq.push_back(7);   // {3, 5, 6, 7}
+    deq.pop_back();     // {3, 5, 6}
+
+    std::cout &lt;&lt; deq[1] &lt;&lt; std::endl; // 5
+    return 0;
+}
+</code></pre>
+<p>底层原理：</p>
+<ul>
+<li><code>deque</code> 通常不是单块连续数组；</li>
+<li>常见实现是分块数组 + 索引结构；</li>
+<li>因而支持双端操作较高效；</li>
+<li>但随机访问性能通常略逊于 vector，且内存局部性不如连续数组。</li>
+</ul>
+<p>易错点：</p>
+<ul>
+<li>误以为 deque 任意位置插入都和 list 一样快；</li>
+<li>误以为 deque 内存也是严格连续的，因此直接拿其底层指针做假设。</li>
+</ul>
+<hr/>
+<h3 id="5-std-list-链表容器">5. <code>std::list</code>：链表容器</h3>
+<p><code>std::list</code> 在现代工程里远没有 vector 常见，CS106L 甚至说“very rarely”。它适用于已知插入点、频繁在中间插删、需要 splice/join 等操作的场景。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;list&gt;
+
+int main() {
+    std::list&lt;int&gt; lst{5, 6};
+    lst.push_front(3); // {3, 5, 6}
+    lst.push_back(7);  // {3, 5, 6, 7}
+
+    for (int x : lst) {
+        std::cout &lt;&lt; x &lt;&lt; ' ';
+    }
+    std::cout &lt;&lt; std::endl;
+}
+</code></pre>
+<p>底层原理：</p>
+<ul>
+<li>通常为双向链表；</li>
+<li>节点分散在堆上，不支持随机访问；</li>
+<li>已知迭代器位置时插入删除快；</li>
+<li>但缓存局部性差，额外指针开销大。</li>
+</ul>
+<p>易错点：</p>
+<ul>
+<li>想用 <code>lst[i]</code>，这是不支持的；</li>
+<li>在只需要尾插 + 遍历的场景使用 list，往往反而更慢。</li>
+</ul>
+<hr/>
+<h3 id="6-container-adaptors-stack-queue">6. container adaptors：<code>stack</code>、<code>queue</code></h3>
+<p>CS106L 用 bank vault / wrapper 的比喻解释 adaptor：它不是新数据结构底层实现，而是<strong>限制访问方式的包装器</strong>。</p>
+<h4><code>std::stack</code></h4>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;stack&gt;
+
+int main() {
+    std::stack&lt;int&gt; st;
+    st.push(10);
+    st.push(20);
+
+    std::cout &lt;&lt; st.top() &lt;&lt; std::endl; // 20
+    st.pop();
+    std::cout &lt;&lt; st.top() &lt;&lt; std::endl; // 10
+}
+</code></pre>
+<h4><code>std::queue</code></h4>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;queue&gt;
+
+int main() {
+    std::queue&lt;int&gt; q;
+    q.push(1);
+    q.push(2);
+
+    std::cout &lt;&lt; q.front() &lt;&lt; std::endl; // 1
+    q.pop();
+    std::cout &lt;&lt; q.front() &lt;&lt; std::endl; // 2
+}
+</code></pre>
+<p>底层原理：</p>
+<ul>
+<li><code>stack</code> / <code>queue</code> 默认通常基于 <code>deque</code>；</li>
+<li>它们故意不暴露随机访问接口，防止误用；</li>
+<li>这是一种“通过接口约束表达抽象语义”的设计。</li>
+</ul>
+<p>易错点：</p>
+<ul>
+<li>误以为 stack/queue 自己就是“底层结构”；</li>
+<li>想遍历 stack/queue 元素，标准接口并不鼓励这样做。</li>
+</ul>
+<hr/>
+<h3 id="7-std-set-与-std-map">7. <code>std::set</code> 与 <code>std::map</code></h3>
+<p>这两类有序关联容器是 CS106L 与 Stanford Library 做对照的重点。</p>
+<h4><code>set</code></h4>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;set&gt;
+
+int main() {
+    std::set&lt;int&gt; s;
+    s.insert(3);
+    s.insert(1);
+    s.insert(3); // 重复元素不会再插入
+
+    for (int x : s) {
+        std::cout &lt;&lt; x &lt;&lt; ' '; // 1 3
+    }
+    std::cout &lt;&lt; std::endl;
+}
+</code></pre>
+<h4><code>map</code></h4>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;map&gt;
+#include &lt;string&gt;
+
+int main() {
+    std::map&lt;int, std::string&gt; mp;
+    mp[1] = "one";
+    mp[2] = "two";
+
+    for (const auto&amp; [key, value] : mp) {
+        std::cout &lt;&lt; key &lt;&lt; ":" &lt;&lt; value &lt;&lt; std::endl;
+    }
+}
+</code></pre>
+<p>底层原理：</p>
+<ul>
+<li>有序 <code>set/map</code> 通常基于平衡二叉搜索树（如红黑树）；</li>
+<li>元素按照 <code>operator&lt;</code> 定义的顺序存储；</li>
+<li>查找、插入、删除通常是 O(log n)。</li>
+</ul>
+<p>CS106L 还特别强调：<code>std::map&lt;K, V&gt;</code> 的元素类型其实是 <code>std::pair&lt;const K, V&gt;</code>。键是 <code>const</code>，因为若能随意修改键，会破坏树的有序结构。</p>
+<p>易错点：</p>
+<ul>
+<li>使用 <code>mp[key]</code> 只想查询，但它会在 key 不存在时自动插入默认值；</li>
+<li>误以为 set/map 不需要可比较性。其实默认必须支持 <code>&lt;</code>。</li>
+</ul>
+<hr/>
+<h3 id="8-unordered-set-与-unordered-map">8. <code>unordered_set</code> 与 <code>unordered_map</code></h3>
+<p>它们是哈希版关联容器，对应 SJTU 数据结构中的哈希表思想。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;string&gt;
+#include &lt;unordered_map&gt;
+
+int main() {
+    std::unordered_map&lt;std::string, int&gt; freq;
+    freq["apple"]++;
+    freq["banana"] += 2;
+
+    std::cout &lt;&lt; freq["apple"] &lt;&lt; std::endl;  // 1
+    std::cout &lt;&lt; freq["banana"] &lt;&lt; std::endl; // 2
+}
+</code></pre>
+<p>底层原理：</p>
+<ul>
+<li>基于 hash function，把 key 映射到 bucket；</li>
+<li>平均查找/插入/删除是 O(1)；</li>
+<li>最坏情况退化到 O(n)。</li>
+</ul>
+<p>易错点：</p>
+<ul>
+<li>误以为哈希容器迭代顺序稳定；</li>
+<li>自定义类型做 key 却没提供 hash；</li>
+<li>在需要有序输出时错误使用 unordered_map。</li>
+</ul>
+<hr/>
+<h2 id="模块二-深度拓展">模块二：深度拓展</h2>
+<h3 id="1-工程中的容器选型思路">1. 工程中的容器选型思路</h3>
+<h4><code>vector</code></h4>
+<p>适用于：</p>
+<ul>
+<li>绝大多数顺序存储；</li>
+<li>高频随机访问；</li>
+<li>算法库配合；</li>
+<li>内存局部性敏感的数值计算。</li>
+</ul>
+<h4><code>deque</code></h4>
+<p>适用于：</p>
+<ul>
+<li>滑动窗口；</li>
+<li>双端 BFS；</li>
+<li>需要频繁从头尾两端插删。</li>
+</ul>
+<h4><code>list</code></h4>
+<p>适用于：</p>
+<ul>
+<li>你已经拿到某个位置的迭代器，并频繁在该位置附近插删；</li>
+<li>需要稳定迭代器、splice 等特殊操作。</li>
+</ul>
+<h4><code>map/set</code></h4>
+<p>适用于：</p>
+<ul>
+<li>需要自动维持有序；</li>
+<li>需要范围查询、lower_bound/upper_bound；</li>
+<li>迭代结果顺序有语义。</li>
+</ul>
+<h4><code>unordered_map/unordered_set</code></h4>
+<p>适用于：</p>
+<ul>
+<li>主要需求是存在性判断、频次统计、快速索引；</li>
+<li>不关心顺序；</li>
+<li>平均性能优先。</li>
+</ul>
+<hr/>
+<h3 id="2-c-标准演进">2. C++ 标准演进</h3>
+<ul>
+<li><strong>C++11</strong>：<code>unordered_map/set</code>、initializer list、move semantics 让容器生态更现代；</li>
+<li><strong>C++14</strong>：容器接口本身变化不大，但语言支持更平滑；</li>
+<li><strong>C++17</strong>：<code>emplace</code> 家族更成熟，structured binding 让 map 遍历更优雅；</li>
+<li><strong>C++20</strong>：<code>contains()</code> 被加入有序和无序关联容器，接口更贴近 Stanford 风格与自然语言。</li>
+</ul>
+<p>例如：</p>
+<pre><code class="language-cpp">if (s.contains(x)) { ... } // C++20
+</code></pre>
+<p>比过去的 <code>s.count(x)</code> 语义更直接。</p>
+<hr/>
+<h3 id="3-与-python-java-的对比理解">3. 与 Python / Java 的对比理解</h3>
+<h4>对比 Python</h4>
+<ul>
+<li><code>list</code> 更像动态数组，对应 C++ <code>vector</code> 而不是 <code>list</code>；</li>
+<li><code>dict</code> 对应 <code>unordered_map</code> 更贴切；</li>
+<li><code>set</code> 对应哈希集合，默认无序。</li>
+</ul>
+<p>所以初学者最容易误解的一点是：<strong>Python list ≠ C++ list</strong>。</p>
+<h4>对比 Java</h4>
+<ul>
+<li>Java <code>ArrayList</code>≈<code>vector</code>；</li>
+<li><code>LinkedList</code>≈<code>list/deque</code> 的部分用途，但 Java 中更常被当双端队列用；</li>
+<li><code>HashMap</code>≈<code>unordered_map</code>；</li>
+<li><code>TreeMap</code>≈<code>map</code>。</li>
+</ul>
+<hr/>
+<h2 id="模块三-课程融合注记">模块三：课程融合注记</h2>
+<h3 id="1-stl-如何对应-sjtu-数据结构的手写实现">1. STL 如何对应 SJTU 数据结构的手写实现</h3>
+<ul>
+<li><code>vector</code> 对应顺序表 / 动态数组；</li>
+<li><code>list</code> 对应双向链表；</li>
+<li><code>stack</code> / <code>queue</code> 对应栈与队列 ADT；</li>
+<li><code>map/set</code> 对应平衡搜索树集合；</li>
+<li><code>unordered_map/unordered_set</code> 对应哈希表。</li>
+</ul>
+<p>SJTU 数据结构教你“这些东西如何实现”；CS106L 教你“什么时候该直接用标准实现”。两者并不冲突，反而是前者提供底层直觉，后者提供工程判断。</p>
+<h3 id="2-现代特性如何让-cs106b-算法写法更简洁">2. 现代特性如何让 CS106B 算法写法更简洁</h3>
+<p>CS106B 中大量 BFS/DFS/频次统计问题，若采用 CS106L 风格：</p>
+<ul>
+<li><code>unordered_map&lt;string, int&gt;</code> 做词频；</li>
+<li><code>queue&lt;State&gt;</code> 做 BFS；</li>
+<li><code>priority_queue&lt;Node&gt;</code> 做 Dijkstra / A*；</li>
+<li><code>vector&lt;vector&lt;int&gt;&gt;</code> 做图邻接表。</li>
+</ul>
+<p>算法会更接近“直接表达思路”，而不是把精力耗在手写底层结构上。</p>
+<h3 id="3-模板-泛型如何扩展-sjtu-oop-思维">3. 模板 / 泛型如何扩展 SJTU OOP 思维</h3>
+<p>容器本身就是模板类。你在 SJTU OOP 中学到“类封装状态与行为”，而在 CS106L 中进一步看到：<strong>一个类不必只服务一种类型，它可以把元素类型参数化。</strong> 这正是 STL 容器的核心设计哲学。</p>
+<hr/>
+<h2 id="模块四-检测题目">模块四：检测题目</h2>
+<h3 id="1-概念辨析题">1. 概念辨析题</h3>
+<p>为什么 CS106L 推荐“默认先考虑 <code>std::vector</code>”？</p>
+<details><summary>参考答案</summary>
+
+因为 `vector` 在大多数常见场景下同时兼顾了随机访问效率、尾插性能、内存局部性和与算法库的兼容性。很多问题真正需要的就是“可变长数组”，而不是链表或双端队列。
+
+</details>
+<h3 id="2-手写代码题">2. 手写代码题</h3>
+<p>写代码：使用 <code>std::map&lt;std::string, int&gt;</code> 统计一个字符串数组中每个单词出现次数。</p>
+<details><summary>参考答案</summary>
+<pre><code class="language-cpp">#include &lt;map&gt;
+#include &lt;string&gt;
+#include &lt;vector&gt;
+
+std::map&lt;std::string, int&gt; countWords(const std::vector&lt;std::string&gt;&amp; words) {
+    std::map&lt;std::string, int&gt; freq;
+    for (const auto&amp; w : words) {
+        freq[w]++;
+    }
+    return freq;
+}
+</code></pre>
+</details>
+<h3 id="3-复杂度分析题">3. 复杂度分析题</h3>
+<p>对 <code>std::map&lt;int, int&gt;</code> 连续插入 <code>n</code> 个互异键，时间复杂度是多少？如果换成 <code>std::unordered_map&lt;int, int&gt;</code>，平均复杂度与最坏复杂度分别是什么？</p>
+<details><summary>参考答案</summary>
+
+`map` 每次插入通常 O(log n)，连续插入 `n` 次总复杂度 O(n log n)。  
+`unordered_map` 平均每次插入 O(1)，总平均 O(n)；最坏情况下每次可退化为 O(n)，总最坏 O(n^2)。
+
+</details>
+<h3 id="4-输出预测题">4. 输出预测题</h3>
+<p>下面程序输出什么？</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;set&gt;
+using namespace std;
+
+int main() {
+    set&lt;int&gt; s{3, 1, 4, 1, 5};
+    for (int x : s) cout &lt;&lt; x &lt;&lt; ' ';
+}
+</code></pre>
+<details><summary>参考答案</summary>
+
+输出：
+
+
+<pre><code class="language-cpp">1 3 4 5
+</code></pre>
+
+
+因为 `set` 自动去重并按升序存储。
+
+</details>
+<h3 id="5-综合应用题">5. 综合应用题</h3>
+<p>什么时候应当选择 <code>map</code> 而不是 <code>unordered_map</code>？</p>
+<details><summary>参考答案</summary>
+
+当你需要有序遍历、范围查询（如 `lower_bound`）、按键排序输出，或者不想为自定义类型写 hash 时，应优先使用 `map`。如果只追求平均快速查找、且不关心顺序，通常 `unordered_map` 更合适。
+
+</details>
+<h3 id="6-易错陷阱题">6. 易错陷阱题</h3>
+<p>解释为什么下面代码可能产生意外插入：</p>
+<pre><code class="language-cpp">std::map&lt;int, int&gt; mp;
+if (mp[10] == 0) {
+    ...
+}
+</code></pre>
+<details><summary>参考答案</summary>
+
+`mp[10]` 在 key=10 不存在时，会自动插入 `{10, 0}`。因此这个判断不只是查询，还修改了容器。若只想检查存在性，应使用 `mp.find(10)`、`mp.count(10)`，或 C++20 的 `mp.contains(10)`。
+
+</details>
+<h3 id="7-易错陷阱题">7. 易错陷阱题</h3>
+<p>为什么 C++ 标准库没有给 <code>vector</code> 提供 <code>push_front()</code>？</p>
+<details><summary>参考答案</summary>
+
+因为 `vector` 底层是连续数组，头部插入会导致整体搬迁，复杂度高。CS106L 强调 C++ 倾向于不提供容易让人误以为“高效”的接口。若确实需要高效头插，应考虑 `deque`。
+
+</details>
+        <div class="pager">
+          <a class="pager-btn" href="02_modern_cpp_types.html">← 上一章</a>
+          <a class="pager-btn" href="04_iterators_algorithms.html">下一章 →</a>
+        </div>
+      </article>
+    </main>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>
+    const key = 'cpp-mega-notes-theme';
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const storedTheme = localStorage.getItem(key);
+    const shouldUseDark = storedTheme ? storedTheme === 'dark' : prefersDark;
+    if (shouldUseDark) document.body.classList.add('dark');
+
+    const btn = document.getElementById('themeToggle');
+    function syncThemeButton() {
+      btn.textContent = document.body.classList.contains('dark') ? '☀️ 浅色' : '🌙 深色';
+    }
+    syncThemeButton();
+
+    btn.addEventListener('click', () => {
+      document.body.classList.toggle('dark');
+      localStorage.setItem(key, document.body.classList.contains('dark') ? 'dark' : 'light');
+      syncThemeButton();
+    });
+
+    document.querySelectorAll('pre code').forEach((el) => hljs.highlightElement(el));
+    mermaid.initialize({ startOnLoad: true, theme: document.body.classList.contains('dark') ? 'dark' : 'default' });
+  </script>
+</body>
+</html>

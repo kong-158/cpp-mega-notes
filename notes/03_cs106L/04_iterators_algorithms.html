@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>04_iterators_algorithms</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --panel: rgba(255,255,255,.88);
+      --panel-strong: #ffffff;
+      --text: #1f2937;
+      --muted: #667085;
+      --line: #dbe3ef;
+      --primary: #2563eb;
+      --primary-soft: #e8f0ff;
+      --shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+      --code-bg: #f8fafc;
+      --quote: #f8fbff;
+    }
+    body.dark {
+      --bg: #0b1220;
+      --panel: rgba(17,24,39,.92);
+      --panel-strong: #111827;
+      --text: #e5eefc;
+      --muted: #9aa8bf;
+      --line: #24324a;
+      --primary: #60a5fa;
+      --primary-soft: rgba(96,165,250,.12);
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+      --code-bg: #0f172a;
+      --quote: #101a2d;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(37,99,235,.10), transparent 28%),
+        radial-gradient(circle at top right, rgba(99,102,241,.10), transparent 24%),
+        var(--bg);
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.75;
+    }
+    a { color: var(--primary); text-decoration: none; }
+    .layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; max-width: 1440px; margin: 0 auto; padding: 24px; }
+    .sidebar { position: sticky; top: 20px; align-self: start; max-height: calc(100vh - 40px); overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 20px; }
+    .content-wrap { min-width: 0; }
+    .hero { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 24px 28px; margin-bottom: 20px; }
+    .course-chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--primary-soft); border: 1px solid var(--line); border-radius: 999px; color: var(--primary); font-weight: 700; margin-bottom: 14px; }
+    h1 { margin: 0; font-size: 2rem; line-height: 1.25; }
+    .subtitle { margin-top: 10px; color: var(--muted); }
+    .theme-btn { border: 1px solid var(--line); background: var(--panel-strong); color: var(--text); padding: 10px 14px; border-radius: 12px; cursor: pointer; font-size: 14px; }
+    .hero-top { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+    .article { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 28px 34px; }
+    .article h1, .article h2, .article h3 { scroll-margin-top: 24px; line-height: 1.35; }
+    .article h2 { margin-top: 2.2em; padding-bottom: .35em; border-bottom: 1px solid var(--line); }
+    .article h3 { margin-top: 1.6em; }
+    .article p, .article li { font-size: 16px; }
+    .article img { max-width: 100%; border-radius: 12px; }
+    .article table { width: 100%; border-collapse: collapse; margin: 1.2rem 0; display: block; overflow-x: auto; }
+    .article th, .article td { border: 1px solid var(--line); padding: 10px 12px; vertical-align: top; }
+    .article th { background: var(--primary-soft); }
+    .article blockquote { margin: 1rem 0; padding: 12px 16px; border-left: 4px solid var(--primary); background: var(--quote); border-radius: 0 12px 12px 0; color: var(--text); }
+    .article pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 16px; padding: 16px; overflow: auto; }
+    .article code { font-family: "Cascadia Code", "Consolas", monospace; }
+    .article :not(pre) > code { background: var(--primary-soft); padding: .15em .45em; border-radius: 8px; }
+    .toc-title { margin: 0 0 12px; font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+    .toc-link { display: block; padding: 8px 10px; color: var(--text); border-radius: 10px; border: 1px solid transparent; margin-bottom: 6px; }
+    .toc-link:hover { background: var(--primary-soft); border-color: var(--line); }
+    .level-1 { font-weight: 700; }
+    .level-2 { padding-left: 18px; }
+    .level-3 { padding-left: 34px; color: var(--muted); }
+    details { border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; background: var(--panel-strong); margin: 1rem 0; }
+    summary { cursor: pointer; font-weight: 700; }
+    .pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
+    .pager-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 140px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-strong); color: var(--text); }
+    .pager-btn.disabled { opacity: .45; pointer-events: none; }
+    .toc-empty { color: var(--muted); font-size: 14px; }
+    @media (max-width: 1100px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; max-height: none; }
+      .article { padding: 22px 18px; }
+      .hero { padding: 20px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="toc-title">目录导航</div>
+      <a class="toc-link level-1" href="#04-iterators-algorithms-从-容器中心-转向-区间中心">04 Iterators & Algorithms：从“容器中心”转向“区间中心”</a>
+<a class="toc-link level-2" href="#模块一-正文讲解">模块一：正文讲解</a>
+<a class="toc-link level-3" href="#1-为什么需要-iterator">1. 为什么需要 iterator</a>
+<a class="toc-link level-3" href="#2-为什么推荐-it-而不是-it">2. 为什么推荐 ++it 而不是 it++</a>
+<a class="toc-link level-3" href="#3-迭代-map-元素其实是-pair">3. 迭代 map：元素其实是 pair</a>
+<a class="toc-link level-3" href="#4-range-based-for-背后也是-iterator">4. range-based for 背后也是 iterator</a>
+<a class="toc-link level-3" href="#5-iterator-categories-不同能力的迭代器">5. iterator categories：不同能力的迭代器</a>
+<a class="toc-link level-3" href="#6-stl-algorithms-面向区间-first-last">6. STL algorithms：面向区间 [first, last)</a>
+<a class="toc-link level-3" href="#7-std-count-if-std-all-of-与谓词">7. std::count_if 、 std::all_of 与谓词</a>
+<a class="toc-link level-3" href="#8-std-sort-std-search-std-distance">8. std::sort 、 std::search 、 std::distance</a>
+<a class="toc-link level-2" href="#模块二-深度拓展">模块二：深度拓展</a>
+<a class="toc-link level-3" href="#1-工程中的应用场景">1. 工程中的应用场景</a>
+<a class="toc-link level-3" href="#2-c-标准演进">2. C++ 标准演进</a>
+<a class="toc-link level-3" href="#3-与-python-java-的对比理解">3. 与 Python / Java 的对比理解</a>
+<a class="toc-link level-2" href="#模块三-课程融合注记">模块三：课程融合注记</a>
+<a class="toc-link level-3" href="#1-cs106l-的-stl-如何对应-sjtu-数据结构手写实现">1. CS106L 的 STL 如何对应 SJTU 数据结构手写实现</a>
+<a class="toc-link level-3" href="#2-现代特性如何让-cs106b-算法写法更简洁">2. 现代特性如何让 CS106B 算法写法更简洁</a>
+<a class="toc-link level-3" href="#3-模板-泛型如何扩展-sjtu-oop-思维">3. 模板 / 泛型如何扩展 SJTU OOP 思维</a>
+<a class="toc-link level-2" href="#模块四-检测题目">模块四：检测题目</a>
+<a class="toc-link level-3" href="#1-概念辨析题">1. 概念辨析题</a>
+<a class="toc-link level-3" href="#2-手写代码题">2. 手写代码题</a>
+<a class="toc-link level-3" href="#3-复杂度分析题">3. 复杂度分析题</a>
+<a class="toc-link level-3" href="#4-输出预测题">4. 输出预测题</a>
+<a class="toc-link level-3" href="#5-综合应用题">5. 综合应用题</a>
+<a class="toc-link level-3" href="#6-易错陷阱题">6. 易错陷阱题</a>
+<a class="toc-link level-3" href="#7-易错陷阱题">7. 易错陷阱题</a>
+    </aside>
+    <main class="content-wrap">
+      <section class="hero">
+        <div class="hero-top">
+          <div>
+            <div class="course-chip">📘 03 CS106L</div>
+            <h1>04_iterators_algorithms</h1>
+            <div class="subtitle">Markdown 已转换为增强阅读版 HTML，支持代码高亮、折叠答案、Mermaid 图表、目录导航与深浅色切换。</div>
+          </div>
+          <button class="theme-btn" id="themeToggle">🌙 深色</button>
+        </div>
+      </section>
+      <article class="article markdown-body">
+        <h1 id="04-iterators-algorithms-从-容器中心-转向-区间中心">04 Iterators &amp; Algorithms：从“容器中心”转向“区间中心”</h1>
+<blockquote>
+<p>参考覆盖：CS106L <code>WL6_Iterators</code>、<code>WL8_Functions</code> 中对 STL algorithms 的引入。<br/>
+本节核心：理解 <strong>iterator 是连接容器与算法的中间层</strong>，而 STL 算法的真正输入不是“容器类型”，而是“区间 <code>[first, last)</code> + 可调用对象”。</p>
+</blockquote>
+<hr/>
+<h2 id="模块一-正文讲解">模块一：正文讲解</h2>
+<h3 id="1-为什么需要-iterator">1. 为什么需要 iterator</h3>
+<p>如果只看 <code>vector</code>，我们似乎可以用下标遍历；但 <code>set</code>、<code>map</code>、<code>list</code> 并不支持下标访问。于是问题出现：<strong>能否用统一方式遍历所有容器？</strong></p>
+<p>CS106L 给出的答案是 iterator。它像一个“claw（抓手）”，负责指向当前元素、移动到下一个元素、判断是否到达终点。</p>
+<p>定义上，iterator 是一种对象，它抽象了“遍历容器中元素位置”的能力。常见基本操作包括：</p>
+<ul>
+<li><code>begin()</code>：指向第一个元素；</li>
+<li><code>end()</code>：指向尾后位置；</li>
+<li><code>++it</code>：前进到下一个位置；</li>
+<li><code>*it</code>：解引用，访问当前位置元素；</li>
+<li><code>it != other</code>：比较位置是否相同。</li>
+</ul>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;set&gt;
+
+int main() {
+    std::set&lt;int&gt; s{3, 1, 4, 1, 5, 9};
+
+    for (auto it = s.begin(); it != s.end(); ++it) {
+        // *it 取得当前位置元素
+        std::cout &lt;&lt; *it &lt;&lt; ' ';
+    }
+    std::cout &lt;&lt; std::endl;
+}
+</code></pre>
+<p>代码解析：</p>
+<ul>
+<li><code>s.begin()</code> 得到一个迭代器；</li>
+<li><code>++it</code> 沿着容器定义好的顺序移动；</li>
+<li><code>s.end()</code> 不是最后一个元素，而是“最后一个元素后面的位置”；</li>
+<li>所以不能解引用 <code>end()</code>。</li>
+</ul>
+<p>易错点：</p>
+<ul>
+<li>把 <code>end()</code> 当成尾元素；</li>
+<li>在 <code>it == end()</code> 时仍然 <code>*it</code>，这是未定义行为。</li>
+</ul>
+<hr/>
+<h3 id="2-为什么推荐-it-而不是-it">2. 为什么推荐 <code>++it</code> 而不是 <code>it++</code></h3>
+<p>CS106L 提到 prefix increment 一般更快。原因不是玄学，而是语义差异：</p>
+<ul>
+<li><code>++it</code>：先自增，再返回自增后的对象引用；</li>
+<li><code>it++</code>：需要保留旧值副本，再自增，最后返回旧副本。</li>
+</ul>
+<p>对复杂迭代器类型来说，后置自增可能产生额外复制。</p>
+<pre><code class="language-cpp">for (auto it = s.begin(); it != s.end(); ++it) {
+    // 推荐写法
+}
+</code></pre>
+<p>易错点：</p>
+<ul>
+<li>觉得两者完全等价；</li>
+<li>在性能敏感泛型代码中习惯性使用 <code>it++</code>。</li>
+</ul>
+<hr/>
+<h3 id="3-迭代-map-元素其实是-pair">3. 迭代 map：元素其实是 pair</h3>
+<p>CS106L 专门用 <code>map</code> 说明：迭代器解引用后得到的并不总是单个值。<code>std::map&lt;K, V&gt;</code> 中，<code>*it</code> 的类型是 <code>std::pair&lt;const K, V&gt;</code>。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;map&gt;
+
+int main() {
+    std::map&lt;int, int&gt; mp{{1, 2}, {3, 4}};
+
+    for (auto it = mp.begin(); it != mp.end(); ++it) {
+        // (*it).first 是 key，(*it).second 是 value
+        std::cout &lt;&lt; (*it).first &lt;&lt; ":" &lt;&lt; (*it).second &lt;&lt; std::endl;
+    }
+}
+</code></pre>
+<p>更常见的是箭头写法：</p>
+<pre><code class="language-cpp">std::cout &lt;&lt; it-&gt;first &lt;&lt; ":" &lt;&lt; it-&gt;second &lt;&lt; std::endl;
+</code></pre>
+<p>这本质上等价于 <code>(*it).first</code>。</p>
+<p>若使用 C++17，还可以结合 structured binding：</p>
+<pre><code class="language-cpp">for (const auto&amp; [key, value] : mp) {
+    std::cout &lt;&lt; key &lt;&lt; ":" &lt;&lt; value &lt;&lt; std::endl;
+}
+</code></pre>
+<p>易错点：</p>
+<ul>
+<li>误以为 <code>map</code> 迭代器解引用后直接得到 value；</li>
+<li>修改 <code>it-&gt;first</code>，但 key 是 <code>const</code>，不允许改。</li>
+</ul>
+<hr/>
+<h3 id="4-range-based-for-背后也是-iterator">4. range-based for 背后也是 iterator</h3>
+<p>CS106L 说明了：for-each loop 并不是新机制，而是 iterator 的语法糖。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;vector&gt;
+
+int main() {
+    std::vector&lt;int&gt; vec{1, 2, 3};
+
+    for (const auto&amp; elem : vec) {
+        std::cout &lt;&lt; elem &lt;&lt; ' ';
+    }
+    std::cout &lt;&lt; std::endl;
+}
+</code></pre>
+<p>等价思想上接近：</p>
+<pre><code class="language-cpp">for (auto it = vec.begin(); it != vec.end(); ++it) {
+    const auto&amp; elem = *it;
+    ...
+}
+</code></pre>
+<p>为什么常写 <code>const auto&amp; elem</code>？</p>
+<ul>
+<li><code>const</code>：避免误改；</li>
+<li><code>&amp;</code>：避免复制大对象；</li>
+<li><code>auto</code>：让编译器推导具体元素类型。</li>
+</ul>
+<p>易错点：</p>
+<ul>
+<li>写成 <code>for (auto elem : vec)</code>，导致每次复制；</li>
+<li>想在 range-for 里改容器结构（插入/删除当前容器），可能使迭代失效。</li>
+</ul>
+<hr/>
+<h3 id="5-iterator-categories-不同能力的迭代器">5. iterator categories：不同能力的迭代器</h3>
+<p>CS106L 提到，不是所有 iterator 都一样强。至少要理解以下层次：</p>
+<ul>
+<li><strong>Input iterator</strong>：可读；</li>
+<li><strong>Output iterator</strong>：可写；</li>
+<li><strong>Forward iterator</strong>：可多次前向遍历；</li>
+<li><strong>Bidirectional iterator</strong>：支持 <code>--</code>；</li>
+<li><strong>Random access iterator</strong>：支持 <code>it + n</code>、<code>it[n]</code> 等。</li>
+</ul>
+<p>例如：</p>
+<ul>
+<li><code>vector</code> / <code>deque</code> 迭代器通常是 random access；</li>
+<li><code>list</code> / <code>set</code> / <code>map</code> 通常不是 random access；</li>
+<li>流迭代器更弱，常常只适合单次读取。</li>
+</ul>
+<p>这解释了为什么有的算法能用于所有容器，有的算法只能用于部分容器。例如 <code>std::sort</code> 需要 random access iterator，因此不能直接对 <code>std::list</code> 使用。</p>
+<p>易错点：</p>
+<ul>
+<li>误以为所有容器都能 <code>it + 3</code>；</li>
+<li>在 <code>set</code> 迭代器上做减法或索引。</li>
+</ul>
+<hr/>
+<h3 id="6-stl-algorithms-面向区间-first-last">6. STL algorithms：面向区间 <code>[first, last)</code></h3>
+<p>CS106L 强调：STL 算法不是“某个容器的方法”，而是独立模板函数，操作的是<strong>迭代器区间</strong>。</p>
+<p>典型例子是 <code>std::find</code>：</p>
+<pre><code class="language-cpp">#include &lt;algorithm&gt;
+#include &lt;iostream&gt;
+#include &lt;vector&gt;
+
+int main() {
+    std::vector&lt;int&gt; pi{3, 1, 4, 1, 5, 9};
+
+    auto it = std::find(pi.begin(), pi.end(), 5);
+    if (it != pi.end()) {
+        std::cout &lt;&lt; "Found: " &lt;&lt; *it &lt;&lt; std::endl;
+    }
+}
+</code></pre>
+<p>底层思想：</p>
+<ul>
+<li>算法只关心 <code>[begin, end)</code> 这一段元素；</li>
+<li>不关心底层容器是 vector、list 还是 string；</li>
+<li>因此复用性极强。</li>
+</ul>
+<p>这和“把容器直接传给函数”相比，更符合泛型编程思想。</p>
+<hr/>
+<h3 id="7-std-count-if-std-all-of-与谓词">7. <code>std::count_if</code>、<code>std::all_of</code> 与谓词</h3>
+<p>CS106L 从 concept lifting 出发，把“计数某个值”推广成“计数满足某条件的元素”，这正对应 STL 的 <code>count_if</code>。</p>
+<pre><code class="language-cpp">#include &lt;algorithm&gt;
+#include &lt;iostream&gt;
+#include &lt;vector&gt;
+
+int main() {
+    std::vector&lt;int&gt; nums{1, 2, 3, 4, 5, 6};
+
+    int evenCount = std::count_if(nums.begin(), nums.end(),
+        [](int x) {
+            return x % 2 == 0;
+        }
+    );
+
+    std::cout &lt;&lt; evenCount &lt;&lt; std::endl; // 3
+}
+</code></pre>
+<p><code>std::all_of</code> 也是非常常见的表达：</p>
+<pre><code class="language-cpp">bool allPositive = std::all_of(nums.begin(), nums.end(),
+    [](int x) {
+        return x &gt; 0;
+    }
+);
+</code></pre>
+<p>底层原理：</p>
+<ul>
+<li>算法模板接收一个可调用对象 <code>pred</code>；</li>
+<li>每遍历一个元素就调用 <code>pred(*it)</code>；</li>
+<li>这使得算法逻辑与具体判断逻辑解耦。</li>
+</ul>
+<p>易错点：</p>
+<ul>
+<li>传入的谓词修改外部状态却没有意识到副作用；</li>
+<li>容器元素类型与谓词参数类型不匹配。</li>
+</ul>
+<hr/>
+<h3 id="8-std-sort-std-search-std-distance">8. <code>std::sort</code>、<code>std::search</code>、<code>std::distance</code></h3>
+<p>STL 算法里再掌握几个高频工具，就能明显提升解题表达力。</p>
+<h4><code>std::sort</code></h4>
+<pre><code class="language-cpp">#include &lt;algorithm&gt;
+#include &lt;iostream&gt;
+#include &lt;vector&gt;
+
+int main() {
+    std::vector&lt;int&gt; nums{4, 1, 3, 2};
+    std::sort(nums.begin(), nums.end());
+
+    for (int x : nums) std::cout &lt;&lt; x &lt;&lt; ' '; // 1 2 3 4
+}
+</code></pre>
+<p>注意：它要求 random access iterator，所以可用于 <code>vector</code>、<code>deque</code>，但不能直接用于 <code>set</code> 或 <code>list</code>。</p>
+<h4><code>std::search</code></h4>
+<pre><code class="language-cpp">#include &lt;algorithm&gt;
+#include &lt;iostream&gt;
+#include &lt;vector&gt;
+
+int main() {
+    std::vector&lt;int&gt; a{1, 2, 3, 4, 5};
+    std::vector&lt;int&gt; b{3, 4};
+
+    auto it = std::search(a.begin(), a.end(), b.begin(), b.end());
+    std::cout &lt;&lt; std::distance(a.begin(), it) &lt;&lt; std::endl; // 2
+}
+</code></pre>
+<h4><code>std::distance</code></h4>
+<p>用于计算两个迭代器之间的“逻辑距离”。</p>
+<p>易错点：</p>
+<ul>
+<li>把 <code>distance</code> 误当成对所有容器都 O(1)；对非随机访问迭代器可能是 O(n)；</li>
+<li>对 <code>sort</code> 的容器要求不清楚。</li>
+</ul>
+<hr/>
+<h2 id="模块二-深度拓展">模块二：深度拓展</h2>
+<h3 id="1-工程中的应用场景">1. 工程中的应用场景</h3>
+<h4>算法与容器解耦</h4>
+<p>工程中一个函数若写成：</p>
+<pre><code class="language-cpp">template &lt;typename It&gt;
+void normalize(It first, It last);
+</code></pre>
+<p>就比写死 <code>std::vector&lt;int&gt;&amp;</code> 更灵活。调用方可以传 vector、deque、string 的局部区间，甚至只处理“后半段”。</p>
+<h4>局部区间操作</h4>
+<p>例如只对数组后半部分排序：</p>
+<pre><code class="language-cpp">std::sort(v.begin() + v.size() / 2, v.end());
+</code></pre>
+<p>这正是 <code>[first, last)</code> 设计的威力。</p>
+<h4>测试友好</h4>
+<p>若算法只接收 iterator 区间，测试时可传小容器、子区间、mock 数据，复用性极高。</p>
+<hr/>
+<h3 id="2-c-标准演进">2. C++ 标准演进</h3>
+<ul>
+<li><strong>C++11</strong>：lambda 让 STL algorithms 真正进入日常使用；</li>
+<li><strong>C++14</strong>：泛型 lambda 使谓词更简洁；</li>
+<li><strong>C++17</strong>：并行算法、结构化绑定进一步提升算法表达；</li>
+<li><strong>C++20</strong>：ranges 登场，算法从“迭代器区间”进一步升级为“范围对象 + views”。</li>
+</ul>
+<p>可以把传统 STL algorithms 看成 ranges 之前的核心基础，CS106L 打的正是这个基础。</p>
+<hr/>
+<h3 id="3-与-python-java-的对比理解">3. 与 Python / Java 的对比理解</h3>
+<h4>对比 Python</h4>
+<ul>
+<li>Python 中 <code>for x in container</code> 更像 range-for；</li>
+<li><code>itertools</code>、<code>filter</code>、<code>map</code>、<code>all</code>、<code>any</code> 类似 STL algorithms 的高阶思想；</li>
+<li>但 Python 很少显式暴露 iterator category 这种性能层语义。</li>
+</ul>
+<h4>对比 Java</h4>
+<ul>
+<li>Java 有 <code>Iterator</code> 接口，但算法更多依附于集合类或 Stream API；</li>
+<li>C++ STL 更强调“算法与容器分离”；</li>
+<li>Java Stream 更像 C++20 ranges，而不是传统 STL algorithms。</li>
+</ul>
+<hr/>
+<h2 id="模块三-课程融合注记">模块三：课程融合注记</h2>
+<h3 id="1-cs106l-的-stl-如何对应-sjtu-数据结构手写实现">1. CS106L 的 STL 如何对应 SJTU 数据结构手写实现</h3>
+<p>SJTU 数据结构更常写“遍历链表/树”的显式指针循环；CS106L 告诉你：当底层结构被封装后，外部遍历接口可以统一成 iterator。这本质上是把“遍历逻辑”从具体节点指针操作中抽象出来。</p>
+<h3 id="2-现代特性如何让-cs106b-算法写法更简洁">2. 现代特性如何让 CS106B 算法写法更简洁</h3>
+<p>CS106B 算法题若熟练使用：</p>
+<ul>
+<li><code>find</code> 查找；</li>
+<li><code>count_if</code> 条件统计；</li>
+<li><code>all_of</code> / <code>any_of</code> 逻辑判定；</li>
+<li><code>sort</code> + lambda 定制比较；</li>
+</ul>
+<p>很多题目会从“写一长段循环”变成“一句表达意图”。这不是偷懒，而是提高抽象层级。</p>
+<h3 id="3-模板-泛型如何扩展-sjtu-oop-思维">3. 模板 / 泛型如何扩展 SJTU OOP 思维</h3>
+<p>iterator + algorithm 的组合，本质上说明：<strong>真正高复用的接口不一定是成员函数</strong>。面向对象强调“对象携带行为”；STL 则展示了另一种力量：对象提供统一访问协议（iterator），算法作为外部泛型函数工作。这是现代 C++ 非常重要的设计观。</p>
+<hr/>
+<h2 id="模块四-检测题目">模块四：检测题目</h2>
+<h3 id="1-概念辨析题">1. 概念辨析题</h3>
+<p>为什么 <code>end()</code> 不能被解引用？</p>
+<details><summary>参考答案</summary>
+
+因为 `end()` 表示的是“尾后位置”，只用于作为终止标记，不对应任何实际元素。对 `end()` 解引用属于未定义行为。
+
+</details>
+<h3 id="2-手写代码题">2. 手写代码题</h3>
+<p>不用 range-for，写代码遍历 <code>std::set&lt;int&gt;</code> 并输出所有元素。</p>
+<details><summary>参考答案</summary>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;set&gt;
+
+void printSet(const std::set&lt;int&gt;&amp; s) {
+    for (auto it = s.begin(); it != s.end(); ++it) {
+        std::cout &lt;&lt; *it &lt;&lt; ' ';
+    }
+    std::cout &lt;&lt; std::endl;
+}
+</code></pre>
+</details>
+<h3 id="3-复杂度分析题">3. 复杂度分析题</h3>
+<p>对 <code>std::vector&lt;int&gt;</code> 长度为 <code>n</code> 的区间执行 <code>std::find(begin, end, x)</code>，时间复杂度是多少？若容器换成 <code>std::set&lt;int&gt;</code>，标准 <code>find</code> 算法复杂度又是多少？</p>
+<details><summary>参考答案</summary>
+
+`std::find` 是通用线性扫描算法，不利用 set 的树结构，因此复杂度仍是 O(n)。若想利用 set 的有序结构，应调用成员函数 `s.find(x)`，其复杂度通常是 O(log n)。
+
+</details>
+<h3 id="4-输出预测题">4. 输出预测题</h3>
+<p>下面程序输出什么？</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;map&gt;
+using namespace std;
+
+int main() {
+    map&lt;int, int&gt; mp{{1, 2}, {3, 4}};
+    auto it = mp.begin();
+    cout &lt;&lt; it-&gt;first &lt;&lt; ',' &lt;&lt; it-&gt;second &lt;&lt; endl;
+    ++it;
+    cout &lt;&lt; it-&gt;first &lt;&lt; ',' &lt;&lt; it-&gt;second &lt;&lt; endl;
+}
+</code></pre>
+<details><summary>参考答案</summary>
+
+输出：
+
+
+<pre><code class="language-cpp">1,2
+3,4
+</code></pre>
+
+
+map 按 key 升序存储。
+
+</details>
+<h3 id="5-综合应用题">5. 综合应用题</h3>
+<p>解释为什么 STL 算法普遍设计成接收 <code>[first, last)</code>，而不是直接接收整个容器。</p>
+<details><summary>参考答案</summary>
+
+因为这样更泛化：
+
+1. 不依赖具体容器类型；
+2. 可以只处理容器的子区间；
+3. 同一算法可复用于 vector、list、string、deque 等不同容器；
+4. 与泛型编程和 iterator 抽象天然兼容。
+
+</details>
+<h3 id="6-易错陷阱题">6. 易错陷阱题</h3>
+<p>为什么下面代码是错的？</p>
+<pre><code class="language-cpp">std::set&lt;int&gt; s{1, 2, 3};
+auto it = s.begin();
+std::cout &lt;&lt; it[1] &lt;&lt; std::endl;
+</code></pre>
+<details><summary>参考答案</summary>
+
+因为 `std::set` 的迭代器不是 random access iterator，不支持 `it[n]` 或 `it + n`。只能使用 `++it` 前进。
+
+</details>
+<h3 id="7-易错陷阱题">7. 易错陷阱题</h3>
+<p>为什么在泛型循环里通常推荐 <code>++it</code> 而不是 <code>it++</code>？</p>
+<details><summary>参考答案</summary>
+
+`it++` 需要构造旧值副本再返回，可能有额外开销；`++it` 直接自增并返回引用，通常更高效，尤其对复杂迭代器类型更明显。
+
+</details>
+        <div class="pager">
+          <a class="pager-btn" href="03_stl_containers.html">← 上一章</a>
+          <a class="pager-btn" href="05_templates_generic.html">下一章 →</a>
+        </div>
+      </article>
+    </main>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>
+    const key = 'cpp-mega-notes-theme';
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const storedTheme = localStorage.getItem(key);
+    const shouldUseDark = storedTheme ? storedTheme === 'dark' : prefersDark;
+    if (shouldUseDark) document.body.classList.add('dark');
+
+    const btn = document.getElementById('themeToggle');
+    function syncThemeButton() {
+      btn.textContent = document.body.classList.contains('dark') ? '☀️ 浅色' : '🌙 深色';
+    }
+    syncThemeButton();
+
+    btn.addEventListener('click', () => {
+      document.body.classList.toggle('dark');
+      localStorage.setItem(key, document.body.classList.contains('dark') ? 'dark' : 'light');
+      syncThemeButton();
+    });
+
+    document.querySelectorAll('pre code').forEach((el) => hljs.highlightElement(el));
+    mermaid.initialize({ startOnLoad: true, theme: document.body.classList.contains('dark') ? 'dark' : 'default' });
+  </script>
+</body>
+</html>

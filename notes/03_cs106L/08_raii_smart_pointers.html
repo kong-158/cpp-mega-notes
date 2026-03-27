@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>08_raii_smart_pointers</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --panel: rgba(255,255,255,.88);
+      --panel-strong: #ffffff;
+      --text: #1f2937;
+      --muted: #667085;
+      --line: #dbe3ef;
+      --primary: #2563eb;
+      --primary-soft: #e8f0ff;
+      --shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+      --code-bg: #f8fafc;
+      --quote: #f8fbff;
+    }
+    body.dark {
+      --bg: #0b1220;
+      --panel: rgba(17,24,39,.92);
+      --panel-strong: #111827;
+      --text: #e5eefc;
+      --muted: #9aa8bf;
+      --line: #24324a;
+      --primary: #60a5fa;
+      --primary-soft: rgba(96,165,250,.12);
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+      --code-bg: #0f172a;
+      --quote: #101a2d;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(37,99,235,.10), transparent 28%),
+        radial-gradient(circle at top right, rgba(99,102,241,.10), transparent 24%),
+        var(--bg);
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.75;
+    }
+    a { color: var(--primary); text-decoration: none; }
+    .layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; max-width: 1440px; margin: 0 auto; padding: 24px; }
+    .sidebar { position: sticky; top: 20px; align-self: start; max-height: calc(100vh - 40px); overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 20px; }
+    .content-wrap { min-width: 0; }
+    .hero { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 24px 28px; margin-bottom: 20px; }
+    .course-chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--primary-soft); border: 1px solid var(--line); border-radius: 999px; color: var(--primary); font-weight: 700; margin-bottom: 14px; }
+    h1 { margin: 0; font-size: 2rem; line-height: 1.25; }
+    .subtitle { margin-top: 10px; color: var(--muted); }
+    .theme-btn { border: 1px solid var(--line); background: var(--panel-strong); color: var(--text); padding: 10px 14px; border-radius: 12px; cursor: pointer; font-size: 14px; }
+    .hero-top { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+    .article { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 28px 34px; }
+    .article h1, .article h2, .article h3 { scroll-margin-top: 24px; line-height: 1.35; }
+    .article h2 { margin-top: 2.2em; padding-bottom: .35em; border-bottom: 1px solid var(--line); }
+    .article h3 { margin-top: 1.6em; }
+    .article p, .article li { font-size: 16px; }
+    .article img { max-width: 100%; border-radius: 12px; }
+    .article table { width: 100%; border-collapse: collapse; margin: 1.2rem 0; display: block; overflow-x: auto; }
+    .article th, .article td { border: 1px solid var(--line); padding: 10px 12px; vertical-align: top; }
+    .article th { background: var(--primary-soft); }
+    .article blockquote { margin: 1rem 0; padding: 12px 16px; border-left: 4px solid var(--primary); background: var(--quote); border-radius: 0 12px 12px 0; color: var(--text); }
+    .article pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 16px; padding: 16px; overflow: auto; }
+    .article code { font-family: "Cascadia Code", "Consolas", monospace; }
+    .article :not(pre) > code { background: var(--primary-soft); padding: .15em .45em; border-radius: 8px; }
+    .toc-title { margin: 0 0 12px; font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+    .toc-link { display: block; padding: 8px 10px; color: var(--text); border-radius: 10px; border: 1px solid transparent; margin-bottom: 6px; }
+    .toc-link:hover { background: var(--primary-soft); border-color: var(--line); }
+    .level-1 { font-weight: 700; }
+    .level-2 { padding-left: 18px; }
+    .level-3 { padding-left: 34px; color: var(--muted); }
+    details { border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; background: var(--panel-strong); margin: 1rem 0; }
+    summary { cursor: pointer; font-weight: 700; }
+    .pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
+    .pager-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 140px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-strong); color: var(--text); }
+    .pager-btn.disabled { opacity: .45; pointer-events: none; }
+    .toc-empty { color: var(--muted); font-size: 14px; }
+    @media (max-width: 1100px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; max-height: none; }
+      .article { padding: 22px 18px; }
+      .hero { padding: 20px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="toc-title">目录导航</div>
+      <a class="toc-link level-1" href="#08-raii-smart-pointers-资源管理-异常安全与现代所有权模型">08 RAII & Smart Pointers：资源管理、异常安全与现代所有权模型</a>
+<a class="toc-link level-2" href="#模块一-正文讲解">模块一：正文讲解</a>
+<a class="toc-link level-3" href="#1-为什么资源管理不能靠手写-delete-close">1. 为什么资源管理不能靠手写 delete / close</a>
+<a class="toc-link level-3" href="#2-raii-的定义与核心思想">2. RAII 的定义与核心思想</a>
+<a class="toc-link level-3" href="#3-raii-与文件流-最经典案例">3. RAII 与文件流：最经典案例</a>
+<a class="toc-link level-3" href="#4-raii-与锁-lock-guard">4. RAII 与锁： lock_guard</a>
+<a class="toc-link level-3" href="#5-raw-pointer-为什么不是-raii">5. raw pointer 为什么不是 RAII</a>
+<a class="toc-link level-3" href="#6-std-unique-ptr-独占所有权">6. std::unique_ptr ：独占所有权</a>
+<a class="toc-link level-3" href="#7-std-shared-ptr-与-std-weak-ptr">7. std::shared_ptr 与 std::weak_ptr</a>
+<a class="toc-link level-3" href="#8-为什么总是优先-make-unique-make-shared">8. 为什么总是优先 make_unique / make_shared</a>
+<a class="toc-link level-2" href="#模块二-深度拓展">模块二：深度拓展</a>
+<a class="toc-link level-3" href="#1-工程中的应用场景">1. 工程中的应用场景</a>
+<a class="toc-link level-3" href="#2-c-标准演进">2. C++ 标准演进</a>
+<a class="toc-link level-3" href="#3-与-python-java-的对比理解">3. 与 Python / Java 的对比理解</a>
+<a class="toc-link level-2" href="#模块三-课程融合注记">模块三：课程融合注记</a>
+<a class="toc-link level-3" href="#1-stl-如何对应-sjtu-数据结构手写实现">1. STL 如何对应 SJTU 数据结构手写实现</a>
+<a class="toc-link level-3" href="#2-现代特性如何让-cs106b-算法写法更简洁">2. 现代特性如何让 CS106B 算法写法更简洁</a>
+<a class="toc-link level-3" href="#3-模板-泛型如何扩展-sjtu-oop-思维">3. 模板 / 泛型如何扩展 SJTU OOP 思维</a>
+<a class="toc-link level-2" href="#模块四-检测题目">模块四：检测题目</a>
+<a class="toc-link level-3" href="#1-概念辨析题">1. 概念辨析题</a>
+<a class="toc-link level-3" href="#2-手写代码题">2. 手写代码题</a>
+<a class="toc-link level-3" href="#3-复杂度分析题">3. 复杂度分析题</a>
+<a class="toc-link level-3" href="#4-输出预测题">4. 输出预测题</a>
+<a class="toc-link level-3" href="#5-综合应用题">5. 综合应用题</a>
+<a class="toc-link level-3" href="#6-易错陷阱题">6. 易错陷阱题</a>
+<a class="toc-link level-3" href="#7-易错陷阱题">7. 易错陷阱题</a>
+    </aside>
+    <main class="content-wrap">
+      <section class="hero">
+        <div class="hero-top">
+          <div>
+            <div class="course-chip">📘 03 CS106L</div>
+            <h1>08_raii_smart_pointers</h1>
+            <div class="subtitle">Markdown 已转换为增强阅读版 HTML，支持代码高亮、折叠答案、Mermaid 图表、目录导航与深浅色切换。</div>
+          </div>
+          <button class="theme-btn" id="themeToggle">🌙 深色</button>
+        </div>
+      </section>
+      <article class="article markdown-body">
+        <h1 id="08-raii-smart-pointers-资源管理-异常安全与现代所有权模型">08 RAII &amp; Smart Pointers：资源管理、异常安全与现代所有权模型</h1>
+<blockquote>
+<p>参考覆盖：CS106L <code>WL15_RAII</code>，并与前一讲 move semantics、special member functions 形成闭环。<br/>
+本节核心：RAII 不是“智能指针专属技巧”，而是现代 C++ 管理资源的总原则；智能指针只是把 RAII 应用于 heap memory 的标准工具。</p>
+</blockquote>
+<hr/>
+<h2 id="模块一-正文讲解">模块一：正文讲解</h2>
+<h3 id="1-为什么资源管理不能靠手写-delete-close">1. 为什么资源管理不能靠手写 <code>delete</code> / <code>close</code></h3>
+<p>CS106L 用一个看似简单的函数说明：程序路径远比你肉眼看到的多。只要有函数调用、对象构造、字符串拼接、运算符重载，就可能出现异常路径。一旦资源释放写在函数末尾，异常就会让释放逻辑被跳过。</p>
+<pre><code class="language-cpp">std::string evaluate_name(int id) {
+    Person* p = new Person(id);
+
+    auto result = p-&gt;first() + " " + p-&gt;last();
+
+    delete p;
+    return result;
+}
+</code></pre>
+<p>若 <code>p-&gt;first()</code> 或字符串拼接抛异常，<code>delete p</code> 就执行不到，发生内存泄漏。</p>
+<p>同理：</p>
+<ul>
+<li>文件需要 <code>close()</code>；</li>
+<li>锁需要 <code>unlock()</code>；</li>
+<li>socket 需要 <code>close()</code>；</li>
+<li>堆内存需要 <code>delete</code>。</li>
+</ul>
+<p>所以问题不是“你会不会手写释放”，而是<strong>你能不能保证所有路径都释放</strong>。</p>
+<hr/>
+<h3 id="2-raii-的定义与核心思想">2. RAII 的定义与核心思想</h3>
+<p>RAII = <strong>Resource Acquisition Is Initialization</strong>。</p>
+<p>定义上：</p>
+<ul>
+<li>资源应在对象构造时获得；</li>
+<li>资源应在对象析构时释放。</li>
+</ul>
+<p>这样设计的好处：</p>
+<ol>
+<li>对象一旦构造成功，就处于有效状态；</li>
+<li>析构函数会在离开作用域时自动调用，即使有异常也通常会执行栈展开；</li>
+<li>调用者不必手动记忆何时释放资源。</li>
+</ol>
+<p>这意味着：<strong>把资源绑定到对象生命周期上，而不是绑定到程序员记忆力上。</strong></p>
+<hr/>
+<h3 id="3-raii-与文件流-最经典案例">3. RAII 与文件流：最经典案例</h3>
+<p>CS106L 直接指出，下面这种旧式写法不是 RAII-compliant：</p>
+<pre><code class="language-cpp">void printFile() {
+    std::ifstream input;
+    input.open("hamlet.txt");
+
+    std::string line;
+    while (std::getline(input, line)) {
+        std::cout &lt;&lt; line &lt;&lt; std::endl;
+    }
+
+    input.close();
+}
+</code></pre>
+<p>现代写法应是：</p>
+<pre><code class="language-cpp">#include &lt;fstream&gt;
+#include &lt;iostream&gt;
+#include &lt;string&gt;
+
+void printFile() {
+    // 构造时打开文件
+    std::ifstream input("hamlet.txt");
+
+    std::string line;
+    while (std::getline(input, line)) {
+        std::cout &lt;&lt; line &lt;&lt; std::endl;
+    }
+
+    // 析构时自动关闭文件
+}
+</code></pre>
+<p>代码解析：</p>
+<ul>
+<li><code>input</code> 是对象，不是裸句柄；</li>
+<li>文件资源由 <code>ifstream</code> 接管；</li>
+<li>函数离开作用域时，无论正常返回还是异常，析构都会尝试释放文件资源。</li>
+</ul>
+<p>易错点：</p>
+<ul>
+<li>还停留在“必须手动 close 才专业”的误解；</li>
+<li>打开失败不检查流状态。</li>
+</ul>
+<hr/>
+<h3 id="4-raii-与锁-lock-guard">4. RAII 与锁：<code>lock_guard</code></h3>
+<p>锁比内存泄漏更危险，因为忘记释放可能导致死锁。CS106L 用 <code>lock_guard</code> 说明：RAII 适用于一切资源，不只是内存。</p>
+<p>错误风格：</p>
+<pre><code class="language-cpp">void cleanDatabase(std::mutex&amp; databaseLock, std::map&lt;int, int&gt;&amp; database) {
+    databaseLock.lock();
+
+    // 中间若抛异常，unlock 不会执行
+    database[1] = 42;
+
+    databaseLock.unlock();
+}
+</code></pre>
+<p>正确风格：</p>
+<pre><code class="language-cpp">#include &lt;map&gt;
+#include &lt;mutex&gt;
+
+void cleanDatabase(std::mutex&amp; databaseLock, std::map&lt;int, int&gt;&amp; database) {
+    std::lock_guard&lt;std::mutex&gt; lock(databaseLock);
+
+    // 自动持有锁
+    database[1] = 42;
+
+    // 作用域结束时自动解锁
+}
+</code></pre>
+<p>底层原理：</p>
+<ul>
+<li><code>lock_guard</code> 构造时 <code>lock()</code>；</li>
+<li>析构时 <code>unlock()</code>；</li>
+<li>用户不直接管理释放时机。</li>
+</ul>
+<p>易错点：</p>
+<ul>
+<li>觉得多包一层对象“麻烦”，但实际上这正是异常安全的关键；</li>
+<li>写成匿名临时对象导致立刻析构，锁马上释放。</li>
+</ul>
+<hr/>
+<h3 id="5-raw-pointer-为什么不是-raii">5. raw pointer 为什么不是 RAII</h3>
+<p>裸指针只是一个地址值，本身不代表所有权，也不会在生命周期结束时自动释放所指资源。</p>
+<pre><code class="language-cpp">void rawPtrFn() {
+    int* p = new int(42);
+
+    // 若中间抛异常，delete 不会执行
+    delete p;
+}
+</code></pre>
+<p>从 CS106L 视角看，问题不在于“raw pointer 语法丑”，而在于它<strong>没有把资源释放和作用域绑定在一起</strong>。</p>
+<p>这就是为什么现代 C++ 强调：若表示拥有关系，优先使用智能指针或直接使用值成员容器。</p>
+<hr/>
+<h3 id="6-std-unique-ptr-独占所有权">6. <code>std::unique_ptr</code>：独占所有权</h3>
+<p><code>unique_ptr</code> 是最重要、最常用的智能指针。它表示：<strong>同一时刻只有一个所有者拥有这块资源。</strong></p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;memory&gt;
+
+int main() {
+    std::unique_ptr&lt;int&gt; p = std::make_unique&lt;int&gt;(42);
+
+    std::cout &lt;&lt; *p &lt;&lt; std::endl;
+
+    // 离开作用域自动 delete
+}
+</code></pre>
+<p>底层原理：</p>
+<ul>
+<li><code>unique_ptr</code> 内部保存裸指针；</li>
+<li>析构时自动调用 deleter（默认 <code>delete</code>）；</li>
+<li>禁止复制，避免多个对象同时认为自己独占同一资源；</li>
+<li>支持移动，所有权可转移。</li>
+</ul>
+<pre><code class="language-cpp">std::unique_ptr&lt;int&gt; p1 = std::make_unique&lt;int&gt;(10);
+std::unique_ptr&lt;int&gt; p2 = std::move(p1); // 所有权转移
+</code></pre>
+<p>转移后：</p>
+<ul>
+<li><code>p2</code> 拥有资源；</li>
+<li><code>p1</code> 通常变为空。</li>
+</ul>
+<p>易错点：</p>
+<ul>
+<li>试图复制 <code>unique_ptr</code>；</li>
+<li>move 后继续假设原指针仍有效；</li>
+<li>手动 <code>delete p.get()</code>，导致双重释放风险。</li>
+</ul>
+<hr/>
+<h3 id="7-std-shared-ptr-与-std-weak-ptr">7. <code>std::shared_ptr</code> 与 <code>std::weak_ptr</code></h3>
+<p>如果确实需要多个所有者共享同一对象，就用 <code>shared_ptr</code>。它采用引用计数：当最后一个 <code>shared_ptr</code> 离开作用域时，对象才真正销毁。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;memory&gt;
+
+int main() {
+    std::shared_ptr&lt;int&gt; p1 = std::make_shared&lt;int&gt;(100);
+
+    {
+        std::shared_ptr&lt;int&gt; p2 = p1; // 引用计数 +1
+        std::cout &lt;&lt; *p2 &lt;&lt; std::endl;
+    } // p2 销毁，计数 -1
+
+    std::cout &lt;&lt; *p1 &lt;&lt; std::endl;
+} // 最后计数归零，资源释放
+</code></pre>
+<p><code>weak_ptr</code> 则是不参与所有权计数的观察者，用来打破循环引用。</p>
+<pre><code class="language-cpp">std::shared_ptr&lt;int&gt; sp = std::make_shared&lt;int&gt;(5);
+std::weak_ptr&lt;int&gt; wp = sp;
+</code></pre>
+<p>易错点：</p>
+<ul>
+<li>把 <code>shared_ptr</code> 当默认首选，导致所有权关系混乱；</li>
+<li>不理解循环引用会让引用计数永不归零；</li>
+<li>没有在访问前 <code>lock()</code> 检查 <code>weak_ptr</code> 是否仍有效。</li>
+</ul>
+<hr/>
+<h3 id="8-为什么总是优先-make-unique-make-shared">8. 为什么总是优先 <code>make_unique</code> / <code>make_shared</code></h3>
+<p>CS106L 明确建议：</p>
+<ul>
+<li>总是优先 <code>std::make_unique&lt;T&gt;()</code></li>
+<li>通常也优先 <code>std::make_shared&lt;T&gt;()</code></li>
+</ul>
+<pre><code class="language-cpp">auto p = std::make_unique&lt;std::string&gt;("hello");
+auto q = std::make_shared&lt;std::vector&lt;int&gt;&gt;(10, 0);
+</code></pre>
+<p>好处：</p>
+<ul>
+<li>避免手写 <code>new</code>；</li>
+<li>语义更清晰；</li>
+<li>更异常安全；</li>
+<li>对 <code>shared_ptr</code> 还可能减少分配次数。</li>
+</ul>
+<p>易错点：</p>
+<ul>
+<li>习惯性 <code>unique_ptr&lt;T&gt; p(new T(...));</code>；</li>
+<li>混用裸指针与智能指针所有权，导致资源归属不清。</li>
+</ul>
+<hr/>
+<h2 id="模块二-深度拓展">模块二：深度拓展</h2>
+<h3 id="1-工程中的应用场景">1. 工程中的应用场景</h3>
+<h4><code>unique_ptr</code></h4>
+<p>适用于：</p>
+<ul>
+<li>树 / 图节点的独占子节点；</li>
+<li>pImpl 模式；</li>
+<li>工厂函数返回独占资源；</li>
+<li>替代手写 <code>new/delete</code>。</li>
+</ul>
+<h4><code>shared_ptr</code></h4>
+<p>适用于：</p>
+<ul>
+<li>插件系统 / 对象注册表中共享对象寿命；</li>
+<li>确实存在多方共同拥有关系的场景；</li>
+<li>异步回调需要延长对象生命周期。</li>
+</ul>
+<h4><code>weak_ptr</code></h4>
+<p>适用于：</p>
+<ul>
+<li>观察缓存对象是否仍存在；</li>
+<li>打破双向关系中的循环引用，如 parent-child graph 里一侧使用 weak。</li>
+</ul>
+<hr/>
+<h3 id="2-c-标准演进">2. C++ 标准演进</h3>
+<ul>
+<li><strong>C++11</strong>：<code>unique_ptr</code>、<code>shared_ptr</code>、<code>weak_ptr</code> 纳入标准，RAII 内存管理成为主流；</li>
+<li><strong>C++14</strong>：<code>make_unique</code> 加入标准；</li>
+<li><strong>C++17/20</strong>：智能指针生态继续完善，但核心思想已成熟。</li>
+</ul>
+<p>真正的趋势是：<strong>现代 C++ 越来越鼓励显式所有权模型，而不是原始裸指针到处飞。</strong></p>
+<hr/>
+<h3 id="3-与-python-java-的对比理解">3. 与 Python / Java 的对比理解</h3>
+<h4>对比 Python</h4>
+<ul>
+<li>Python 有垃圾回收，很多资源释放更依赖引用计数/GC；</li>
+<li><code>with open(...) as f:</code> 的上下文管理，与 RAII 思想高度相似；</li>
+<li>C++ 没有统一 GC，因此 RAII 成为核心资源管理范式。</li>
+</ul>
+<h4>对比 Java</h4>
+<ul>
+<li>Java 内存由 GC 管理，但文件、锁、socket 等非内存资源仍需显式释放；</li>
+<li>Java <code>try-with-resources</code> 与 C++ RAII 在思想上非常接近；</li>
+<li>C++ 的优势是把这一模式融入语言对象生命周期本身，而不是额外语法块。</li>
+</ul>
+<hr/>
+<h2 id="模块三-课程融合注记">模块三：课程融合注记</h2>
+<h3 id="1-stl-如何对应-sjtu-数据结构手写实现">1. STL 如何对应 SJTU 数据结构手写实现</h3>
+<p>SJTU 数据结构里你会手写链表、树、图节点，经常 <code>new Node</code>。CS106L 的 RAII 视角会追问：这些节点由谁释放？何时释放？异常时怎么办？如果你把“结构实现”与“所有权模型”结合起来看，数据结构代码才真正工程化。</p>
+<h3 id="2-现代特性如何让-cs106b-算法写法更简洁">2. 现代特性如何让 CS106B 算法写法更简洁</h3>
+<p>CS106B 的树、图、回溯结构若用 <code>unique_ptr</code> 管理节点，可以显著减少手动清理逻辑。这样你能把更多精力放在算法正确性上，而不是析构遍历和资源回收。</p>
+<h3 id="3-模板-泛型如何扩展-sjtu-oop-思维">3. 模板 / 泛型如何扩展 SJTU OOP 思维</h3>
+<p>智能指针本身就是模板类：<code>unique_ptr&lt;T&gt;</code>、<code>shared_ptr&lt;T&gt;</code>。这说明模板不仅能表示“容器承载任意元素”，也能表示“所有权包装任意资源对象”。换言之，泛型不仅服务数据结构，也服务资源管理抽象。</p>
+<hr/>
+<h2 id="模块四-检测题目">模块四：检测题目</h2>
+<h3 id="1-概念辨析题">1. 概念辨析题</h3>
+<p>什么是 RAII？为什么它比“手动在函数末尾释放资源”更可靠？</p>
+<details><summary>参考答案</summary>
+
+RAII 指资源在对象构造时获取、在析构时释放。它把资源生命周期绑定到对象作用域，使得即使出现异常，离开作用域时析构仍会自动释放资源，因此比手动在函数末尾写 `delete/close/unlock` 更可靠。
+
+</details>
+<h3 id="2-手写代码题">2. 手写代码题</h3>
+<p>用 <code>std::unique_ptr&lt;int&gt;</code> 改写下面代码：</p>
+<pre><code class="language-cpp">int* p = new int(42);
+// use p
+delete p;
+</code></pre>
+<details><summary>参考答案</summary>
+<pre><code class="language-cpp">#include &lt;memory&gt;
+
+std::unique_ptr&lt;int&gt; p = std::make_unique&lt;int&gt;(42);
+// use *p
+</code></pre>
+
+
+离开作用域自动释放，无需手写 `delete`。
+
+</details>
+<h3 id="3-复杂度分析题">3. 复杂度分析题</h3>
+<p><code>unique_ptr</code> 的移动操作通常是什么时间复杂度？为什么？</p>
+<details><summary>参考答案</summary>
+
+通常是 O(1)。因为它只需要转移内部保存的裸指针和少量状态，不需要复制底层对象本身。
+
+</details>
+<h3 id="4-输出预测题">4. 输出预测题</h3>
+<p>下面代码能否编译？为什么？</p>
+<pre><code class="language-cpp">#include &lt;memory&gt;
+using namespace std;
+
+int main() {
+    unique_ptr&lt;int&gt; p1 = make_unique&lt;int&gt;(5);
+    unique_ptr&lt;int&gt; p2 = p1;
+}
+</code></pre>
+<details><summary>参考答案</summary>
+
+不能编译。`unique_ptr` 禁止复制，因为它表示独占所有权。若允许复制，就会产生两个所有者同时认为自己该在析构时释放同一块资源。
+
+</details>
+<h3 id="5-综合应用题">5. 综合应用题</h3>
+<p>为什么 <code>lock_guard</code> 是 RAII 思想的例子，而不仅仅是“一个方便的锁工具”？</p>
+<details><summary>参考答案</summary>
+
+因为 `lock_guard` 在构造时获取锁，在析构时释放锁，把“锁资源”的生命周期绑定到对象作用域，即使异常发生也能自动解锁。这完全符合 RAII 的定义。
+
+</details>
+<h3 id="6-易错陷阱题">6. 易错陷阱题</h3>
+<p>为什么一般不推荐把 <code>shared_ptr</code> 当成默认智能指针？</p>
+<details><summary>参考答案</summary>
+
+因为 `shared_ptr` 会引入共享所有权与引用计数开销，也容易让对象生命周期变得隐式复杂，甚至形成循环引用。现代 C++ 更推荐默认使用 `unique_ptr`，只有确实存在共享所有权需求时才使用 `shared_ptr`。
+
+</details>
+<h3 id="7-易错陷阱题">7. 易错陷阱题</h3>
+<p>为什么下面写法可能有问题？</p>
+<pre><code class="language-cpp">std::unique_ptr&lt;int&gt; p = std::make_unique&lt;int&gt;(10);
+int* raw = p.get();
+delete raw;
+</code></pre>
+<details><summary>参考答案</summary>
+
+`p` 仍然认为自己拥有这块内存，析构时还会再次 `delete`，从而导致 double free。`get()` 返回裸指针仅用于观察或临时非拥有访问，不能手动释放其资源。
+
+</details>
+        <div class="pager">
+          <a class="pager-btn" href="07_move_semantics_rvalue.html">← 上一章</a>
+          <span class="pager-btn disabled">下一章 →</span>
+        </div>
+      </article>
+    </main>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>
+    const key = 'cpp-mega-notes-theme';
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const storedTheme = localStorage.getItem(key);
+    const shouldUseDark = storedTheme ? storedTheme === 'dark' : prefersDark;
+    if (shouldUseDark) document.body.classList.add('dark');
+
+    const btn = document.getElementById('themeToggle');
+    function syncThemeButton() {
+      btn.textContent = document.body.classList.contains('dark') ? '☀️ 浅色' : '🌙 深色';
+    }
+    syncThemeButton();
+
+    btn.addEventListener('click', () => {
+      document.body.classList.toggle('dark');
+      localStorage.setItem(key, document.body.classList.contains('dark') ? 'dark' : 'light');
+      syncThemeButton();
+    });
+
+    document.querySelectorAll('pre code').forEach((el) => hljs.highlightElement(el));
+    mermaid.initialize({ startOnLoad: true, theme: document.body.classList.contains('dark') ? 'dark' : 'default' });
+  </script>
+</body>
+</html>

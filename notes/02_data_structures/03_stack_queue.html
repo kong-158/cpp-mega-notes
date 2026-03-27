@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>03_stack_queue</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --panel: rgba(255,255,255,.88);
+      --panel-strong: #ffffff;
+      --text: #1f2937;
+      --muted: #667085;
+      --line: #dbe3ef;
+      --primary: #2563eb;
+      --primary-soft: #e8f0ff;
+      --shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+      --code-bg: #f8fafc;
+      --quote: #f8fbff;
+    }
+    body.dark {
+      --bg: #0b1220;
+      --panel: rgba(17,24,39,.92);
+      --panel-strong: #111827;
+      --text: #e5eefc;
+      --muted: #9aa8bf;
+      --line: #24324a;
+      --primary: #60a5fa;
+      --primary-soft: rgba(96,165,250,.12);
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+      --code-bg: #0f172a;
+      --quote: #101a2d;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(37,99,235,.10), transparent 28%),
+        radial-gradient(circle at top right, rgba(99,102,241,.10), transparent 24%),
+        var(--bg);
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.75;
+    }
+    a { color: var(--primary); text-decoration: none; }
+    .layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; max-width: 1440px; margin: 0 auto; padding: 24px; }
+    .sidebar { position: sticky; top: 20px; align-self: start; max-height: calc(100vh - 40px); overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 20px; }
+    .content-wrap { min-width: 0; }
+    .hero { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 24px 28px; margin-bottom: 20px; }
+    .course-chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--primary-soft); border: 1px solid var(--line); border-radius: 999px; color: var(--primary); font-weight: 700; margin-bottom: 14px; }
+    h1 { margin: 0; font-size: 2rem; line-height: 1.25; }
+    .subtitle { margin-top: 10px; color: var(--muted); }
+    .theme-btn { border: 1px solid var(--line); background: var(--panel-strong); color: var(--text); padding: 10px 14px; border-radius: 12px; cursor: pointer; font-size: 14px; }
+    .hero-top { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+    .article { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 28px 34px; }
+    .article h1, .article h2, .article h3 { scroll-margin-top: 24px; line-height: 1.35; }
+    .article h2 { margin-top: 2.2em; padding-bottom: .35em; border-bottom: 1px solid var(--line); }
+    .article h3 { margin-top: 1.6em; }
+    .article p, .article li { font-size: 16px; }
+    .article img { max-width: 100%; border-radius: 12px; }
+    .article table { width: 100%; border-collapse: collapse; margin: 1.2rem 0; display: block; overflow-x: auto; }
+    .article th, .article td { border: 1px solid var(--line); padding: 10px 12px; vertical-align: top; }
+    .article th { background: var(--primary-soft); }
+    .article blockquote { margin: 1rem 0; padding: 12px 16px; border-left: 4px solid var(--primary); background: var(--quote); border-radius: 0 12px 12px 0; color: var(--text); }
+    .article pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 16px; padding: 16px; overflow: auto; }
+    .article code { font-family: "Cascadia Code", "Consolas", monospace; }
+    .article :not(pre) > code { background: var(--primary-soft); padding: .15em .45em; border-radius: 8px; }
+    .toc-title { margin: 0 0 12px; font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+    .toc-link { display: block; padding: 8px 10px; color: var(--text); border-radius: 10px; border: 1px solid transparent; margin-bottom: 6px; }
+    .toc-link:hover { background: var(--primary-soft); border-color: var(--line); }
+    .level-1 { font-weight: 700; }
+    .level-2 { padding-left: 18px; }
+    .level-3 { padding-left: 34px; color: var(--muted); }
+    details { border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; background: var(--panel-strong); margin: 1rem 0; }
+    summary { cursor: pointer; font-weight: 700; }
+    .pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
+    .pager-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 140px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-strong); color: var(--text); }
+    .pager-btn.disabled { opacity: .45; pointer-events: none; }
+    .toc-empty { color: var(--muted); font-size: 14px; }
+    @media (max-width: 1100px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; max-height: none; }
+      .article { padding: 22px 18px; }
+      .hero { padding: 20px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="toc-title">目录导航</div>
+      <a class="toc-link level-1" href="#03-stack-queue-栈-队列与受限线性表">03 Stack & Queue：栈、队列与受限线性表</a>
+<a class="toc-link level-2" href="#模块一-正文讲解">模块一：正文讲解</a>
+<a class="toc-link level-3" href="#1-栈-后进先出">1. 栈：后进先出</a>
+<a class="toc-link level-3" href="#2-链式栈-用链表实现栈顶操作">2. 链式栈：用链表实现栈顶操作</a>
+<a class="toc-link level-3" href="#3-栈的经典应用">3. 栈的经典应用</a>
+<a class="toc-link level-3" href="#4-队列-先进先出">4. 队列：先进先出</a>
+<a class="toc-link level-3" href="#5-顺序队列与-假溢出-问题">5. 顺序队列与“假溢出”问题</a>
+<a class="toc-link level-3" href="#6-链队列">6. 链队列</a>
+<a class="toc-link level-3" href="#各操作时间复杂度总览表">各操作时间复杂度总览表</a>
+<a class="toc-link level-2" href="#模块二-应试考点">模块二：应试考点</a>
+<a class="toc-link level-3" href="#1-sjtu-期末常见考法">1. SJTU 期末常见考法</a>
+<a class="toc-link level-3" href="#2-复杂度推导套路">2. 复杂度推导套路</a>
+<a class="toc-link level-3" href="#3-手写代码评分关键步骤">3. 手写代码评分关键步骤</a>
+<a class="toc-link level-3" href="#4-易混淆概念对比">4. 易混淆概念对比</a>
+<a class="toc-link level-2" href="#模块三-课程融合注记">模块三：课程融合注记</a>
+<a class="toc-link level-2" href="#模块四-检测题目">模块四：检测题目</a>
+<a class="toc-link level-3" href="#1-概念辨析题">1. 概念辨析题</a>
+<a class="toc-link level-3" href="#2-手写代码题">2. 手写代码题</a>
+<a class="toc-link level-3" href="#3-复杂度分析题">3. 复杂度分析题</a>
+<a class="toc-link level-3" href="#4-输出预测题">4. 输出预测题</a>
+<a class="toc-link level-3" href="#5-综合应用题">5. 综合应用题</a>
+<a class="toc-link level-3" href="#6-易错陷阱题">6. 易错陷阱题</a>
+<a class="toc-link level-3" href="#7-边界条件题">7. 边界条件题</a>
+<a class="toc-link level-3" href="#8-应用设计题">8. 应用设计题</a>
+    </aside>
+    <main class="content-wrap">
+      <section class="hero">
+        <div class="hero-top">
+          <div>
+            <div class="course-chip">📘 02 Data Structures</div>
+            <h1>03_stack_queue</h1>
+            <div class="subtitle">Markdown 已转换为增强阅读版 HTML，支持代码高亮、折叠答案、Mermaid 图表、目录导航与深浅色切换。</div>
+          </div>
+          <button class="theme-btn" id="themeToggle">🌙 深色</button>
+        </div>
+      </section>
+      <article class="article markdown-body">
+        <h1 id="03-stack-queue-栈-队列与受限线性表">03 Stack &amp; Queue：栈、队列与受限线性表</h1>
+<blockquote>
+<p>对应教材主线：栈与队列的逻辑定义、顺序实现、链式实现、循环队列，以及典型应用。<br/>
+本节目标：掌握 LIFO / FIFO 的本质、边界条件判断、顺序与链式实现差异，并能分析相关算法复杂度。</p>
+</blockquote>
+<hr/>
+<h2 id="模块一-正文讲解">模块一：正文讲解</h2>
+<p>如果说线性表允许在任意合法位置进行插入删除，那么栈（stack）和队列（queue）就是在线性表基础上加了“操作限制”的特殊结构。教材特别强调：<strong>限制不是削弱，而是为了换取更清晰的语义与更高效的实现。</strong> 栈只允许在一端操作，体现 <strong>Last In First Out (LIFO)</strong>；队列一端入队、一端出队，体现 <strong>First In First Out (FIFO)</strong>。</p>
+<h3 id="1-栈-后进先出">1. 栈：后进先出</h3>
+<p>栈只有一个操作端，称为 <strong>top</strong>。插入叫 <code>push</code>，删除叫 <code>pop</code>，读取栈顶元素叫 <code>getTop</code>。</p>
+<h4>ASCII 图示：栈操作</h4>
+<pre><code class="language-text">栈底
+ | 
+[10]
+[20]
+[30] &lt;- top
+
+push(40) 后：
+[10]
+[20]
+[30]
+[40] &lt;- top
+
+pop() 后：
+[10]
+[20]
+[30] &lt;- top
+</code></pre>
+<h4>顺序栈实现</h4>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+class SeqStack {
+private:
+    int* data;
+    int topIndex;      // 指向当前栈顶元素下标
+    int capacity;
+
+public:
+    SeqStack(int cap = 100) {
+        data = new int[cap];
+        capacity = cap;
+        topIndex = -1; // 空栈约定为 -1
+    }
+
+    ~SeqStack() {
+        delete[] data;
+    }
+
+    bool isEmpty() const {
+        return topIndex == -1;
+    }
+
+    bool push(int value) {
+        if (topIndex == capacity - 1) {
+            return false; // 栈满
+        }
+        data[++topIndex] = value;
+        return true;
+    }
+
+    bool pop() {
+        if (isEmpty()) {
+            return false;
+        }
+        --topIndex;
+        return true;
+    }
+
+    int top() const {
+        return data[topIndex];
+    }
+};
+</code></pre>
+<h4>代码解析</h4>
+<p>顺序栈最核心的设计点，是 <code>topIndex</code> 到底表示“栈顶元素位置”还是“下一个可插入位置”。教材与不同老师写法可能不同，但考试时你必须 <strong>前后一致</strong>。上例里 <code>topIndex</code> 表示当前栈顶元素下标，因此空栈为 <code>-1</code>。</p>
+<h4>易错点</h4>
+<ol>
+<li>判空和判满条件写错。  </li>
+<li><code>push</code> 用 <code>data[topIndex++] = value</code> / <code>data[++topIndex] = value</code> 混乱。  </li>
+<li><code>top()</code> 未检查空栈。  </li>
+</ol>
+<h3 id="2-链式栈-用链表实现栈顶操作">2. 链式栈：用链表实现栈顶操作</h3>
+<p>链栈通常把单链表表头作为栈顶，因为头插、头删都是 <code>O(1)</code>。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+struct Node {
+    int data;
+    Node* next;
+    Node(int value, Node* nxt = nullptr) : data(value), next(nxt) {}
+};
+
+class LinkedStack {
+private:
+    Node* topNode;
+
+public:
+    LinkedStack() : topNode(nullptr) {}
+
+    ~LinkedStack() {
+        while (topNode != nullptr) {
+            Node* temp = topNode;
+            topNode = topNode-&gt;next;
+            delete temp;
+        }
+    }
+
+    void push(int value) {
+        topNode = new Node(value, topNode);
+    }
+
+    bool pop() {
+        if (topNode == nullptr) {
+            return false;
+        }
+        Node* temp = topNode;
+        topNode = topNode-&gt;next;
+        delete temp;
+        return true;
+    }
+
+    int top() const {
+        return topNode-&gt;data;
+    }
+};
+</code></pre>
+<p>链栈与顺序栈的时间复杂度都可做到 <code>push/pop/top = O(1)</code>，主要差别在于空间管理方式：顺序栈容量固定或需扩容；链栈更灵活，但有指针额外开销。</p>
+<h3 id="3-栈的经典应用">3. 栈的经典应用</h3>
+<p>教材里常考三类：</p>
+<ol>
+<li><strong>括号匹配</strong> </li>
+<li><strong>表达式求值 / 中缀转后缀</strong> </li>
+<li><strong>函数调用与递归栈</strong> </li>
+</ol>
+<h4>示例：括号匹配</h4>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;string&gt;
+using namespace std;
+
+bool isMatched(const string&amp; s) {
+    char st[1000];
+    int top = -1;
+
+    for (char ch : s) {
+        if (ch == '(' || ch == '[' || ch == '{') {
+            st[++top] = ch;
+        } else if (ch == ')' || ch == ']' || ch == '}') {
+            if (top == -1) {
+                return false; // 右括号多了
+            }
+            char open = st[top--];
+            if ((open == '(' &amp;&amp; ch != ')') ||
+                (open == '[' &amp;&amp; ch != ']') ||
+                (open == '{' &amp;&amp; ch != '}')) {
+                return false;
+            }
+        }
+    }
+
+    return top == -1; // 最后栈空才算完全匹配
+}
+</code></pre>
+<h4>代码解析</h4>
+<p>遇到左括号就压栈，遇到右括号就和当前栈顶左括号匹配。之所以用栈，是因为“最后出现的未匹配左括号”必须最先被处理，这正是 LIFO 语义。</p>
+<h3 id="4-队列-先进先出">4. 队列：先进先出</h3>
+<p>队列有两个端：队尾 <code>rear</code> 用于入队 <code>enqueue</code>，队头 <code>front</code> 用于出队 <code>dequeue</code>。</p>
+<h4>ASCII 图示：队列操作</h4>
+<pre><code class="language-text">front -&gt; [10][20][30] &lt;- rear
+
+enqueue(40):
+front -&gt; [10][20][30][40] &lt;- rear
+
+dequeue():
+front -&gt; [20][30][40] &lt;- rear
+</code></pre>
+<h3 id="5-顺序队列与-假溢出-问题">5. 顺序队列与“假溢出”问题</h3>
+<p>最朴素的顺序队列若只让 <code>front</code>、<code>rear</code> 单向递增，会出现数组前面虽然空了但不能复用的情况，这就是假溢出。因此教材一定会讲 <strong>circular queue</strong>。</p>
+<h4>循环队列实现</h4>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+class CircularQueue {
+private:
+    int* data;
+    int front;      // 指向队头元素位置
+    int rear;       // 指向下一次入队的位置
+    int capacity;   // 实际数组长度
+
+public:
+    CircularQueue(int cap = 6) {
+        data = new int[cap];
+        capacity = cap;
+        front = 0;
+        rear = 0;
+    }
+
+    ~CircularQueue() {
+        delete[] data;
+    }
+
+    bool isEmpty() const {
+        return front == rear;
+    }
+
+    bool isFull() const {
+        return (rear + 1) % capacity == front;
+    }
+
+    bool enqueue(int value) {
+        if (isFull()) {
+            return false;
+        }
+        data[rear] = value;
+        rear = (rear + 1) % capacity;
+        return true;
+    }
+
+    bool dequeue() {
+        if (isEmpty()) {
+            return false;
+        }
+        front = (front + 1) % capacity;
+        return true;
+    }
+
+    int getFront() const {
+        return data[front];
+    }
+};
+</code></pre>
+<h4>代码解析</h4>
+<p>这个实现采用“牺牲一个存储单元”的策略区分队空和队满：</p>
+<ul>
+<li>队空：<code>front == rear</code></li>
+<li>队满：<code>(rear + 1) % capacity == front</code></li>
+</ul>
+<p>这是 SJTU 期末非常高频的考点。你不但要会写，还要会解释为什么要空一个位置。</p>
+<h4>ASCII 图示：循环复用空间</h4>
+<pre><code class="language-text">数组下标： 0   1   2   3   4
+         +---+---+---+---+---+
+初始：    F/R
+
+入队三个元素后：
+         +10 +20 +30 +   +   +
+          F           R
+
+出队两个后：
+         +10 +20 +30 +   +   +
+                  F     R
+
+再入队两个后（回绕）：
+         +50 +20 +30 +40 +   +
+                  F       R
+</code></pre>
+<h3 id="6-链队列">6. 链队列</h3>
+<p>链队列通常同时维护 <code>front</code> 和 <code>rear</code> 指针，从而让入队和出队都保持 <code>O(1)</code>。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+struct QNode {
+    int data;
+    QNode* next;
+    QNode(int value) : data(value), next(nullptr) {}
+};
+
+class LinkedQueue {
+private:
+    QNode* frontNode;
+    QNode* rearNode;
+
+public:
+    LinkedQueue() : frontNode(nullptr), rearNode(nullptr) {}
+
+    bool isEmpty() const {
+        return frontNode == nullptr;
+    }
+
+    void enqueue(int value) {
+        QNode* node = new QNode(value);
+        if (rearNode == nullptr) {
+            frontNode = rearNode = node;
+        } else {
+            rearNode-&gt;next = node;
+            rearNode = node;
+        }
+    }
+
+    bool dequeue() {
+        if (isEmpty()) {
+            return false;
+        }
+        QNode* temp = frontNode;
+        frontNode = frontNode-&gt;next;
+        if (frontNode == nullptr) {
+            rearNode = nullptr; // 队列删空时，rear 也要置空
+        }
+        delete temp;
+        return true;
+    }
+};
+</code></pre>
+<h4>易错点</h4>
+<ol>
+<li>队列删除最后一个元素后，忘记把 <code>rear</code> 置空。  </li>
+<li>循环队列下标更新忘记 <code>% capacity</code>。  </li>
+<li>队满、队空判定条件混淆。  </li>
+</ol>
+<h3 id="各操作时间复杂度总览表">各操作时间复杂度总览表</h3>
+<table>
+<thead>
+<tr>
+<th>结构 / 操作</th>
+<th style="text-align: right;">push / enqueue</th>
+<th style="text-align: right;">pop / dequeue</th>
+<th style="text-align: right;">top / front</th>
+<th style="text-align: right;">判空</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>顺序栈</td>
+<td style="text-align: right;"><code>O(1)</code></td>
+<td style="text-align: right;"><code>O(1)</code></td>
+<td style="text-align: right;"><code>O(1)</code></td>
+<td style="text-align: right;"><code>O(1)</code></td>
+</tr>
+<tr>
+<td>链栈</td>
+<td style="text-align: right;"><code>O(1)</code></td>
+<td style="text-align: right;"><code>O(1)</code></td>
+<td style="text-align: right;"><code>O(1)</code></td>
+<td style="text-align: right;"><code>O(1)</code></td>
+</tr>
+<tr>
+<td>循环队列</td>
+<td style="text-align: right;"><code>O(1)</code></td>
+<td style="text-align: right;"><code>O(1)</code></td>
+<td style="text-align: right;"><code>O(1)</code></td>
+<td style="text-align: right;"><code>O(1)</code></td>
+</tr>
+<tr>
+<td>链队列</td>
+<td style="text-align: right;"><code>O(1)</code></td>
+<td style="text-align: right;"><code>O(1)</code></td>
+<td style="text-align: right;"><code>O(1)</code></td>
+<td style="text-align: right;"><code>O(1)</code></td>
+</tr>
+</tbody>
+</table>
+<hr/>
+<h2 id="模块二-应试考点">模块二：应试考点</h2>
+<h3 id="1-sjtu-期末常见考法">1. SJTU 期末常见考法</h3>
+<ol>
+<li>给出顺序栈 / 循环队列代码，要求补全空缺。  </li>
+<li>问循环队列为什么要“空一个位置”。  </li>
+<li>写出若干 <code>push/pop</code> 后栈或队列中的内容。  </li>
+<li>利用栈解决括号匹配或表达式问题。  </li>
+<li>判断某个队列状态下 <code>front</code>、<code>rear</code> 的值。  </li>
+</ol>
+<h3 id="2-复杂度推导套路">2. 复杂度推导套路</h3>
+<ul>
+<li>栈的操作几乎都集中在栈顶，因此是常数时间。  </li>
+<li>队列如果有 <code>front/rear</code> 指针，入队出队也都是常数时间。  </li>
+<li>考试中更重要的是区分“基本操作复杂度”和“应用算法复杂度”，如括号匹配需扫描整个字符串，因此总复杂度是 <code>O(n)</code>。  </li>
+</ul>
+<h3 id="3-手写代码评分关键步骤">3. 手写代码评分关键步骤</h3>
+<ul>
+<li>顺序栈：空栈、满栈边界必须先判。  </li>
+<li>循环队列：<code>rear = (rear + 1) % capacity</code> 和 <code>front = (front + 1) % capacity</code> 是关键。  </li>
+<li>链队列：队空时入队要同时更新 <code>front</code> 与 <code>rear</code>；删空时也要同时处理。  </li>
+</ul>
+<h3 id="4-易混淆概念对比">4. 易混淆概念对比</h3>
+<table>
+<thead>
+<tr>
+<th>易混点</th>
+<th>正确理解</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>栈空 <code>top == 0</code> 吗？</td>
+<td>看定义；若 <code>top</code> 表示栈顶下标，空栈常为 <code>-1</code></td>
+</tr>
+<tr>
+<td>顺序队列 vs 循环队列</td>
+<td>朴素顺序队列可能假溢出，循环队列可复用空间</td>
+</tr>
+<tr>
+<td>队头指针的含义</td>
+<td>有的实现指向队头元素，有的实现指向队头前一位置，需前后一致</td>
+</tr>
+<tr>
+<td>递归为什么像栈</td>
+<td>函数调用后进先出返回，系统调用栈就是 stack</td>
+</tr>
+</tbody>
+</table>
+<hr/>
+<h2 id="模块三-课程融合注记">模块三：课程融合注记</h2>
+<ul>
+<li><strong>与 SJTU 程序设计基础的关系</strong>：数组、结构体、指针、类成员函数，是顺序栈 / 链栈 / 队列实现的直接语法支撑。  </li>
+<li><strong>与 CS106B 的关系</strong>：DFS 常与 stack 思维对应，BFS 直接依赖 queue。很多迷宫、图搜索、最短步数问题，本质上都是队列分层扩展。  </li>
+<li><strong>与 CS106L 的关系</strong>：STL 中 <code>stack</code>、<code>queue</code> 是容器适配器（container adapter），底层通常可基于 <code>deque</code> 或其他容器。理解受限线性表后，就能更好理解 STL 抽象。  </li>
+<li><strong>与后续章节的关系</strong>：tree 的非递归遍历要用 stack，graph 的 BFS 要用 queue，topological sort 也常结合 queue。  </li>
+</ul>
+<p>STL 对应关系：</p>
+<table>
+<thead>
+<tr>
+<th>本章结构</th>
+<th>STL 对应</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stack</td>
+<td><code>std::stack&lt;T&gt;</code></td>
+</tr>
+<tr>
+<td>Queue</td>
+<td><code>std::queue&lt;T&gt;</code></td>
+</tr>
+<tr>
+<td>Circular buffer 思想</td>
+<td><code>deque</code> / 手写环形数组</td>
+</tr>
+</tbody>
+</table>
+<hr/>
+<h2 id="模块四-检测题目">模块四：检测题目</h2>
+<h3 id="1-概念辨析题">1. 概念辨析题</h3>
+<p>栈和队列都属于线性结构，但它们的操作规则分别是什么？</p>
+<details><summary>参考答案</summary>
+
+栈是后进先出（LIFO），只允许在栈顶进行插入和删除；队列是先进先出（FIFO），通常在队尾入队、队头出队。
+
+</details>
+<h3 id="2-手写代码题">2. 手写代码题</h3>
+<p>写一个顺序栈的 <code>bool isEmpty() const</code> 实现，设 <code>topIndex == -1</code> 表示空栈。</p>
+<details><summary>参考答案</summary>
+<pre><code class="language-cpp">bool isEmpty() const {
+    return topIndex == -1;
+}
+</code></pre>
+</details>
+<h3 id="3-复杂度分析题">3. 复杂度分析题</h3>
+<p>使用栈完成括号匹配，若字符串长度为 <code>n</code>，请分析时间复杂度与空间复杂度，并写出理由。</p>
+<details><summary>参考答案</summary>
+
+需要扫描整个字符串一次，因此时间复杂度为 `O(n)`。最坏情况下所有字符都是左括号，需要全部入栈，辅助空间为 `O(n)`。
+
+</details>
+<h3 id="4-输出预测题">4. 输出预测题</h3>
+<p>顺序栈初始为空，依次执行：<code>push(1), push(2), push(3), pop(), push(4)</code>，最后从栈顶到栈底的元素是什么？</p>
+<details><summary>参考答案</summary>
+
+执行过程：
+
+- push 1 -&gt; [1]
+- push 2 -&gt; [1,2]
+- push 3 -&gt; [1,2,3]
+- pop -&gt; [1,2]
+- push 4 -&gt; [1,2,4]
+
+从栈顶到栈底为：`4, 2, 1`。
+
+</details>
+<h3 id="5-综合应用题">5. 综合应用题</h3>
+<p>为什么 BFS 一般用 queue，而 DFS 常用 stack（或递归）？</p>
+<details><summary>参考答案</summary>
+
+BFS 要按“先到先扩展”的层次顺序访问结点，因此需要 FIFO 的 queue；DFS 要优先沿当前路径不断深入，最近进入的结点要最先继续扩展，因此适合 LIFO 的 stack，递归本质上也是借助系统调用栈实现。
+
+</details>
+<h3 id="6-易错陷阱题">6. 易错陷阱题</h3>
+<p>循环队列中若 <code>front == rear</code>，一定表示队满吗？</p>
+<details><summary>参考答案</summary>
+
+不一定，取决于实现约定。教材常见实现中 `front == rear` 表示队空，而通过“空一个位置”使 `(rear + 1) % capacity == front` 表示队满。
+
+</details>
+<h3 id="7-边界条件题">7. 边界条件题</h3>
+<p>链队列删除最后一个结点后，为什么必须同时把 <code>rear</code> 置为 <code>nullptr</code>？</p>
+<details><summary>参考答案</summary>
+
+因为此时队列已经为空，如果 `rear` 仍指向已删除结点，就会形成悬空指针，后续入队或判空逻辑都可能出错。因此删空时要让 `front`、`rear` 同时置空。
+
+</details>
+<h3 id="8-应用设计题">8. 应用设计题</h3>
+<p>中缀表达式转后缀表达式时，为什么需要栈保存运算符而不是队列？</p>
+<details><summary>参考答案</summary>
+
+因为运算符的处理具有“最近遇到、优先决定是否输出”的特点，尤其在括号与优先级比较时，需要先处理最近未输出的运算符，这符合栈的 LIFO 语义，而不符合队列的 FIFO 语义。
+
+</details>
+        <div class="pager">
+          <a class="pager-btn" href="02_arrays_linked_lists.html">← 上一章</a>
+          <a class="pager-btn" href="04_trees_bst.html">下一章 →</a>
+        </div>
+      </article>
+    </main>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>
+    const key = 'cpp-mega-notes-theme';
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const storedTheme = localStorage.getItem(key);
+    const shouldUseDark = storedTheme ? storedTheme === 'dark' : prefersDark;
+    if (shouldUseDark) document.body.classList.add('dark');
+
+    const btn = document.getElementById('themeToggle');
+    function syncThemeButton() {
+      btn.textContent = document.body.classList.contains('dark') ? '☀️ 浅色' : '🌙 深色';
+    }
+    syncThemeButton();
+
+    btn.addEventListener('click', () => {
+      document.body.classList.toggle('dark');
+      localStorage.setItem(key, document.body.classList.contains('dark') ? 'dark' : 'light');
+      syncThemeButton();
+    });
+
+    document.querySelectorAll('pre code').forEach((el) => hljs.highlightElement(el));
+    mermaid.initialize({ startOnLoad: true, theme: document.body.classList.contains('dark') ? 'dark' : 'default' });
+  </script>
+</body>
+</html>

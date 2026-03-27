@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>05_templates_generic</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --panel: rgba(255,255,255,.88);
+      --panel-strong: #ffffff;
+      --text: #1f2937;
+      --muted: #667085;
+      --line: #dbe3ef;
+      --primary: #2563eb;
+      --primary-soft: #e8f0ff;
+      --shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+      --code-bg: #f8fafc;
+      --quote: #f8fbff;
+    }
+    body.dark {
+      --bg: #0b1220;
+      --panel: rgba(17,24,39,.92);
+      --panel-strong: #111827;
+      --text: #e5eefc;
+      --muted: #9aa8bf;
+      --line: #24324a;
+      --primary: #60a5fa;
+      --primary-soft: rgba(96,165,250,.12);
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+      --code-bg: #0f172a;
+      --quote: #101a2d;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(37,99,235,.10), transparent 28%),
+        radial-gradient(circle at top right, rgba(99,102,241,.10), transparent 24%),
+        var(--bg);
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.75;
+    }
+    a { color: var(--primary); text-decoration: none; }
+    .layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; max-width: 1440px; margin: 0 auto; padding: 24px; }
+    .sidebar { position: sticky; top: 20px; align-self: start; max-height: calc(100vh - 40px); overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 20px; }
+    .content-wrap { min-width: 0; }
+    .hero { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 24px 28px; margin-bottom: 20px; }
+    .course-chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--primary-soft); border: 1px solid var(--line); border-radius: 999px; color: var(--primary); font-weight: 700; margin-bottom: 14px; }
+    h1 { margin: 0; font-size: 2rem; line-height: 1.25; }
+    .subtitle { margin-top: 10px; color: var(--muted); }
+    .theme-btn { border: 1px solid var(--line); background: var(--panel-strong); color: var(--text); padding: 10px 14px; border-radius: 12px; cursor: pointer; font-size: 14px; }
+    .hero-top { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+    .article { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 28px 34px; }
+    .article h1, .article h2, .article h3 { scroll-margin-top: 24px; line-height: 1.35; }
+    .article h2 { margin-top: 2.2em; padding-bottom: .35em; border-bottom: 1px solid var(--line); }
+    .article h3 { margin-top: 1.6em; }
+    .article p, .article li { font-size: 16px; }
+    .article img { max-width: 100%; border-radius: 12px; }
+    .article table { width: 100%; border-collapse: collapse; margin: 1.2rem 0; display: block; overflow-x: auto; }
+    .article th, .article td { border: 1px solid var(--line); padding: 10px 12px; vertical-align: top; }
+    .article th { background: var(--primary-soft); }
+    .article blockquote { margin: 1rem 0; padding: 12px 16px; border-left: 4px solid var(--primary); background: var(--quote); border-radius: 0 12px 12px 0; color: var(--text); }
+    .article pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 16px; padding: 16px; overflow: auto; }
+    .article code { font-family: "Cascadia Code", "Consolas", monospace; }
+    .article :not(pre) > code { background: var(--primary-soft); padding: .15em .45em; border-radius: 8px; }
+    .toc-title { margin: 0 0 12px; font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+    .toc-link { display: block; padding: 8px 10px; color: var(--text); border-radius: 10px; border: 1px solid transparent; margin-bottom: 6px; }
+    .toc-link:hover { background: var(--primary-soft); border-color: var(--line); }
+    .level-1 { font-weight: 700; }
+    .level-2 { padding-left: 18px; }
+    .level-3 { padding-left: 34px; color: var(--muted); }
+    details { border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; background: var(--panel-strong); margin: 1rem 0; }
+    summary { cursor: pointer; font-weight: 700; }
+    .pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
+    .pager-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 140px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-strong); color: var(--text); }
+    .pager-btn.disabled { opacity: .45; pointer-events: none; }
+    .toc-empty { color: var(--muted); font-size: 14px; }
+    @media (max-width: 1100px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; max-height: none; }
+      .article { padding: 22px 18px; }
+      .hero { padding: 20px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="toc-title">目录导航</div>
+      <a class="toc-link level-1" href="#05-templates-generic-programming-函数模板-类模板-实例化与-concept-lifting">05 Templates & Generic Programming：函数模板、类模板、实例化与 concept lifting</a>
+<a class="toc-link level-2" href="#模块一-正文讲解">模块一：正文讲解</a>
+<a class="toc-link level-3" href="#1-为什么需要模板">1. 为什么需要模板</a>
+<a class="toc-link level-3" href="#2-显式实例化与隐式推导">2. 显式实例化与隐式推导</a>
+<a class="toc-link level-3" href="#3-多模板参数与-auto-返回类型">3. 多模板参数与 auto 返回类型</a>
+<a class="toc-link level-3" href="#4-concept-lifting-把问题一步步泛化">4. concept lifting：把问题一步步泛化</a>
+<a class="toc-link level-3" href="#5-类模板-泛型数据结构">5. 类模板：泛型数据结构</a>
+<a class="toc-link level-3" href="#6-模板类的文件组织">6. 模板类的文件组织</a>
+<a class="toc-link level-3" href="#7-member-types-value-type-iterator">7. member types： value_type 、 iterator</a>
+<a class="toc-link level-2" href="#模块二-深度拓展">模块二：深度拓展</a>
+<a class="toc-link level-3" href="#1-工程中的应用场景">1. 工程中的应用场景</a>
+<a class="toc-link level-3" href="#2-c-标准演进">2. C++ 标准演进</a>
+<a class="toc-link level-3" href="#3-与-python-java-的对比理解">3. 与 Python / Java 的对比理解</a>
+<a class="toc-link level-2" href="#模块三-课程融合注记">模块三：课程融合注记</a>
+<a class="toc-link level-3" href="#1-cs106l-的模板如何对应-sjtu-数据结构手写实现">1. CS106L 的模板如何对应 SJTU 数据结构手写实现</a>
+<a class="toc-link level-3" href="#2-现代特性如何让-cs106b-算法写法更简洁">2. 现代特性如何让 CS106B 算法写法更简洁</a>
+<a class="toc-link level-3" href="#3-模板-泛型如何扩展-sjtu-程设的-oop-思维">3. 模板 / 泛型如何扩展 SJTU 程设的 OOP 思维</a>
+<a class="toc-link level-2" href="#模块四-检测题目">模块四：检测题目</a>
+<a class="toc-link level-3" href="#1-概念辨析题">1. 概念辨析题</a>
+<a class="toc-link level-3" href="#2-手写代码题">2. 手写代码题</a>
+<a class="toc-link level-3" href="#3-复杂度分析题">3. 复杂度分析题</a>
+<a class="toc-link level-3" href="#4-输出预测题">4. 输出预测题</a>
+<a class="toc-link level-3" href="#5-综合应用题">5. 综合应用题</a>
+<a class="toc-link level-3" href="#6-易错陷阱题">6. 易错陷阱题</a>
+<a class="toc-link level-3" href="#7-易错陷阱题">7. 易错陷阱题</a>
+    </aside>
+    <main class="content-wrap">
+      <section class="hero">
+        <div class="hero-top">
+          <div>
+            <div class="course-chip">📘 03 CS106L</div>
+            <h1>05_templates_generic</h1>
+            <div class="subtitle">Markdown 已转换为增强阅读版 HTML，支持代码高亮、折叠答案、Mermaid 图表、目录导航与深浅色切换。</div>
+          </div>
+          <button class="theme-btn" id="themeToggle">🌙 深色</button>
+        </div>
+      </section>
+      <article class="article markdown-body">
+        <h1 id="05-templates-generic-programming-函数模板-类模板-实例化与-concept-lifting">05 Templates &amp; Generic Programming：函数模板、类模板、实例化与 concept lifting</h1>
+<blockquote>
+<p>参考覆盖：CS106L <code>WL7_Templates</code>、<code>WL10_Temp_classes</code>，并结合 HashMap assignment 中对 <code>value_type</code>、<code>iterator</code>、模板类文件组织的实践。<br/>
+本节核心：模板不是“少写几遍代码”，而是把<strong>算法、数据结构、接口能力</strong>从具体类型中解耦。</p>
+</blockquote>
+<hr/>
+<h2 id="模块一-正文讲解">模块一：正文讲解</h2>
+<h3 id="1-为什么需要模板">1. 为什么需要模板</h3>
+<p>如果我们要写一个“取最小值”的函数，针对 <code>int</code>、<code>double</code>、<code>std::string</code> 各写一遍，逻辑几乎相同，只是类型不同。模板要解决的问题正是：<strong>当算法结构相同，只是类型不同，能否把“类型”本身参数化？</strong></p>
+<p>定义上，模板是编译期的代码生成规则。它本身不是具体函数/类，而是一个“生成具体函数/类的配方”。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;string&gt;
+
+template &lt;typename T&gt;
+T my_min(const T&amp; a, const T&amp; b) {
+    return a &lt; b ? a : b;
+}
+
+int main() {
+    std::cout &lt;&lt; my_min(3, 5) &lt;&lt; std::endl;                    // T = int
+    std::cout &lt;&lt; my_min(2.5, 1.8) &lt;&lt; std::endl;                // T = double
+    std::cout &lt;&lt; my_min(std::string("Anna"), std::string("Bob")) &lt;&lt; std::endl;
+}
+</code></pre>
+<p>代码解析：</p>
+<ul>
+<li><code>template &lt;typename T&gt;</code> 声明类型参数 <code>T</code>；</li>
+<li>编译器根据调用点推导 <code>T</code> 并实例化具体函数；</li>
+<li>所以前三次调用分别生成不同版本。</li>
+</ul>
+<p>底层原理：模板实例化发生在<strong>编译期</strong>，不是运行时动态分派。</p>
+<p>易错点：</p>
+<ul>
+<li>把模板当成运行时多态；</li>
+<li>误以为模板函数一定只生成一份机器码。</li>
+</ul>
+<hr/>
+<h3 id="2-显式实例化与隐式推导">2. 显式实例化与隐式推导</h3>
+<p>CS106L 讲义明确区分两种调用方式：</p>
+<h4>显式指定模板参数</h4>
+<pre><code class="language-cpp">my_min&lt;std::string&gt;("Nikhil", "Ethan");
+</code></pre>
+<h4>让编译器自动推导</h4>
+<pre><code class="language-cpp">my_min(3, 4); // T 自动推导为 int
+</code></pre>
+<p>但类型推导不是“读心术”。例如：</p>
+<pre><code class="language-cpp">my_min("Nikhil", "Ethan");
+</code></pre>
+<p>这里若不小心，<code>T</code> 推导可能是 <code>const char*</code>，比较的是地址，不是字典序。</p>
+<p>易错点：</p>
+<ul>
+<li>把 C-style string 当 <code>std::string</code> 用；</li>
+<li>混合类型调用时，期待编译器自动做你心里想的转换。</li>
+</ul>
+<hr/>
+<h3 id="3-多模板参数与-auto-返回类型">3. 多模板参数与 <code>auto</code> 返回类型</h3>
+<p>CS106L 进一步指出，若两个参数类型不同，单一 <code>T</code> 就不够了。此时可以使用多个模板参数。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+
+template &lt;typename T, typename U&gt;
+auto my_min2(const T&amp; a, const U&amp; b) {
+    return a &lt; b ? a : b;
+}
+
+int main() {
+    std::cout &lt;&lt; my_min2(4, 3.2) &lt;&lt; std::endl; // 返回 double 语义更自然
+}
+</code></pre>
+<p>代码解析：</p>
+<ul>
+<li><code>T</code> 与 <code>U</code> 可以不同；</li>
+<li>返回类型交给 <code>auto</code> 推导，避免手写复杂类型。</li>
+</ul>
+<p>底层原理：模板参数越多，泛化能力越强，但对运算符与返回类型规则要求也更明确。</p>
+<p>易错点：</p>
+<ul>
+<li>混合类型时仍写单模板参数，导致窄化或错误推导；</li>
+<li>返回引用/值类型没有想清楚，产生悬垂或多余拷贝。</li>
+</ul>
+<hr/>
+<h3 id="4-concept-lifting-把问题一步步泛化">4. concept lifting：把问题一步步泛化</h3>
+<p>这是 CS106L 非常有 Stanford 风格的一点。不是只教你“模板怎么写”，而是教你怎么问：<strong>我当前的函数做了哪些不必要的假设？</strong></p>
+<p>最初版本可能是：</p>
+<pre><code class="language-cpp">int count_occurrences(const std::vector&lt;int&gt;&amp; vec, int val) {
+    int count = 0;
+    for (size_t i = 0; i &lt; vec.size(); ++i) {
+        if (vec[i] == val) count++;
+    }
+    return count;
+}
+</code></pre>
+<p>先去掉“必须是 int”：</p>
+<pre><code class="language-cpp">template &lt;typename T&gt;
+int count_occurrences(const std::vector&lt;T&gt;&amp; vec, const T&amp; val) {
+    int count = 0;
+    for (size_t i = 0; i &lt; vec.size(); ++i) {
+        if (vec[i] == val) count++;
+    }
+    return count;
+}
+</code></pre>
+<p>再去掉“必须是 vector，必须能下标访问”：</p>
+<pre><code class="language-cpp">template &lt;typename InputIt, typename T&gt;
+int count_occurrences(InputIt begin, InputIt end, const T&amp; val) {
+    int count = 0;
+    for (auto it = begin; it != end; ++it) {
+        if (*it == val) count++;
+    }
+    return count;
+}
+</code></pre>
+<p>代码解析：</p>
+<ul>
+<li>函数不再关心容器类型；</li>
+<li>只要求输入区间能遍历、能解引用、元素能与 <code>val</code> 比较。</li>
+</ul>
+<p>这就从“一个具体函数”提升成“一个泛型算法”。</p>
+<p>易错点：</p>
+<ul>
+<li>泛化时仍偷偷依赖 <code>size()</code>、<code>[]</code> 等容器特性；</li>
+<li>忘记模板真正依赖的是“操作能力”，而不是某个类名。</li>
+</ul>
+<hr/>
+<h3 id="5-类模板-泛型数据结构">5. 类模板：泛型数据结构</h3>
+<p>CS106L 的 template classes 直接对应 STL 容器思想。类模板允许把“元素类型”参数化，让一份数据结构代码服务多种类型。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+
+template &lt;typename T&gt;
+class Box {
+public:
+    Box(const T&amp; value) : value_(value) {}
+
+    const T&amp; get() const {
+        return value_;
+    }
+
+private:
+    T value_;
+};
+
+int main() {
+    Box&lt;int&gt; a(10);
+    Box&lt;std::string&gt; b("hello");
+
+    std::cout &lt;&lt; a.get() &lt;&lt; std::endl;
+    std::cout &lt;&lt; b.get() &lt;&lt; std::endl;
+}
+</code></pre>
+<p>底层原理：</p>
+<ul>
+<li><code>Box</code> 本身不是完整类型；</li>
+<li><code>Box&lt;int&gt;</code>、<code>Box&lt;std::string&gt;</code> 才是具体类型；</li>
+<li>编译器会为不同实例生成对应代码。</li>
+</ul>
+<p>易错点：</p>
+<ul>
+<li>把 <code>Box</code> 当作可直接定义对象的类型；</li>
+<li>类外定义成员函数时漏写模板头与 <code>Box&lt;T&gt;::</code>。</li>
+</ul>
+<hr/>
+<h3 id="6-模板类的文件组织">6. 模板类的文件组织</h3>
+<p>CS106L <code>WL10_Temp_classes</code> 专门讲了为什么模板类实现通常不能像普通类那样“只放在 cpp 里”。原因在于：<strong>模板只有在实例化时才生成代码，而实例化点往往在使用它的翻译单元。</strong></p>
+<p>因此常见做法有两种：</p>
+<ol>
+<li>直接把实现写在头文件；</li>
+<li>在 <code>.h</code> 末尾 <code>#include "xxx.cpp"</code> / <code>xxx.tpp</code>。</li>
+</ol>
+<p>HashMap assignment 采用的就是第二种组织：在 <code>hashmap.h</code> 末尾包含 <code>hashmap.cpp</code>。</p>
+<p>易错点：</p>
+<ul>
+<li>按普通类习惯把模板实现全丢进独立 cpp，结果链接失败；</li>
+<li>不理解“模板是按需实例化”的编译模型。</li>
+</ul>
+<hr/>
+<h3 id="7-member-types-value-type-iterator">7. member types：<code>value_type</code>、<code>iterator</code></h3>
+<p>HashMap assignment 里非常强调 type alias：</p>
+<pre><code class="language-cpp">using value_type = std::pair&lt;const K, M&gt;;
+using iterator = HashMapIterator&lt;HashMap, false&gt;;
+using const_iterator = HashMapIterator&lt;HashMap, true&gt;;
+</code></pre>
+<p>这体现了模板类的一个重要工程点：<strong>把依赖模板参数的内部类型，对外暴露为标准别名。</strong></p>
+<p>例如 STL 容器都有：</p>
+<ul>
+<li><code>value_type</code></li>
+<li><code>iterator</code></li>
+<li><code>const_iterator</code></li>
+</ul>
+<p>这样算法、适配器、用户代码都能统一书写。</p>
+<p>在类外定义依赖类型时，还会遇到 <code>typename</code>：</p>
+<pre><code class="language-cpp">template &lt;typename T&gt;
+typename MyVector&lt;T&gt;::iterator MyVector&lt;T&gt;::begin() {
+    ...
+}
+</code></pre>
+<p>原因：编译器需要你显式说明 <code>MyVector&lt;T&gt;::iterator</code> 是类型，而不是静态成员。</p>
+<p>易错点：</p>
+<ul>
+<li>在依赖名之前漏写 <code>typename</code>；</li>
+<li>忘记 <code>value_type</code> 不一定等于模板参数本身，例如 <code>map&lt;K, V&gt;</code> 的 value_type 是 pair。</li>
+</ul>
+<hr/>
+<h2 id="模块二-深度拓展">模块二：深度拓展</h2>
+<h3 id="1-工程中的应用场景">1. 工程中的应用场景</h3>
+<h4>泛型算法库</h4>
+<p>STL 算法是模板函数的典范：一份 <code>sort/find/count_if</code> 服务无数容器类型。</p>
+<h4>通用容器 / 基础设施组件</h4>
+<p>像 <code>vector&lt;T&gt;</code>、<code>optional&lt;T&gt;</code>、<code>unique_ptr&lt;T&gt;</code>、<code>function&lt;R(Args...)&gt;</code>，本质上都依赖模板把“承载的值类型”参数化。</p>
+<h4>零开销抽象</h4>
+<p>模板的优势在于：抽象发生在编译期，通常不会像虚函数那样带来固定运行时派发成本。这也是 C++ 泛型能在高性能场景广泛使用的核心原因。</p>
+<hr/>
+<h3 id="2-c-标准演进">2. C++ 标准演进</h3>
+<ul>
+<li><strong>C++11</strong>：<code>auto</code>、右值引用、可变参数模板、类型萃取工具成熟，模板能力大幅增强；</li>
+<li><strong>C++14</strong>：泛型 lambda、返回类型推导更自然；</li>
+<li><strong>C++17</strong>：<code>if constexpr</code>、折叠表达式，让模板元编程更易读；</li>
+<li><strong>C++20</strong>：concepts 正式加入，把“模板对类型有哪些隐含要求”转变为可显式声明的约束。</li>
+</ul>
+<p>CS106L 虽然主要停留在前 concepts 时代的写法，但 concept lifting 的思想，本质上正是在为 C++20 concepts 做认知铺垫。</p>
+<hr/>
+<h3 id="3-与-python-java-的对比理解">3. 与 Python / Java 的对比理解</h3>
+<h4>对比 Python</h4>
+<ul>
+<li>Python 是鸭子类型：能用就行，错误常延迟到运行时；</li>
+<li>C++ 模板是静态鸭子类型：也关心“能不能做这些操作”，但在编译期检查；</li>
+<li>因而模板报错复杂，但性能高、类型安全强。</li>
+</ul>
+<h4>对比 Java</h4>
+<ul>
+<li>Java generics 主要是类型检查层面的泛型，很多信息在运行时被擦除（type erasure）；</li>
+<li>C++ 模板会真正实例化生成不同代码；</li>
+<li>因此 C++ 模板更强，但编译与错误信息也更复杂。</li>
+</ul>
+<hr/>
+<h2 id="模块三-课程融合注记">模块三：课程融合注记</h2>
+<h3 id="1-cs106l-的模板如何对应-sjtu-数据结构手写实现">1. CS106L 的模板如何对应 SJTU 数据结构手写实现</h3>
+<p>SJTU 数据结构里你手写顺序表、链表、堆、哈希表时，元素类型往往默认写死成 <code>int</code>。CS106L 的模板会逼你思考：这些结构真正依赖的是“元素要支持哪些操作”，而不是“元素必须是 int”。这让数据结构从练习题升级为通用库组件。</p>
+<h3 id="2-现代特性如何让-cs106b-算法写法更简洁">2. 现代特性如何让 CS106B 算法写法更简洁</h3>
+<p>CS106B 的很多算法函数都可以进一步泛化为模板函数。例如图遍历里“输出路径”“统计满足条件的节点数”，都可以抽象成接受 iterator 或 predicate 的模板逻辑，减少重复代码。</p>
+<h3 id="3-模板-泛型如何扩展-sjtu-程设的-oop-思维">3. 模板 / 泛型如何扩展 SJTU 程设的 OOP 思维</h3>
+<p>传统 OOP 强调“为一类对象定义接口”；模板进一步强调“让接口和算法脱离具体类型”。因此模板并不是 OOP 的对立面，而是把复用从“继承层次”扩展到“类型参数化”的另一条路。</p>
+<hr/>
+<h2 id="模块四-检测题目">模块四：检测题目</h2>
+<h3 id="1-概念辨析题">1. 概念辨析题</h3>
+<p>模板函数是在运行时根据参数类型动态生成的吗？</p>
+<details><summary>参考答案</summary>
+
+不是。模板实例化发生在编译期。编译器在看到具体调用时，推导模板参数并生成对应的具体函数/类代码。
+
+</details>
+<h3 id="2-手写代码题">2. 手写代码题</h3>
+<p>写一个函数模板 <code>my_swap</code>，交换两个同类型变量。</p>
+<details><summary>参考答案</summary>
+<pre><code class="language-cpp">template &lt;typename T&gt;
+void my_swap(T&amp; a, T&amp; b) {
+    T temp = a;
+    a = b;
+    b = temp;
+}
+</code></pre>
+</details>
+<h3 id="3-复杂度分析题">3. 复杂度分析题</h3>
+<p>模板是否会改变原算法的渐进时间复杂度？例如一个模板函数内部只有一次长度为 <code>n</code> 的循环，其复杂度是什么？</p>
+<details><summary>参考答案</summary>
+
+模板本身不会改变算法的渐进复杂度。若函数内部只有一次长度为 `n` 的线性循环，则复杂度仍是 O(n)。模板影响的是复用方式和编译期实例化，而不是算法本质复杂度。
+
+</details>
+<h3 id="4-输出预测题">4. 输出预测题</h3>
+<p>下面程序输出什么？</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+using namespace std;
+
+template &lt;typename T&gt;
+T my_min(T a, T b) {
+    return a &lt; b ? a : b;
+}
+
+int main() {
+    cout &lt;&lt; my_min(8, 3) &lt;&lt; endl;
+}
+</code></pre>
+<details><summary>参考答案</summary>
+
+输出：
+
+
+<pre><code class="language-cpp">3
+</code></pre>
+
+
+模板参数 `T` 被推导为 `int`。
+
+</details>
+<h3 id="5-综合应用题">5. 综合应用题</h3>
+<p>解释为什么下面这版“泛型计数函数”还不够泛型：</p>
+<pre><code class="language-cpp">template &lt;typename Collection, typename T&gt;
+int count_occurrences(const Collection&amp; c, const T&amp; val) {
+    int count = 0;
+    for (size_t i = 0; i &lt; c.size(); ++i) {
+        if (c[i] == val) count++;
+    }
+    return count;
+}
+</code></pre>
+<details><summary>参考答案</summary>
+
+因为它仍然假设集合支持 `size()` 和 `operator[]`。像 `set`、`list`、输入流区间都不满足这些条件。更泛型的做法是改成接收迭代器区间 `[begin, end)`。
+
+</details>
+<h3 id="6-易错陷阱题">6. 易错陷阱题</h3>
+<p>为什么 <code>my_min("Anna", "Bob")</code> 可能不是按字典序比较？</p>
+<details><summary>参考答案</summary>
+
+因为字符串字面量会推导成 `const char*`，模板实例化后比较的是指针地址而不是字符串内容。应显式转成 `std::string`，或者显式指定模板参数为 `std::string`。
+
+</details>
+<h3 id="7-易错陷阱题">7. 易错陷阱题</h3>
+<p>为什么模板类成员函数实现通常要放在头文件，或被头文件包含？</p>
+<details><summary>参考答案</summary>
+
+因为模板只有在实例化时才生成代码，而实例化常发生在使用它的翻译单元。如果实现只放在独立 cpp 中，其他文件在实例化时看不到定义，就会导致链接或编译问题。
+
+</details>
+        <div class="pager">
+          <a class="pager-btn" href="04_iterators_algorithms.html">← 上一章</a>
+          <a class="pager-btn" href="06_lambda_functional.html">下一章 →</a>
+        </div>
+      </article>
+    </main>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>
+    const key = 'cpp-mega-notes-theme';
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const storedTheme = localStorage.getItem(key);
+    const shouldUseDark = storedTheme ? storedTheme === 'dark' : prefersDark;
+    if (shouldUseDark) document.body.classList.add('dark');
+
+    const btn = document.getElementById('themeToggle');
+    function syncThemeButton() {
+      btn.textContent = document.body.classList.contains('dark') ? '☀️ 浅色' : '🌙 深色';
+    }
+    syncThemeButton();
+
+    btn.addEventListener('click', () => {
+      document.body.classList.toggle('dark');
+      localStorage.setItem(key, document.body.classList.contains('dark') ? 'dark' : 'light');
+      syncThemeButton();
+    });
+
+    document.querySelectorAll('pre code').forEach((el) => hljs.highlightElement(el));
+    mermaid.initialize({ startOnLoad: true, theme: document.body.classList.contains('dark') ? 'dark' : 'default' });
+  </script>
+</body>
+</html>

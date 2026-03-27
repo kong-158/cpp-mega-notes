@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>01_streams_io</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --panel: rgba(255,255,255,.88);
+      --panel-strong: #ffffff;
+      --text: #1f2937;
+      --muted: #667085;
+      --line: #dbe3ef;
+      --primary: #2563eb;
+      --primary-soft: #e8f0ff;
+      --shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+      --code-bg: #f8fafc;
+      --quote: #f8fbff;
+    }
+    body.dark {
+      --bg: #0b1220;
+      --panel: rgba(17,24,39,.92);
+      --panel-strong: #111827;
+      --text: #e5eefc;
+      --muted: #9aa8bf;
+      --line: #24324a;
+      --primary: #60a5fa;
+      --primary-soft: rgba(96,165,250,.12);
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+      --code-bg: #0f172a;
+      --quote: #101a2d;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(37,99,235,.10), transparent 28%),
+        radial-gradient(circle at top right, rgba(99,102,241,.10), transparent 24%),
+        var(--bg);
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.75;
+    }
+    a { color: var(--primary); text-decoration: none; }
+    .layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; max-width: 1440px; margin: 0 auto; padding: 24px; }
+    .sidebar { position: sticky; top: 20px; align-self: start; max-height: calc(100vh - 40px); overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 20px; }
+    .content-wrap { min-width: 0; }
+    .hero { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 24px 28px; margin-bottom: 20px; }
+    .course-chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--primary-soft); border: 1px solid var(--line); border-radius: 999px; color: var(--primary); font-weight: 700; margin-bottom: 14px; }
+    h1 { margin: 0; font-size: 2rem; line-height: 1.25; }
+    .subtitle { margin-top: 10px; color: var(--muted); }
+    .theme-btn { border: 1px solid var(--line); background: var(--panel-strong); color: var(--text); padding: 10px 14px; border-radius: 12px; cursor: pointer; font-size: 14px; }
+    .hero-top { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+    .article { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); backdrop-filter: blur(12px); padding: 28px 34px; }
+    .article h1, .article h2, .article h3 { scroll-margin-top: 24px; line-height: 1.35; }
+    .article h2 { margin-top: 2.2em; padding-bottom: .35em; border-bottom: 1px solid var(--line); }
+    .article h3 { margin-top: 1.6em; }
+    .article p, .article li { font-size: 16px; }
+    .article img { max-width: 100%; border-radius: 12px; }
+    .article table { width: 100%; border-collapse: collapse; margin: 1.2rem 0; display: block; overflow-x: auto; }
+    .article th, .article td { border: 1px solid var(--line); padding: 10px 12px; vertical-align: top; }
+    .article th { background: var(--primary-soft); }
+    .article blockquote { margin: 1rem 0; padding: 12px 16px; border-left: 4px solid var(--primary); background: var(--quote); border-radius: 0 12px 12px 0; color: var(--text); }
+    .article pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 16px; padding: 16px; overflow: auto; }
+    .article code { font-family: "Cascadia Code", "Consolas", monospace; }
+    .article :not(pre) > code { background: var(--primary-soft); padding: .15em .45em; border-radius: 8px; }
+    .toc-title { margin: 0 0 12px; font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+    .toc-link { display: block; padding: 8px 10px; color: var(--text); border-radius: 10px; border: 1px solid transparent; margin-bottom: 6px; }
+    .toc-link:hover { background: var(--primary-soft); border-color: var(--line); }
+    .level-1 { font-weight: 700; }
+    .level-2 { padding-left: 18px; }
+    .level-3 { padding-left: 34px; color: var(--muted); }
+    details { border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; background: var(--panel-strong); margin: 1rem 0; }
+    summary { cursor: pointer; font-weight: 700; }
+    .pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 28px; flex-wrap: wrap; }
+    .pager-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 140px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-strong); color: var(--text); }
+    .pager-btn.disabled { opacity: .45; pointer-events: none; }
+    .toc-empty { color: var(--muted); font-size: 14px; }
+    @media (max-width: 1100px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; max-height: none; }
+      .article { padding: 22px 18px; }
+      .hero { padding: 20px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="toc-title">目录导航</div>
+      <a class="toc-link level-1" href="#01-streams-i-o-流-文件-字符串流与状态控制">01 Streams & I/O：流、文件、字符串流与状态控制</a>
+<a class="toc-link level-2" href="#模块一-正文讲解">模块一：正文讲解</a>
+<a class="toc-link level-3" href="#1-什么是-stream">1. 什么是 stream</a>
+<a class="toc-link level-3" href="#2-输出流-ostream-与输入流-istream">2. 输出流 ostream 与输入流 istream</a>
+<a class="toc-link level-3" href="#3-文件流-ifstream-ofstream">3. 文件流 ifstream / ofstream</a>
+<a class="toc-link level-3" href="#4-字符串流-stringstream">4. 字符串流 stringstream</a>
+<a class="toc-link level-3" href="#5-与-getline-的差异">5. >> 与 getline 的差异</a>
+<a class="toc-link level-3" href="#6-buffering-缓冲机制">6. buffering：缓冲机制</a>
+<a class="toc-link level-3" href="#7-state-bits-流状态位">7. state bits：流状态位</a>
+<a class="toc-link level-3" href="#8-chaining-为什么-能连写">8. chaining：为什么 << << << 能连写</a>
+<a class="toc-link level-2" href="#模块二-深度拓展">模块二：深度拓展</a>
+<a class="toc-link level-3" href="#1-实际工程中的应用场景">1. 实际工程中的应用场景</a>
+<a class="toc-link level-3" href="#2-c-标准演进">2. C++ 标准演进</a>
+<a class="toc-link level-3" href="#3-与-python-java-的对比理解">3. 与 Python / Java 的对比理解</a>
+<a class="toc-link level-2" href="#模块三-课程融合注记">模块三：课程融合注记</a>
+<a class="toc-link level-3" href="#1-与-sjtu-程序设计-c-的关联">1. 与 SJTU 程序设计（C++）的关联</a>
+<a class="toc-link level-3" href="#2-与-sjtu-数据结构的关联">2. 与 SJTU 数据结构的关联</a>
+<a class="toc-link level-3" href="#3-与-cs106b-的关联">3. 与 CS106B 的关联</a>
+<a class="toc-link level-3" href="#4-cs106l-的-stl-如何对应-sjtu-数据结构的手写实现">4. CS106L 的 STL 如何对应 SJTU 数据结构的手写实现</a>
+<a class="toc-link level-2" href="#模块四-检测题目">模块四：检测题目</a>
+<a class="toc-link level-3" href="#1-概念辨析题">1. 概念辨析题</a>
+<a class="toc-link level-3" href="#2-手写代码题">2. 手写代码题</a>
+<a class="toc-link level-3" href="#3-复杂度分析题">3. 复杂度分析题</a>
+<a class="toc-link level-3" href="#4-输出预测题">4. 输出预测题</a>
+<a class="toc-link level-3" href="#5-综合应用题">5. 综合应用题</a>
+<a class="toc-link level-3" href="#6-易错陷阱题">6. 易错陷阱题</a>
+<a class="toc-link level-3" href="#7-概念陷阱题">7. 概念陷阱题</a>
+    </aside>
+    <main class="content-wrap">
+      <section class="hero">
+        <div class="hero-top">
+          <div>
+            <div class="course-chip">📘 03 CS106L</div>
+            <h1>01_streams_io</h1>
+            <div class="subtitle">Markdown 已转换为增强阅读版 HTML，支持代码高亮、折叠答案、Mermaid 图表、目录导航与深浅色切换。</div>
+          </div>
+          <button class="theme-btn" id="themeToggle">🌙 深色</button>
+        </div>
+      </section>
+      <article class="article markdown-body">
+        <h1 id="01-streams-i-o-流-文件-字符串流与状态控制">01 Streams &amp; I/O：流、文件、字符串流与状态控制</h1>
+<blockquote>
+<p>参考覆盖：CS106L <code>WL4_Streams</code>，并结合课程 README 中的 Streams / File Streams / String Streams / Buffering / State Bits / Chaining 主线整理。<br/>
+语言规范：正文与解析使用中文，代码与术语保留英文。</p>
+</blockquote>
+<hr/>
+<h2 id="模块一-正文讲解">模块一：正文讲解</h2>
+<h3 id="1-什么是-stream">1. 什么是 stream</h3>
+<p>在 CS106L 里，<strong>stream</strong> 被定义为“输入输出的抽象”。它的核心思想是：不管数据来自控制台、文件、字符串缓存，还是输出到终端、文件、内存，本质上都可以统一看成“一串字符序列”的流动过程。程序真正要做的，是在<strong>对象表示</strong>与<strong>字符串表示</strong>之间来回转换。</p>
+<p>这和 SJTU 程序设计里把输入输出仅仅看成 <code>cin/cout</code> 的用法不同。CS106L 更强调：<code>std::cin</code>、<code>std::cout</code>、<code>std::ifstream</code>、<code>std::ofstream</code>、<code>std::istringstream</code>、<code>std::ostringstream</code> 只是不同来源与去向的流对象，它们共享大量一致接口，因此代码能复用。</p>
+<p>从底层原理看，stream 可以理解为一个带状态的对象，内部维护：</p>
+<ul>
+<li>一个<strong>buffer</strong>，用于暂存尚未读取或尚未写出的字符；</li>
+<li>一组<strong>state bits</strong>，用于描述当前是否还能继续读写；</li>
+<li>一套重载的 <code>operator&gt;&gt;</code> / <code>operator&lt;&lt;</code>，负责把类型转换为字符序列，或把字符序列解析成类型。</li>
+</ul>
+<p>也就是说，流不是语法糖，而是一套类型系统 + 状态机 + 缓冲机制。</p>
+<p>先看最基本的输出流：</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;string&gt;
+
+int main() {
+    std::string name = "Stanford";
+    int year = 2021;
+    double score = 95.5;
+
+    // 向标准输出流写入字符串
+    std::cout &lt;&lt; "Course: " &lt;&lt; name &lt;&lt; std::endl;
+
+    // 向标准输出流写入整数
+    std::cout &lt;&lt; "Year: " &lt;&lt; year &lt;&lt; std::endl;
+
+    // 向标准输出流写入浮点数
+    std::cout &lt;&lt; "Score: " &lt;&lt; score &lt;&lt; std::endl;
+
+    // 混合拼接输出，不同类型会自动选择合适的 operator&lt;&lt;
+    std::cout &lt;&lt; "Summary -&gt; " &lt;&lt; name &lt;&lt; ", " &lt;&lt; year &lt;&lt; ", " &lt;&lt; score &lt;&lt; std::endl;
+
+    return 0;
+}
+</code></pre>
+<p>代码解析：</p>
+<ul>
+<li><code>std::cout</code> 的类型是 <code>std::ostream</code>；</li>
+<li><code>&lt;&lt;</code> 不是特殊语法，本质上是函数调用；</li>
+<li>每次插入数据时，流会把数据转成字符写入 buffer；</li>
+<li><code>std::endl</code> 不仅换行，还会主动 flush buffer。</li>
+</ul>
+<p>易错点：</p>
+<ul>
+<li>把 <code>std::endl</code> 当成单纯的换行符。实际上它还会 flush，频繁使用可能降低性能；</li>
+<li>误以为任意自定义类型都能直接 <code>cout &lt;&lt; obj</code>。如果没有重载 <code>operator&lt;&lt;</code>，编译会失败。</li>
+</ul>
+<hr/>
+<h3 id="2-输出流-ostream-与输入流-istream">2. 输出流 <code>ostream</code> 与输入流 <code>istream</code></h3>
+<p><strong>输出流</strong>负责把程序中的数据写到外部；<strong>输入流</strong>负责把外部字符解析成程序中的对象。CS106L 强调二者都遵循统一抽象。</p>
+<h4>输出流示例</h4>
+<pre><code class="language-cpp">#include &lt;fstream&gt;
+#include &lt;iostream&gt;
+
+int main() {
+    // 创建文件输出流，打开 out.txt
+    std::ofstream out("out.txt");
+
+    // 向文件中写入内容
+    out &lt;&lt; 42 &lt;&lt; std::endl;
+    out &lt;&lt; "hello file" &lt;&lt; std::endl;
+
+    // 文件流离开作用域时会自动关闭
+    return 0;
+}
+</code></pre>
+<h4>输入流示例</h4>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;string&gt;
+
+int main() {
+    int x;
+    std::string word;
+
+    // 从标准输入依次读取整数和字符串
+    std::cin &gt;&gt; x &gt;&gt; word;
+
+    std::cout &lt;&lt; "x = " &lt;&lt; x &lt;&lt; std::endl;
+    std::cout &lt;&lt; "word = " &lt;&lt; word &lt;&lt; std::endl;
+    return 0;
+}
+</code></pre>
+<p>底层原理：</p>
+<ul>
+<li><code>operator&gt;&gt;</code> 会尝试从输入缓冲区读取字符；</li>
+<li>会根据目标变量类型决定解析规则；</li>
+<li>对 <code>int</code>，它通常会跳过前导空白，再尽可能多读数字；</li>
+<li>对 <code>std::string</code>，默认读到下一个空白字符为止。</li>
+</ul>
+<p>例如输入：</p>
+<pre><code class="language-text">42 abcd
+</code></pre>
+<p>执行 <code>std::cin &gt;&gt; x &gt;&gt; word;</code> 后：</p>
+<ul>
+<li><code>x == 42</code></li>
+<li><code>word == "abcd"</code></li>
+</ul>
+<p>易错点：</p>
+<ul>
+<li>认为 <code>&gt;&gt;</code> 读取 string 时会读整行，实际上只读一个“word”；</li>
+<li>读取失败后不检查流状态，导致后续逻辑继续使用脏数据。</li>
+</ul>
+<hr/>
+<h3 id="3-文件流-ifstream-ofstream">3. 文件流 <code>ifstream</code> / <code>ofstream</code></h3>
+<p>文件流是把“文件”包装成 stream 对象，使文件 I/O 与控制台 I/O 用统一接口完成。这也是 RAII 思想的早期体现：<strong>打开文件的动作放在构造阶段，关闭文件由析构自动完成</strong>。</p>
+<pre><code class="language-cpp">#include &lt;fstream&gt;
+#include &lt;iostream&gt;
+#include &lt;string&gt;
+
+int main() {
+    // 以输入模式打开文件
+    std::ifstream input("data.txt");
+
+    // 检查文件是否成功打开
+    if (!input) {
+        std::cout &lt;&lt; "Failed to open file." &lt;&lt; std::endl;
+        return 1;
+    }
+
+    std::string line;
+
+    // 按行读取
+    while (std::getline(input, line)) {
+        std::cout &lt;&lt; "Read line: " &lt;&lt; line &lt;&lt; std::endl;
+    }
+
+    // 无需手动 close，析构时会自动关闭
+    return 0;
+}
+</code></pre>
+<p>代码解析：</p>
+<ul>
+<li><code>std::ifstream input("data.txt");</code> 在构造时尝试打开文件；</li>
+<li><code>if (!input)</code> 本质是在判断流对象能否转换成 <code>bool</code>；</li>
+<li><code>std::getline</code> 按行读取，适合有空格的文本；</li>
+<li>读到 EOF 时，fail/eof 状态会被置位，循环结束。</li>
+</ul>
+<p>易错点：</p>
+<ul>
+<li>打开文件后不检查是否成功；</li>
+<li>使用 <code>while (!input.eof())</code> 作为循环条件，这是经典错误；</li>
+<li>忘记 Windows/UTF-8 编码问题对中文文本的影响。</li>
+</ul>
+<p>正确读循环应写成：</p>
+<pre><code class="language-cpp">while (std::getline(input, line)) {
+    // 只有本次读成功才进入循环体
+}
+</code></pre>
+<p>而不是：</p>
+<pre><code class="language-cpp">while (!input.eof()) {
+    std::getline(input, line); // 可能最后一次已经失败
+}
+</code></pre>
+<hr/>
+<h3 id="4-字符串流-stringstream">4. 字符串流 <code>stringstream</code></h3>
+<p><code>stringstream</code> 是 CS106L 非常强调的工具，因为它把“字符串”当成流，从而让字符串解析和格式化变成和文件 I/O 一样的过程。</p>
+<h4><code>istringstream</code>：从字符串读</h4>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;sstream&gt;
+#include &lt;string&gt;
+
+int main() {
+    std::string input = "5 seventy 2";
+    std::istringstream iss(input);
+
+    int x, z;
+    std::string y;
+
+    iss &gt;&gt; x &gt;&gt; y &gt;&gt; z;
+
+    std::cout &lt;&lt; x &lt;&lt; std::endl; // 5
+    std::cout &lt;&lt; y &lt;&lt; std::endl; // seventy
+    std::cout &lt;&lt; z &lt;&lt; std::endl; // 2
+    return 0;
+}
+</code></pre>
+<h4><code>ostringstream</code>：向字符串写</h4>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;sstream&gt;
+#include &lt;string&gt;
+
+int main() {
+    std::ostringstream oss;
+
+    oss &lt;&lt; "name=" &lt;&lt; "alice" &lt;&lt; ", score=" &lt;&lt; 98;
+
+    std::string result = oss.str();
+    std::cout &lt;&lt; result &lt;&lt; std::endl;
+    return 0;
+}
+</code></pre>
+<p>底层原理：</p>
+<ul>
+<li><code>istringstream</code> 内部以字符串 buffer 作为输入源；</li>
+<li><code>ostringstream</code> 内部以字符串 buffer 作为输出目标；</li>
+<li>这使得解析 CSV、日志、命令参数、配置项都非常自然。</li>
+</ul>
+<p>易错点：</p>
+<ul>
+<li>多次复用同一个 stringstream 时忘记 <code>clear()</code> 和重置底层字符串；</li>
+<li>误以为 <code>stringstream</code> 比手写拼接一定更快，实际上它更偏重可读性与格式化便利。</li>
+</ul>
+<hr/>
+<h3 id="5-与-getline-的差异">5. <code>&gt;&gt;</code> 与 <code>getline</code> 的差异</h3>
+<p>这是几乎所有初学者都会踩的坑，也是 CS106L slides 明确提醒“Don’t mix <code>&gt;&gt;</code> with <code>getline</code>”的地方。</p>
+<ul>
+<li><code>operator&gt;&gt;</code>：读取到下一个空白为止，但<strong>不会消费后续整行内容以外的语义边界</strong>；</li>
+<li><code>getline</code>：读取到分隔符（默认 <code>\n</code>）为止，并<strong>会把分隔符也消耗掉</strong>。</li>
+</ul>
+<p>看一个经典错误：</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;string&gt;
+
+int main() {
+    int age;
+    std::string name;
+
+    std::cin &gt;&gt; age;
+    std::getline(std::cin, name);
+
+    std::cout &lt;&lt; "age = " &lt;&lt; age &lt;&lt; std::endl;
+    std::cout &lt;&lt; "name = " &lt;&lt; name &lt;&lt; std::endl;
+    return 0;
+}
+</code></pre>
+<p>若输入：</p>
+<pre><code class="language-text">20
+Alice
+</code></pre>
+<p>则 <code>getline</code> 很可能读到的是上一行残留的空行。</p>
+<p>原因：</p>
+<ul>
+<li><code>std::cin &gt;&gt; age</code> 读取 <code>20</code> 后，换行符 <code>\n</code> 仍留在缓冲区；</li>
+<li>紧接着 <code>getline</code> 看到的第一个字符就是 <code>\n</code>，于是读到空串。</li>
+</ul>
+<p>修正方式：</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;limits&gt;
+#include &lt;string&gt;
+
+int main() {
+    int age;
+    std::string name;
+
+    std::cin &gt;&gt; age;
+
+    // 忽略当前行剩余内容，尤其是换行符
+    std::cin.ignore(std::numeric_limits&lt;std::streamsize&gt;::max(), '\n');
+
+    std::getline(std::cin, name);
+
+    std::cout &lt;&lt; "age = " &lt;&lt; age &lt;&lt; std::endl;
+    std::cout &lt;&lt; "name = " &lt;&lt; name &lt;&lt; std::endl;
+    return 0;
+}
+</code></pre>
+<p>易错点：</p>
+<ul>
+<li>只写 <code>cin.ignore();</code>，在复杂输入里可能不够；</li>
+<li>在循环里混用 <code>&gt;&gt;</code> 和 <code>getline</code> 却没有统一解析策略。</li>
+</ul>
+<hr/>
+<h3 id="6-buffering-缓冲机制">6. buffering：缓冲机制</h3>
+<p>CS106L 特别强调 <strong>buffering</strong>，因为 I/O 慢，不可能每输出一个字符就立即做一次系统调用。stream 通常会先把数据写入 buffer，等到合适时机再批量刷新。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+
+int main() {
+    std::cout &lt;&lt; "Hello";
+    std::cout &lt;&lt; " ";
+    std::cout &lt;&lt; "World";
+
+    // 此时内容可能仍在缓冲区
+    std::cout &lt;&lt; std::flush; // 手动刷新
+
+    return 0;
+}
+</code></pre>
+<p>底层原理：</p>
+<ul>
+<li>buffer 减少系统调用次数；</li>
+<li><code>std::flush</code>：刷新但不换行；</li>
+<li><code>std::endl</code>：换行并刷新；</li>
+<li><code>"\n"</code>：仅换行字符，不保证刷新。</li>
+</ul>
+<p>工程上常见建议：</p>
+<ul>
+<li>调试日志可以用 <code>std::cerr</code>，它通常是无缓冲或行缓冲；</li>
+<li>性能敏感输出尽量使用 <code>"\n"</code> 代替 <code>std::endl</code>。</li>
+</ul>
+<p>易错点：</p>
+<ul>
+<li>误以为 <code>cout &lt;&lt; "test";</code> 立刻就一定显示；</li>
+<li>在交互题或在线评测中忘记 flush，导致程序“卡住”。</li>
+</ul>
+<hr/>
+<h3 id="7-state-bits-流状态位">7. state bits：流状态位</h3>
+<p>流对象内部带有状态位，CS106L 重点提到四类：</p>
+<ul>
+<li><code>goodbit</code>：状态正常；</li>
+<li><code>failbit</code>：最近一次格式化读写失败；</li>
+<li><code>eofbit</code>：到达文件末尾；</li>
+<li><code>badbit</code>：底层设备或系统级错误。</li>
+</ul>
+<p>这就是为什么流可以直接放在条件判断里。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;sstream&gt;
+
+int main() {
+    std::istringstream iss("10 20 x 30");
+    int value;
+
+    while (iss &gt;&gt; value) {
+        // 只有提取成功才会进入
+        std::cout &lt;&lt; "Read: " &lt;&lt; value &lt;&lt; std::endl;
+    }
+
+    // 此时因为读到 x，流处于 fail 状态
+    std::cout &lt;&lt; "fail = " &lt;&lt; iss.fail() &lt;&lt; std::endl;
+    return 0;
+}
+</code></pre>
+<p>代码解析：</p>
+<ul>
+<li>读到 <code>10</code>、<code>20</code> 时成功；</li>
+<li>读到 <code>x</code> 时无法解析成 <code>int</code>，<code>failbit</code> 被置位；</li>
+<li>后续再读会被冻结，除非调用 <code>clear()</code>。</li>
+</ul>
+<p>恢复方式：</p>
+<pre><code class="language-cpp">iss.clear(); // 清除 fail 状态
+</code></pre>
+<p>如果还要重新读，还需要重置读指针，例如文件流可 <code>seekg(0)</code>。</p>
+<p>易错点：</p>
+<ul>
+<li>只调用 <code>clear()</code> 但不处理缓冲区中的错误字符；</li>
+<li>不理解 <code>!stream</code> 检查的是状态，而不是“对象是否为空”。</li>
+</ul>
+<hr/>
+<h3 id="8-chaining-为什么-能连写">8. chaining：为什么 <code>&lt;&lt; &lt;&lt; &lt;&lt;</code> 能连写</h3>
+<p>CS106L 用它解释 operator overloading 的思想。<code>&lt;&lt;</code> 和 <code>&gt;&gt;</code> 本质上是函数，并且<strong>返回流本身的引用</strong>，因此可以链式调用。</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+
+int main() {
+    std::cout &lt;&lt; "answer = " &lt;&lt; 42 &lt;&lt; ", pi = " &lt;&lt; 3.14 &lt;&lt; std::endl;
+    return 0;
+}
+</code></pre>
+<p>概念上等价于：</p>
+<pre><code class="language-cpp">operator&lt;&lt;(operator&lt;&lt;(std::cout, "answer = "), 42);
+</code></pre>
+<p>再继续把结果这个 <code>ostream&amp;</code> 传给后续 <code>operator&lt;&lt;</code>。</p>
+<p>这也解释了为什么自定义类型想支持输出时，往往要写：</p>
+<pre><code class="language-cpp">std::ostream&amp; operator&lt;&lt;(std::ostream&amp; out, const MyType&amp; obj);
+</code></pre>
+<p>易错点：</p>
+<ul>
+<li>返回类型写成 <code>void</code>，导致链式输出失效；</li>
+<li>参数顺序写反，和标准用法不一致。</li>
+</ul>
+<hr/>
+<h2 id="模块二-深度拓展">模块二：深度拓展</h2>
+<h3 id="1-实际工程中的应用场景">1. 实际工程中的应用场景</h3>
+<h4>场景一：配置文件解析</h4>
+<p>很多配置项本质上是一行字符串，需要拆成不同字段。此时 <code>istringstream</code> 很自然。</p>
+<pre><code class="language-cpp">std::string line = "timeout=30 retry=5";
+std::istringstream iss(line);
+std::string item;
+while (iss &gt;&gt; item) {
+    // 再按 '=' 拆分
+}
+</code></pre>
+<h4>场景二：日志构造</h4>
+<p><code>ostringstream</code> 适合把多种类型安全拼接成日志字符串，避免手写 <code>to_string</code> + <code>+</code> 的繁琐。</p>
+<h4>场景三：文件导入导出</h4>
+<p>业务代码往往会把“文件流”和“解析函数”解耦：上层传入任意 <code>istream&amp;</code>，下层只关心如何读。这正是流抽象的威力。</p>
+<pre><code class="language-cpp">void parseStudent(std::istream&amp; in);
+</code></pre>
+<p>这样既能接 <code>std::cin</code>，也能接 <code>ifstream</code>，还能接 <code>istringstream</code> 做单元测试。</p>
+<hr/>
+<h3 id="2-c-标准演进">2. C++ 标准演进</h3>
+<ul>
+<li><strong>C++11</strong>：标准库流体系已经成熟，<code>stringstream</code>、文件流、状态位、RAII 风格都已稳定；</li>
+<li><strong>C++14</strong>：I/O 核心机制变化不大，主要是语言层面让泛型与 lambda 更方便，从而更容易配合流使用；</li>
+<li><strong>C++17</strong>：<code>std::filesystem</code> 出现，文件路径与文件处理生态更完整；结构化绑定也让 <code>pair</code> / 解析结果更易读；</li>
+<li><strong>C++20</strong>：引入 <code>std::format</code>（并非 stream，但提供新一代格式化思路），同时 ranges 让“读取 + 转换 + 处理”的组合更现代。</li>
+</ul>
+<p>要注意：<strong>stream 是 C++ 很早就存在的基础设施，现代标准更多是在它周围补充更高级的格式化和范围处理工具，而不是替代它。</strong></p>
+<hr/>
+<h3 id="3-与-python-java-的对比理解">3. 与 Python / Java 的对比理解</h3>
+<h4>对比 Python</h4>
+<ul>
+<li>Python 的 <code>print()</code> 更像高级封装，隐藏了格式化与 flush 细节；</li>
+<li>Python 文件对象也有 read/write/close，但类型检查弱、运算符重载风格不明显；</li>
+<li>Python 的 <code>io.StringIO</code> 可以类比 <code>stringstream</code>。</li>
+</ul>
+<p>理解桥梁：C++ stream 更“类型安全 + 可重载 + 可扩展”，但语法负担也更重。</p>
+<h4>对比 Java</h4>
+<ul>
+<li>Java 也有 <code>InputStream</code> / <code>OutputStream</code> / <code>Reader</code> / <code>Writer</code>，但字符流与字节流分得更细；</li>
+<li>Java 常见 <code>Scanner</code> / <code>BufferedReader</code> / <code>PrintWriter</code> 的组合，思想上和 C++ 的 stream + buffer 很接近；</li>
+<li>C++ 的 <code>operator&lt;&lt;</code> 链式写法更紧凑，但 Java 的 API 往往更显式。</li>
+</ul>
+<hr/>
+<h2 id="模块三-课程融合注记">模块三：课程融合注记</h2>
+<h3 id="1-与-sjtu-程序设计-c-的关联">1. 与 SJTU 程序设计（C++）的关联</h3>
+<p>SJTU 程设里常把输入输出当作语法题：<code>cin/cout</code>、文件读写、格式化输出。而 CS106L 把它提升为抽象层次：<strong>输入源和输出目的地都可以统一成流接口</strong>。这让“函数接收 <code>istream&amp;</code> / <code>ostream&amp;</code> 参数”的写法变得自然，也更接近工程代码。</p>
+<h3 id="2-与-sjtu-数据结构的关联">2. 与 SJTU 数据结构的关联</h3>
+<p>数据结构课里很多题会从文件读入图、树、数组，再构建结构。如果使用流抽象，可以把“读入策略”与“结构构建”分离。例如同一个建图函数既能从标准输入读，也能从文件读，还能从字符串测试数据读。这比把 <code>cin</code> 写死在函数内部更模块化。</p>
+<h3 id="3-与-cs106b-的关联">3. 与 CS106B 的关联</h3>
+<p>CS106B 强调算法思维，但很多算法题本质上有大量输入解析工作。CS106L 的 <code>stringstream</code>、文件流、状态判断，能让 CS106B 的图搜索、路径题、文本处理题写得更干净。例如 WikiRacer 之类任务里，字符串解析与文件处理几乎离不开这些工具。</p>
+<h3 id="4-cs106l-的-stl-如何对应-sjtu-数据结构的手写实现">4. CS106L 的 STL 如何对应 SJTU 数据结构的手写实现</h3>
+<p>SJTU 数据结构强调手写顺序表、链表、栈、队列；CS106L 则告诉你：即使你最终调用的是 STL 容器，外部世界与容器交互时依然主要靠流来读入/输出数据。也就是说，<strong>数据结构负责组织数据，stream 负责搬运数据</strong>。两者在工程中是天然搭档。</p>
+<hr/>
+<h2 id="模块四-检测题目">模块四：检测题目</h2>
+<h3 id="1-概念辨析题">1. 概念辨析题</h3>
+<p>为什么说 <code>std::istream</code> 和 <code>std::ifstream</code> 能共享很多读取代码？</p>
+<details><summary>参考答案</summary>
+
+因为 `std::ifstream` 本质上是输入流的一种，遵循 `istream` 接口。只要函数写成接收 `std::istream&amp;`，就可以同时处理标准输入、文件输入、字符串输入等多种来源，这体现了流抽象的统一性。
+
+</details>
+<h3 id="2-手写代码题">2. 手写代码题</h3>
+<p>写一个函数 <code>readAllInts(std::istream&amp; in)</code>，把流中的所有整数读入 <code>std::vector&lt;int&gt;</code> 并返回。</p>
+<details><summary>参考答案</summary>
+<pre><code class="language-cpp">#include &lt;vector&gt;
+#include &lt;istream&gt;
+
+std::vector&lt;int&gt; readAllInts(std::istream&amp; in) {
+    std::vector&lt;int&gt; result;
+    int x;
+    while (in &gt;&gt; x) {
+        result.push_back(x);
+    }
+    return result;
+}
+</code></pre>
+
+
+关键点：循环条件直接写 `in &gt;&gt; x`，而不是 `!in.eof()`。
+
+</details>
+<h3 id="3-复杂度分析题">3. 复杂度分析题</h3>
+<p>设文件中共有 <code>n</code> 个整数，使用</p>
+<pre><code class="language-cpp">while (in &gt;&gt; x) vec.push_back(x);
+</code></pre>
+<p>读入 <code>vector</code>，时间复杂度是多少？若不考虑扩容常数，如何分析？</p>
+<details><summary>参考答案</summary>
+
+总时间复杂度是 **O(n)**。每次成功提取一个整数做一次常数级解析与 `push_back`（均摊 O(1)），循环执行 `n` 次，因此总体 O(n)。若考虑 vector 扩容，均摊复杂度仍然是 O(n)。
+
+</details>
+<h3 id="4-输出预测题">4. 输出预测题</h3>
+<p>下面程序输出什么？</p>
+<pre><code class="language-cpp">#include &lt;iostream&gt;
+#include &lt;sstream&gt;
+using namespace std;
+
+int main() {
+    istringstream iss("12 abc 34");
+    int a, c;
+    string b;
+    iss &gt;&gt; a &gt;&gt; b &gt;&gt; c;
+    cout &lt;&lt; a &lt;&lt; "-" &lt;&lt; b &lt;&lt; "-" &lt;&lt; c &lt;&lt; endl;
+}
+</code></pre>
+<details><summary>参考答案</summary>
+
+输出：
+
+
+<pre><code class="language-cpp">12-abc-34
+</code></pre>
+
+
+因为 `istringstream` 与普通输入流读取规则一致。
+
+</details>
+<h3 id="5-综合应用题">5. 综合应用题</h3>
+<p>解释为什么下面代码经常读出空串，并给出修正方法：</p>
+<pre><code class="language-cpp">int x;
+string line;
+cin &gt;&gt; x;
+getline(cin, line);
+</code></pre>
+<details><summary>参考答案</summary>
+
+`cin &gt;&gt; x` 读完数字后，换行符仍留在输入缓冲区；紧接着 `getline` 看到这个换行符，就会读取一个空行。修正方法是在两者之间加入：
+
+
+<pre><code class="language-cpp">cin.ignore(numeric_limits&lt;streamsize&gt;::max(), '\n');
+</code></pre>
+</details>
+<h3 id="6-易错陷阱题">6. 易错陷阱题</h3>
+<p>为什么下面写法不推荐？</p>
+<pre><code class="language-cpp">while (!in.eof()) {
+    int x;
+    in &gt;&gt; x;
+    // use x
+}
+</code></pre>
+<details><summary>参考答案</summary>
+
+因为 `eof()` 只有在“尝试读取并失败后”才会置位，这意味着循环可能多执行一次，而且最后一次 `x` 可能读取失败。正确写法是：
+
+
+<pre><code class="language-cpp">int x;
+while (in &gt;&gt; x) {
+    // use x
+}
+</code></pre>
+</details>
+<h3 id="7-概念陷阱题">7. 概念陷阱题</h3>
+<p><code>std::endl</code> 与 <code>"\n"</code> 的区别是什么？什么时候优先用哪一个？</p>
+<details><summary>参考答案</summary>
+
+`std::endl` 会输出换行并立即 flush；`"\n"` 只是输出换行字符，不保证刷新。性能敏感场景通常优先用 `"\n"`；交互式程序或需要立即显示时使用 `std::endl` / `std::flush` 更合适。
+
+</details>
+        <div class="pager">
+          <span class="pager-btn disabled">← 上一章</span>
+          <a class="pager-btn" href="02_modern_cpp_types.html">下一章 →</a>
+        </div>
+      </article>
+    </main>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>
+    const key = 'cpp-mega-notes-theme';
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const storedTheme = localStorage.getItem(key);
+    const shouldUseDark = storedTheme ? storedTheme === 'dark' : prefersDark;
+    if (shouldUseDark) document.body.classList.add('dark');
+
+    const btn = document.getElementById('themeToggle');
+    function syncThemeButton() {
+      btn.textContent = document.body.classList.contains('dark') ? '☀️ 浅色' : '🌙 深色';
+    }
+    syncThemeButton();
+
+    btn.addEventListener('click', () => {
+      document.body.classList.toggle('dark');
+      localStorage.setItem(key, document.body.classList.contains('dark') ? 'dark' : 'light');
+      syncThemeButton();
+    });
+
+    document.querySelectorAll('pre code').forEach((el) => hljs.highlightElement(el));
+    mermaid.initialize({ startOnLoad: true, theme: document.body.classList.contains('dark') ? 'dark' : 'default' });
+  </script>
+</body>
+</html>
