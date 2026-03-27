@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>链表可视化</title>
+  <style>
+    :root {
+      --bg: #020617;
+      --panel: rgba(15, 23, 42, 0.84);
+      --line: rgba(148, 163, 184, 0.2);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --blue: #38bdf8;
+      --green: #22c55e;
+      --orange: #f59e0b;
+      --red: #ef4444;
+      --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--text);
+      font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(circle at top right, #1d4ed8 0, transparent 25%), linear-gradient(135deg, #020617, #0f172a 55%, #111827);
+    }
+    .container { max-width: 1280px; margin: 0 auto; padding: 28px; }
+    .hero, .panel {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 18px 40px rgba(0,0,0,.28);
+      backdrop-filter: blur(8px);
+    }
+    .hero { padding: 24px 28px; margin-bottom: 20px; }
+    h1 { margin: 0 0 10px; font-size: 32px; }
+    .subtitle, .hint { color: var(--muted); line-height: 1.7; }
+    .layout { display: grid; grid-template-columns: 390px 1fr; gap: 20px; }
+    .panel { padding: 20px; }
+    .controls { display: grid; gap: 16px; }
+    .section-title { margin: 0 0 12px; font-size: 18px; }
+    label { display: grid; gap: 6px; font-size: 14px; color: #cbd5e1; }
+    input, textarea, select, button {
+      width: 100%; border: none; outline: none; border-radius: 12px; padding: 11px 12px; font-size: 14px;
+    }
+    input, textarea, select { background: rgba(30,41,59,.96); color: var(--text); border: 1px solid var(--line); }
+    textarea { min-height: 74px; resize: vertical; }
+    button { font-weight: 700; color: white; cursor: pointer; transition: transform .15s ease, opacity .15s ease; }
+    button:hover { transform: translateY(-1px); }
+    button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+    .primary { background: linear-gradient(135deg, #0ea5e9, #2563eb); }
+    .secondary { background: rgba(51,65,85,.96); }
+    .good { background: linear-gradient(135deg, #22c55e, #16a34a); }
+    .warn { background: linear-gradient(135deg, #f59e0b, #ea580c); }
+    .danger { background: linear-gradient(135deg, #ef4444, #dc2626); }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .triple { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .player { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .chip-group { display: flex; gap: 10px; }
+    .chip {
+      flex: 1; border-radius: 12px; padding: 12px; text-align: center; border: 1px solid var(--line); background: rgba(15,23,42,.75); cursor: pointer;
+      font-weight: 700;
+    }
+    .chip.active { background: rgba(56,189,248,.18); color: #7dd3fc; border-color: rgba(56,189,248,.4); }
+    .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px; }
+    .stat-card { background: rgba(15,23,42,.76); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+    .stat-label { color: var(--muted); font-size: 13px; }
+    .stat-value { margin-top: 6px; font-size: 26px; font-weight: 700; }
+    .viz-box, .message-box, .legend, .steps-box {
+      background: rgba(15,23,42,.72); border: 1px solid var(--line); border-radius: 18px; padding: 16px;
+    }
+    .chain {
+      min-height: 260px; overflow-x: auto; padding: 20px 8px 8px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .node-wrap { display: flex; align-items: center; gap: 10px; }
+    .node {
+      min-width: 90px; height: 84px; border-radius: 18px; background: rgba(30,41,59,.96); border: 2px solid rgba(148,163,184,.25);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; transition: .3s ease;
+      position: relative; padding: 8px 12px;
+    }
+    .node .value { font-size: 24px; font-weight: 800; }
+    .node .sub { color: var(--muted); font-size: 12px; margin-top: 4px; }
+    .node.active { border-color: var(--blue); box-shadow: 0 0 0 4px rgba(56,189,248,.18); transform: translateY(-6px); }
+    .node.insert { border-color: var(--green); background: rgba(20,83,45,.96); }
+    .node.delete { border-color: var(--red); background: rgba(127,29,29,.96); }
+    .node.reverse { border-color: var(--orange); background: rgba(120,53,15,.96); }
+    .node.head { outline: 3px solid rgba(167,139,250,.3); }
+    .arrow {
+      min-width: 56px; text-align: center; color: #93c5fd; font-size: 26px; font-weight: 700;
+    }
+    .arrow.rev { color: #fbbf24; }
+    .legend-items { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+    .tag { padding: 8px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+    .tag.active { background: rgba(56,189,248,.18); color: #7dd3fc; }
+    .tag.insert { background: rgba(34,197,94,.18); color: #86efac; }
+    .tag.delete { background: rgba(239,68,68,.18); color: #fca5a5; }
+    .tag.reverse { background: rgba(245,158,11,.18); color: #fcd34d; }
+    .tag.head { background: rgba(167,139,250,.18); color: #c4b5fd; }
+    .steps-box ol { margin: 10px 0 0 18px; padding: 0; }
+    .steps-box li + li { margin-top: 8px; }
+    .complexity { font-weight: 700; color: #93c5fd; }
+    @media (max-width: 1024px) { .layout { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <section class="hero">
+      <h1>链表可视化：单链表 / 双向链表</h1>
+      <div class="subtitle">支持链表类型切换、头部/中间/尾部插入、删除、反转等操作。反转时会逐步展示指针方向调整过程，并在操作结束后提示时间复杂度。</div>
+    </section>
+
+    <div class="layout">
+      <aside class="panel controls">
+        <div>
+          <h2 class="section-title">1. 选择链表类型</h2>
+          <div class="chip-group">
+            <div class="chip active" id="singleChip">单链表</div>
+            <div class="chip" id="doubleChip">双向链表</div>
+          </div>
+        </div>
+
+        <div>
+          <h2 class="section-title">2. 初始化链表</h2>
+          <label>初始节点值（逗号分隔）
+            <textarea id="initialData">10,20,30,40</textarea>
+          </label>
+          <button class="good" id="applyInitialBtn">应用初始链表</button>
+        </div>
+
+        <div>
+          <h2 class="section-title">3. 节点操作</h2>
+          <div class="row">
+            <label>插入位置
+              <select id="insertMode">
+                <option value="head">头部</option>
+                <option value="middle" selected>中间（按索引）</option>
+                <option value="tail">尾部</option>
+              </select>
+            </label>
+            <label>索引（中间插入/删除）
+              <input id="indexInput" type="number" min="0" value="1" />
+            </label>
+          </div>
+          <label>节点值
+            <input id="valueInput" type="text" value="99" />
+          </label>
+          <div class="triple">
+            <button class="primary" id="insertBtn">插入</button>
+            <button class="danger" id="deleteBtn">删除</button>
+            <button class="warn" id="reverseBtn">反转</button>
+          </div>
+          <button class="secondary" id="resetDefaultBtn" style="margin-top:10px;">恢复默认链表</button>
+        </div>
+
+        <div>
+          <h2 class="section-title">4. 动画控制</h2>
+          <label>动画速度
+            <select id="speedSelect">
+              <option value="1200">慢</option>
+              <option value="750" selected>中</option>
+              <option value="350">快</option>
+            </select>
+          </label>
+          <div class="player" style="margin-top:10px;">
+            <button class="secondary" id="playBtn">播放</button>
+            <button class="secondary" id="pauseBtn">暂停</button>
+            <button class="secondary" id="stepBtn">单步</button>
+            <button class="secondary" id="resetBtn">重置</button>
+          </div>
+        </div>
+
+        <div class="legend">
+          <div><strong>状态图例</strong></div>
+          <div class="legend-items">
+            <span class="tag active">当前访问</span>
+            <span class="tag insert">新插入</span>
+            <span class="tag delete">待删除</span>
+            <span class="tag reverse">指针翻转</span>
+            <span class="tag head">头节点</span>
+          </div>
+        </div>
+      </aside>
+
+      <main class="panel">
+        <div class="stats">
+          <div class="stat-card"><div class="stat-label">当前链表长度</div><div class="stat-value" id="lengthStat">0</div></div>
+          <div class="stat-card"><div class="stat-label">当前模式</div><div class="stat-value" id="modeStat">单链表</div></div>
+        </div>
+
+        <div class="viz-box">
+          <div class="chain" id="chain"></div>
+        </div>
+        <div class="message-box" style="margin-top:16px;">
+          <div><strong>当前状态</strong></div>
+          <div class="hint" id="statusText">准备就绪，可直接开始演示。</div>
+          <div class="complexity" id="complexityText">时间复杂度提示：暂无</div>
+        </div>
+        <div class="steps-box" style="margin-top:16px;">
+          <div><strong>中文操作说明</strong></div>
+          <ol>
+            <li>先选择单链表或双向链表，再输入初始节点序列。</li>
+            <li>插入支持头部、中间、尾部；中间位置按索引插入。</li>
+            <li>删除默认按索引删除；反转会逐步展示节点 next / prev 方向变化。</li>
+            <li>双向链表会显示双向箭头，单链表则仅显示单方向箭头。</li>
+          </ol>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    let listType = 'single';
+    const defaults = ['10', '20', '30', '40'];
+    let nodes = [...defaults];
+    let snapshot = { nodes: [...nodes], listType };
+    let steps = [];
+    let idx = 0;
+    let playing = false;
+    let timer = null;
+
+    const el = {
+      singleChip: document.getElementById('singleChip'),
+      doubleChip: document.getElementById('doubleChip'),
+      initialData: document.getElementById('initialData'),
+      applyInitialBtn: document.getElementById('applyInitialBtn'),
+      insertMode: document.getElementById('insertMode'),
+      indexInput: document.getElementById('indexInput'),
+      valueInput: document.getElementById('valueInput'),
+      insertBtn: document.getElementById('insertBtn'),
+      deleteBtn: document.getElementById('deleteBtn'),
+      reverseBtn: document.getElementById('reverseBtn'),
+      resetDefaultBtn: document.getElementById('resetDefaultBtn'),
+      speedSelect: document.getElementById('speedSelect'),
+      playBtn: document.getElementById('playBtn'),
+      pauseBtn: document.getElementById('pauseBtn'),
+      stepBtn: document.getElementById('stepBtn'),
+      resetBtn: document.getElementById('resetBtn'),
+      chain: document.getElementById('chain'),
+      lengthStat: document.getElementById('lengthStat'),
+      modeStat: document.getElementById('modeStat'),
+      statusText: document.getElementById('statusText'),
+      complexityText: document.getElementById('complexityText')
+    };
+
+    function makeStep(snapshotNodes, meta = {}) {
+      return {
+        nodes: [...snapshotNodes],
+        listType: meta.listType || listType,
+        activeIndex: meta.activeIndex ?? -1,
+        insertIndex: meta.insertIndex ?? -1,
+        deleteIndex: meta.deleteIndex ?? -1,
+        reverseIndex: meta.reverseIndex ?? -1,
+        reversedBoundary: meta.reversedBoundary ?? -1,
+        message: meta.message || '',
+        complexity: meta.complexity || '时间复杂度提示：暂无'
+      };
+    }
+
+    function render(step = makeStep(nodes, { message: '准备就绪' })) {
+      el.chain.innerHTML = '';
+      step.nodes.forEach((value, i) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'node-wrap';
+        const node = document.createElement('div');
+        node.className = 'node';
+        if (i === 0) node.classList.add('head');
+        if (i === step.activeIndex) node.classList.add('active');
+        if (i === step.insertIndex) node.classList.add('insert');
+        if (i === step.deleteIndex) node.classList.add('delete');
+        if (i === step.reverseIndex || (step.reversedBoundary >= 0 && i <= step.reversedBoundary)) node.classList.add('reverse');
+        node.innerHTML = `<div class="value">${value}</div><div class="sub">${i === 0 ? 'Head' : 'Node ' + i}</div>`;
+        wrap.appendChild(node);
+        if (i < step.nodes.length - 1) {
+          const arrow = document.createElement('div');
+          const reversed = step.reversedBoundary >= 0 && i < step.reversedBoundary;
+          arrow.className = `arrow ${reversed ? 'rev' : ''}`;
+          arrow.textContent = step.listType === 'double' ? (reversed ? '⇇⇉' : '⇄') : (reversed ? '←' : '→');
+          wrap.appendChild(arrow);
+        }
+        el.chain.appendChild(wrap);
+      });
+      if (!step.nodes.length) {
+        el.chain.innerHTML = '<div class="hint">链表为空，请插入节点开始演示。</div>';
+      }
+      el.lengthStat.textContent = step.nodes.length;
+      el.modeStat.textContent = step.listType === 'single' ? '单链表' : '双向链表';
+      el.statusText.textContent = step.message;
+      el.complexityText.textContent = step.complexity;
+    }
+
+    function stopPlay() { playing = false; clearTimeout(timer); timer = null; }
+    function tick() {
+      if (!playing) return;
+      if (idx >= steps.length) return stopPlay();
+      render(steps[idx++]);
+      timer = setTimeout(tick, Number(el.speedSelect.value));
+    }
+    function play() { if (!steps.length || idx >= steps.length) return; stopPlay(); playing = true; tick(); }
+    function queue(newSteps, finalNodes) {
+      stopPlay(); steps = newSteps; idx = 0; nodes = [...finalNodes]; snapshot = { nodes: [...nodes], listType }; render(steps[0]); play();
+    }
+    function parseNodes() { return el.initialData.value.split(',').map(v => v.trim()).filter(Boolean); }
+
+    function setType(type) {
+      listType = type;
+      el.singleChip.classList.toggle('active', type === 'single');
+      el.doubleChip.classList.toggle('active', type === 'double');
+      snapshot.listType = listType;
+      render(makeStep(nodes, { listType, message: `已切换到${type === 'single' ? '单链表' : '双向链表'}模式。`, complexity: '时间复杂度提示：模式切换为 O(1)' }));
+    }
+
+    function applyInitial(fromDefault = false) {
+      nodes = fromDefault ? [...defaults] : parseNodes();
+      snapshot = { nodes: [...nodes], listType };
+      steps = []; idx = 0; stopPlay();
+      render(makeStep(nodes, { listType, message: '初始链表已更新。', complexity: '时间复杂度提示：初始化为 O(n)' }));
+    }
+
+    function insertNode() {
+      const value = el.valueInput.value.trim();
+      if (!value) return alert('请输入节点值。');
+      const mode = el.insertMode.value;
+      const arr = [...nodes];
+      let pos = 0;
+      if (mode === 'head') pos = 0;
+      else if (mode === 'tail') pos = arr.length;
+      else {
+        pos = Number(el.indexInput.value);
+        if (!Number.isInteger(pos) || pos < 0 || pos > arr.length) return alert('中间插入索引无效。');
+      }
+      const local = [makeStep(arr, { listType, activeIndex: Math.max(0, pos - 1), message: `定位插入位置 ${pos}。`, complexity: '时间复杂度提示：定位节点最坏 O(n)' })];
+      for (let i = 0; i < pos; i++) {
+        local.push(makeStep(arr, { listType, activeIndex: i, message: `访问节点 ${arr[i]}，继续向后查找插入点。`, complexity: '时间复杂度提示：遍历阶段 O(n)' }));
+      }
+      arr.splice(pos, 0, value);
+      local.push(makeStep(arr, { listType, insertIndex: pos, message: `插入完成：节点 ${value} 已加入${mode === 'head' ? '头部' : mode === 'tail' ? '尾部' : '索引 ' + pos}。`, complexity: '时间复杂度提示：链表插入（已定位）为 O(1)，含查找总计最坏 O(n)' }));
+      queue(local, arr);
+    }
+
+    function deleteNode() {
+      const arr = [...nodes];
+      if (!arr.length) return alert('链表为空，无法删除。');
+      const pos = Number(el.indexInput.value);
+      if (!Number.isInteger(pos) || pos < 0 || pos >= arr.length) return alert('删除索引无效。');
+      const local = [];
+      for (let i = 0; i <= pos; i++) {
+        local.push(makeStep(arr, { listType, activeIndex: i, deleteIndex: pos, message: `遍历到索引 ${i}。${i === pos ? ' 即将删除目标节点。' : ''}`, complexity: '时间复杂度提示：删除前查找最坏 O(n)' }));
+      }
+      const removed = arr.splice(pos, 1)[0];
+      local.push(makeStep(arr, { listType, message: `删除完成：节点 ${removed} 已移除。`, complexity: '时间复杂度提示：链表删除（已定位）为 O(1)，含查找总计最坏 O(n)' }));
+      queue(local, arr);
+    }
+
+    function reverseNodes() {
+      const arr = [...nodes];
+      if (arr.length < 2) return alert('至少需要两个节点才能反转。');
+      const local = [makeStep(arr, { listType, message: '开始反转链表：准备逐个修改指针方向。', complexity: '时间复杂度提示：链表反转为 O(n)' })];
+      const reversed = [];
+      for (let i = 0; i < arr.length; i++) {
+        reversed.unshift(arr[i]);
+        local.push(makeStep([...reversed, ...arr.slice(i + 1)], {
+          listType,
+          reverseIndex: i,
+          reversedBoundary: reversed.length - 1,
+          message: `步骤 ${i + 1}：将节点 ${arr[i]} 的指针方向翻转，并接到新链表头部。`,
+          complexity: '时间复杂度提示：反转过程中每个节点访问一次，总计 O(n)'
+        }));
+      }
+      local.push(makeStep(reversed, { listType, reversedBoundary: reversed.length - 1, message: '反转完成：头尾顺序已交换。', complexity: '时间复杂度提示：链表反转总复杂度 O(n)' }));
+      queue(local, reversed);
+    }
+
+    el.singleChip.addEventListener('click', () => setType('single'));
+    el.doubleChip.addEventListener('click', () => setType('double'));
+    el.applyInitialBtn.addEventListener('click', () => applyInitial(false));
+    el.resetDefaultBtn.addEventListener('click', () => { el.initialData.value = defaults.join(','); applyInitial(true); });
+    el.insertBtn.addEventListener('click', insertNode);
+    el.deleteBtn.addEventListener('click', deleteNode);
+    el.reverseBtn.addEventListener('click', reverseNodes);
+    el.playBtn.addEventListener('click', play);
+    el.pauseBtn.addEventListener('click', stopPlay);
+    el.stepBtn.addEventListener('click', () => { stopPlay(); if (idx < steps.length) render(steps[idx++]); });
+    el.resetBtn.addEventListener('click', () => { stopPlay(); idx = 0; nodes = [...snapshot.nodes]; render(makeStep(nodes, { listType, message: '已重置到最近一次初始化/操作完成后的状态。', complexity: '时间复杂度提示：重置为 O(n)' })); });
+
+    render(makeStep(nodes, { listType, message: '默认链表已加载，可开始演示。', complexity: '时间复杂度提示：初始化为 O(n)' }));
+  </script>
+</body>
+</html>

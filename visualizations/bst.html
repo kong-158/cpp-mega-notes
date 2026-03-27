@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>二叉搜索树可视化</title>
+  <style>
+    :root {
+      --bg: #020617;
+      --panel: rgba(15, 23, 42, 0.84);
+      --line: rgba(148, 163, 184, 0.18);
+      --text: #e5eefc;
+      --muted: #94a3b8;
+      --blue: #38bdf8;
+      --green: #22c55e;
+      --orange: #f59e0b;
+      --red: #ef4444;
+      --pink: #f472b6;
+      --shadow: 0 18px 40px rgba(0,0,0,.28);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--text);
+      font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(circle at top right, rgba(244,114,182,.12), transparent 24%), linear-gradient(135deg, #020617, #0f172a 55%, #111827);
+    }
+    .container { max-width: 1360px; margin: 0 auto; padding: 28px; }
+    .hero, .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); backdrop-filter: blur(8px); }
+    .hero { padding: 24px 28px; margin-bottom: 20px; }
+    h1 { margin: 0 0 10px; font-size: 32px; }
+    .subtitle, .hint { color: var(--muted); line-height: 1.7; }
+    .layout { display: grid; grid-template-columns: 400px 1fr; gap: 20px; }
+    .panel { padding: 20px; }
+    .controls { display: grid; gap: 16px; }
+    .section-title { margin: 0 0 12px; font-size: 18px; }
+    label { display: grid; gap: 6px; color: #cbd5e1; font-size: 14px; }
+    input, textarea, select, button { width: 100%; border: none; outline: none; border-radius: 12px; padding: 11px 12px; font-size: 14px; }
+    input, textarea, select { background: rgba(30,41,59,.96); color: var(--text); border: 1px solid var(--line); }
+    textarea { min-height: 78px; resize: vertical; }
+    button { color: white; cursor: pointer; font-weight: 700; transition: transform .15s ease, opacity .15s ease; }
+    button:hover { transform: translateY(-1px); }
+    button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+    .primary { background: linear-gradient(135deg, #0ea5e9, #2563eb); }
+    .secondary { background: rgba(51,65,85,.96); }
+    .good { background: linear-gradient(135deg, #22c55e, #16a34a); }
+    .warn { background: linear-gradient(135deg, #f59e0b, #ea580c); }
+    .danger { background: linear-gradient(135deg, #ef4444, #dc2626); }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .triple { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .player { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+    .stat-card, .viz-box, .message-box, .legend, .steps-box, .path-box {
+      background: rgba(15,23,42,.74); border: 1px solid var(--line); border-radius: 18px; padding: 16px;
+    }
+    .stat-label { color: var(--muted); font-size: 13px; }
+    .stat-value { margin-top: 6px; font-size: 25px; font-weight: 700; }
+    .viz-layout { display: grid; grid-template-columns: 1.4fr .9fr; gap: 16px; }
+    svg { width: 100%; height: 430px; border-radius: 16px; background: rgba(2,6,23,.35); }
+    .edge { stroke: rgba(148,163,184,.45); stroke-width: 2.5; }
+    .node-circle { fill: rgba(30,41,59,.98); stroke: rgba(148,163,184,.28); stroke-width: 2; }
+    .node-text { fill: var(--text); font-size: 16px; font-weight: 700; text-anchor: middle; dominant-baseline: middle; }
+    .node-path .node-circle { fill: rgba(56,189,248,.18); stroke: var(--blue); }
+    .node-current .node-circle { fill: rgba(245,158,11,.25); stroke: var(--orange); stroke-width: 3; }
+    .node-found .node-circle { fill: rgba(34,197,94,.22); stroke: var(--green); }
+    .node-delete .node-circle { fill: rgba(239,68,68,.2); stroke: var(--red); }
+    .node-successor .node-circle { fill: rgba(244,114,182,.2); stroke: var(--pink); }
+    .legend-items, .path-list { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+    .tag, .pill { padding: 8px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+    .tag.path { background: rgba(56,189,248,.18); color: #7dd3fc; }
+    .tag.current { background: rgba(245,158,11,.18); color: #fcd34d; }
+    .tag.found { background: rgba(34,197,94,.18); color: #86efac; }
+    .tag.delete { background: rgba(239,68,68,.18); color: #fca5a5; }
+    .tag.successor { background: rgba(244,114,182,.18); color: #f9a8d4; }
+    .pill { background: rgba(30,41,59,.9); border: 1px solid var(--line); }
+    .pill.active { border-color: rgba(56,189,248,.45); color: #7dd3fc; background: rgba(56,189,248,.16); }
+    .complexity { font-weight: 700; color: #93c5fd; }
+    .steps-box ol { margin: 10px 0 0 18px; padding: 0; }
+    .steps-box li + li { margin-top: 8px; }
+    @media (max-width: 1120px) { .layout, .viz-layout { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <section class="hero">
+      <h1>二叉搜索树（BST）可视化</h1>
+      <div class="subtitle">支持 <strong>插入</strong>、<strong>搜索</strong>、<strong>删除</strong>。删除时会区分 <strong>叶子节点 / 单孩子节点 / 双孩子节点</strong> 三种情况，并在双孩子删除中展示 <strong>后继节点替换</strong> 过程。界面同时显示搜索路径与平衡状态。</div>
+    </section>
+
+    <div class="layout">
+      <aside class="panel controls">
+        <div>
+          <h2 class="section-title">1. 初始化 BST</h2>
+          <label>初始数据（按顺序插入，逗号分隔）
+            <textarea id="initialData">50,30,70,20,40,60,80</textarea>
+          </label>
+          <button class="good" id="applyInitialBtn">构建 BST</button>
+        </div>
+
+        <div>
+          <h2 class="section-title">2. 操作输入</h2>
+          <div class="row">
+            <label>插入值
+              <input id="insertValue" type="number" value="65" />
+            </label>
+            <label>搜索值
+              <input id="searchValue" type="number" value="40" />
+            </label>
+          </div>
+          <label style="margin-top:10px;">删除值（可分别输入叶子/单孩子/双孩子案例观察）
+            <input id="deleteValue" type="number" value="70" />
+          </label>
+          <div class="triple" style="margin-top:10px;">
+            <button class="primary" id="insertBtn">插入</button>
+            <button class="secondary" id="searchBtn">搜索</button>
+            <button class="danger" id="deleteBtn">删除</button>
+          </div>
+          <button class="secondary" id="resetDefaultBtn" style="margin-top:10px;">恢复默认数据</button>
+        </div>
+
+        <div>
+          <h2 class="section-title">3. 动画控制</h2>
+          <label>动画速度
+            <select id="speedSelect">
+              <option value="1200">慢</option>
+              <option value="700" selected>中</option>
+              <option value="320">快</option>
+            </select>
+          </label>
+          <div class="player" style="margin-top:10px;">
+            <button class="secondary" id="playBtn">播放</button>
+            <button class="secondary" id="pauseBtn">暂停</button>
+            <button class="secondary" id="stepBtn">单步</button>
+            <button class="secondary" id="resetAnimBtn">重置</button>
+          </div>
+        </div>
+
+        <div class="legend">
+          <div><strong>颜色说明</strong></div>
+          <div class="legend-items">
+            <span class="tag path">搜索路径</span>
+            <span class="tag current">当前节点</span>
+            <span class="tag found">找到/插入位置</span>
+            <span class="tag delete">待删除节点</span>
+            <span class="tag successor">后继节点</span>
+          </div>
+        </div>
+      </aside>
+
+      <main class="panel">
+        <div class="stats">
+          <div class="stat-card"><div class="stat-label">节点数</div><div class="stat-value" id="countStat">0</div></div>
+          <div class="stat-card"><div class="stat-label">树高</div><div class="stat-value" id="heightStat">0</div></div>
+          <div class="stat-card"><div class="stat-label">是否平衡</div><div class="stat-value" id="balanceStat">是</div></div>
+        </div>
+
+        <div class="viz-layout">
+          <div class="viz-box">
+            <div class="hint">BST 结构图</div>
+            <svg id="treeSvg" viewBox="0 0 900 430"></svg>
+          </div>
+          <div class="path-box">
+            <div><strong>搜索 / 删除路径</strong></div>
+            <div class="hint" id="pathHint">等待操作。</div>
+            <div class="path-list" id="pathList"></div>
+          </div>
+        </div>
+
+        <div class="message-box" style="margin-top:16px;">
+          <div><strong>当前状态</strong></div>
+          <div class="hint" id="statusText">默认 BST 已加载，可开始演示。</div>
+          <div class="complexity" id="complexityText">时间复杂度提示：初始化为 O(n log n)</div>
+        </div>
+        <div class="steps-box" style="margin-top:16px;">
+          <div><strong>中文操作说明</strong></div>
+          <ol>
+            <li>初始数据会按顺序插入 BST，因此输入顺序会影响树形。</li>
+            <li>搜索时会高亮整条比较路径，帮助理解“左小右大”的决策过程。</li>
+            <li>删除时会自动判断是叶子、单孩子还是双孩子节点；双孩子删除会重点演示中序后继替换。</li>
+            <li>右上角会显示 BST 是否平衡，用于观察极端输入导致的退化现象。</li>
+          </ol>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULTS = [50, 30, 70, 20, 40, 60, 80];
+    let tree = null;
+    let snapshotTree = null;
+    let steps = [];
+    let stepIndex = 0;
+    let playing = false;
+    let timer = null;
+
+    const el = {
+      initialData: document.getElementById('initialData'),
+      applyInitialBtn: document.getElementById('applyInitialBtn'),
+      insertValue: document.getElementById('insertValue'),
+      searchValue: document.getElementById('searchValue'),
+      deleteValue: document.getElementById('deleteValue'),
+      insertBtn: document.getElementById('insertBtn'),
+      searchBtn: document.getElementById('searchBtn'),
+      deleteBtn: document.getElementById('deleteBtn'),
+      resetDefaultBtn: document.getElementById('resetDefaultBtn'),
+      speedSelect: document.getElementById('speedSelect'),
+      playBtn: document.getElementById('playBtn'),
+      pauseBtn: document.getElementById('pauseBtn'),
+      stepBtn: document.getElementById('stepBtn'),
+      resetAnimBtn: document.getElementById('resetAnimBtn'),
+      treeSvg: document.getElementById('treeSvg'),
+      pathHint: document.getElementById('pathHint'),
+      pathList: document.getElementById('pathList'),
+      countStat: document.getElementById('countStat'),
+      heightStat: document.getElementById('heightStat'),
+      balanceStat: document.getElementById('balanceStat'),
+      statusText: document.getElementById('statusText'),
+      complexityText: document.getElementById('complexityText')
+    };
+
+    function node(value) { return { value: Number(value), left: null, right: null, id: `n${Math.random().toString(16).slice(2)}` }; }
+    function cloneTree(n) { return !n ? null : { value: n.value, id: n.id, left: cloneTree(n.left), right: cloneTree(n.right) }; }
+    function parseNums(text) { return text.split(',').map(v => v.trim()).filter(Boolean).map(Number).filter(v => !Number.isNaN(v)); }
+    function insertBST(root, value) {
+      if (!root) return node(value);
+      if (value < root.value) root.left = insertBST(root.left, value);
+      else if (value > root.value) root.right = insertBST(root.right, value);
+      return root;
+    }
+    function buildBST(arr) { let r = null; arr.forEach(v => r = insertBST(r, v)); return r; }
+    function countNodes(n) { return n ? 1 + countNodes(n.left) + countNodes(n.right) : 0; }
+    function height(n) { return n ? 1 + Math.max(height(n.left), height(n.right)) : 0; }
+    function isBalanced(n) {
+      function dfs(cur) {
+        if (!cur) return { h: 0, ok: true };
+        const l = dfs(cur.left), r = dfs(cur.right);
+        return { h: 1 + Math.max(l.h, r.h), ok: l.ok && r.ok && Math.abs(l.h - r.h) <= 1 };
+      }
+      return dfs(n).ok;
+    }
+    function inorderNodes(root, arr = []) { if (!root) return arr; inorderNodes(root.left, arr); arr.push(root); inorderNodes(root.right, arr); return arr; }
+    function flatten(root) {
+      const out = [];
+      (function walk(n, depth = 0, parent = null) {
+        if (!n) return;
+        out.push({ node: n, depth, parent });
+        walk(n.left, depth + 1, n);
+        walk(n.right, depth + 1, n);
+      })(root);
+      return out;
+    }
+    function computeLayout(root) {
+      const sorted = inorderNodes(root, []);
+      const pos = new Map();
+      sorted.forEach((n, i) => pos.set(n.id, { x: 70 + i * (760 / Math.max(sorted.length - 1, 1)), y: 60 + depthOf(root, n.value) * 90 }));
+      return pos;
+    }
+    function depthOf(root, value, depth = 0) {
+      if (!root) return depth;
+      if (root.value === value) return depth;
+      return value < root.value ? depthOf(root.left, value, depth + 1) : depthOf(root.right, value, depth + 1);
+    }
+    function makeStep(snapshot, meta = {}) {
+      return {
+        tree: cloneTree(snapshot),
+        pathIds: [...(meta.pathIds || [])],
+        currentId: meta.currentId || '',
+        foundId: meta.foundId || '',
+        deleteId: meta.deleteId || '',
+        successorId: meta.successorId || '',
+        pathValues: [...(meta.pathValues || [])],
+        message: meta.message || '',
+        complexity: meta.complexity || '时间复杂度提示：暂无'
+      };
+    }
+    function render(step = makeStep(tree, { message: '准备就绪' })) {
+      const root = step.tree;
+      el.treeSvg.innerHTML = '';
+      if (!root) {
+        el.treeSvg.innerHTML = '<text x="450" y="215" fill="#94a3b8" text-anchor="middle" font-size="20">当前 BST 为空</text>';
+      } else {
+        const nodes = flatten(root);
+        const pos = computeLayout(root);
+        nodes.forEach(({ node }) => {
+          if (node.left) drawLine(pos.get(node.id), pos.get(node.left.id));
+          if (node.right) drawLine(pos.get(node.id), pos.get(node.right.id));
+        });
+        nodes.forEach(({ node }) => {
+          const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+          const cls = ['tree-node'];
+          if (step.pathIds.includes(node.id)) cls.push('node-path');
+          if (step.currentId === node.id) cls.push('node-current');
+          if (step.foundId === node.id) cls.push('node-found');
+          if (step.deleteId === node.id) cls.push('node-delete');
+          if (step.successorId === node.id) cls.push('node-successor');
+          g.setAttribute('class', cls.join(' '));
+          const { x, y } = pos.get(node.id);
+          const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', 28); c.setAttribute('class', 'node-circle');
+          const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          t.setAttribute('x', x); t.setAttribute('y', y + 1); t.setAttribute('class', 'node-text'); t.textContent = node.value;
+          g.appendChild(c); g.appendChild(t); el.treeSvg.appendChild(g);
+        });
+      }
+      function drawLine(a, b) {
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', a.x); line.setAttribute('y1', a.y + 26); line.setAttribute('x2', b.x); line.setAttribute('y2', b.y - 26); line.setAttribute('class', 'edge');
+        el.treeSvg.appendChild(line);
+      }
+      el.pathList.innerHTML = '';
+      if (!step.pathValues.length) el.pathHint.textContent = '等待操作。';
+      else {
+        el.pathHint.textContent = `当前路径长度：${step.pathValues.length}`;
+        step.pathValues.forEach((v, i) => {
+          const pill = document.createElement('div');
+          pill.className = 'pill' + (i === step.pathValues.length - 1 ? ' active' : '');
+          pill.textContent = v;
+          el.pathList.appendChild(pill);
+        });
+      }
+      el.countStat.textContent = countNodes(root);
+      el.heightStat.textContent = height(root);
+      el.balanceStat.textContent = isBalanced(root) ? '是' : '否';
+      el.balanceStat.style.color = isBalanced(root) ? '#86efac' : '#fca5a5';
+      el.statusText.textContent = step.message;
+      el.complexityText.textContent = step.complexity;
+    }
+    function stopPlay() { playing = false; clearTimeout(timer); timer = null; }
+    function tick() { if (!playing) return; if (stepIndex >= steps.length) return stopPlay(); render(steps[stepIndex++]); timer = setTimeout(tick, Number(el.speedSelect.value)); }
+    function play() { if (!steps.length || stepIndex >= steps.length) return; stopPlay(); playing = true; tick(); }
+    function queueSteps(local, finalTree) { stopPlay(); steps = local; stepIndex = 0; tree = cloneTree(finalTree); snapshotTree = cloneTree(finalTree); render(steps[0]); play(); }
+    function applyInitial(useDefault = false) {
+      const nums = useDefault ? DEFAULTS : parseNums(el.initialData.value);
+      tree = buildBST(nums);
+      snapshotTree = cloneTree(tree);
+      steps = []; stepIndex = 0; stopPlay();
+      render(makeStep(tree, { message: 'BST 已根据输入数据重建。', complexity: '时间复杂度提示：顺序插入建树平均 O(n log n)，最坏 O(n²)' }));
+    }
+    function insertOperation() {
+      const value = Number(el.insertValue.value);
+      if (Number.isNaN(value)) return alert('请输入有效插入值。');
+      const draft = cloneTree(tree);
+      const pathIds = [], pathValues = [];
+      const local = [];
+      if (!draft) {
+        const r = node(value);
+        queueSteps([
+          makeStep(null, { message: 'BST 为空，准备创建根节点。', complexity: '时间复杂度提示：插入空树为 O(1)' }),
+          makeStep(r, { foundId: r.id, pathValues: [value], message: `插入完成：${value} 成为根节点。`, complexity: '时间复杂度提示：BST 插入平均 O(log n)，最坏 O(n)' })
+        ], r);
+        return;
+      }
+      let cur = draft, parent = null;
+      while (cur) {
+        pathIds.push(cur.id); pathValues.push(cur.value);
+        local.push(makeStep(draft, { pathIds, currentId: cur.id, pathValues, message: `比较 ${value} 与当前节点 ${cur.value}。`, complexity: '时间复杂度提示：BST 查找插入位置平均 O(log n)，最坏 O(n)' }));
+        if (value === cur.value) {
+          local.push(makeStep(draft, { pathIds, foundId: cur.id, pathValues, message: `值 ${value} 已存在，BST 通常不重复插入。`, complexity: '时间复杂度提示：本次插入未发生结构变化，复杂度为 O(h)' }));
+          return queueSteps(local, draft);
+        }
+        parent = cur;
+        cur = value < cur.value ? cur.left : cur.right;
+      }
+      const n = node(value);
+      if (value < parent.value) parent.left = n; else parent.right = n;
+      pathIds.push(n.id); pathValues.push(n.value);
+      local.push(makeStep(draft, { pathIds, foundId: n.id, pathValues, message: `插入完成：${value} 已挂到 ${parent.value} 的${value < parent.value ? '左' : '右'}子树。`, complexity: '时间复杂度提示：BST 插入平均 O(log n)，最坏 O(n)' }));
+      queueSteps(local, draft);
+    }
+    function searchOperation() {
+      const value = Number(el.searchValue.value);
+      if (Number.isNaN(value)) return alert('请输入有效搜索值。');
+      const draft = cloneTree(tree);
+      const local = [];
+      const pathIds = [], pathValues = [];
+      let cur = draft;
+      while (cur) {
+        pathIds.push(cur.id); pathValues.push(cur.value);
+        local.push(makeStep(draft, { pathIds, currentId: cur.id, pathValues, message: `搜索 ${value}：当前比较节点 ${cur.value}。`, complexity: '时间复杂度提示：BST 搜索平均 O(log n)，最坏 O(n)' }));
+        if (value === cur.value) {
+          local.push(makeStep(draft, { pathIds, foundId: cur.id, pathValues, message: `搜索成功：找到节点 ${value}。`, complexity: '时间复杂度提示：本次搜索复杂度为 O(h)' }));
+          return queueSteps(local, draft);
+        }
+        cur = value < cur.value ? cur.left : cur.right;
+      }
+      local.push(makeStep(draft, { pathIds, pathValues, message: `搜索结束：BST 中不存在 ${value}。`, complexity: '时间复杂度提示：搜索失败仍为 O(h)，最坏 O(n)' }));
+      queueSteps(local, draft);
+    }
+    function deleteOperation() {
+      const value = Number(el.deleteValue.value);
+      if (Number.isNaN(value)) return alert('请输入有效删除值。');
+      const draft = cloneTree(tree);
+      const local = [];
+      const pathIds = [], pathValues = [];
+      let cur = draft, parent = null;
+      while (cur && cur.value !== value) {
+        pathIds.push(cur.id); pathValues.push(cur.value);
+        local.push(makeStep(draft, { pathIds, currentId: cur.id, pathValues, message: `定位待删除节点：比较 ${value} 与 ${cur.value}。`, complexity: '时间复杂度提示：删除前查找阶段平均 O(log n)，最坏 O(n)' }));
+        parent = cur;
+        cur = value < cur.value ? cur.left : cur.right;
+      }
+      if (!cur) {
+        local.push(makeStep(draft, { pathIds, pathValues, message: `删除失败：未找到节点 ${value}。`, complexity: '时间复杂度提示：查找失败复杂度为 O(h)' }));
+        return queueSteps(local, draft);
+      }
+      pathIds.push(cur.id); pathValues.push(cur.value);
+      local.push(makeStep(draft, { pathIds, deleteId: cur.id, pathValues, message: `找到待删除节点 ${value}。`, complexity: '时间复杂度提示：准备判断删除情况' }));
+
+      const replaceChild = (p, oldNode, newNode) => {
+        if (!p) return newNode;
+        if (p.left && p.left.id === oldNode.id) p.left = newNode;
+        else if (p.right && p.right.id === oldNode.id) p.right = newNode;
+        return draft;
+      };
+
+      if (!cur.left && !cur.right) {
+        const result = replaceChild(parent, cur, null);
+        local.push(makeStep(result, { pathIds, pathValues, message: `删除案例：叶子节点。${value} 直接删除。`, complexity: '时间复杂度提示：BST 删除平均 O(log n)，最坏 O(n)' }));
+        return queueSteps(result === draft ? local : local, result === draft ? draft : result);
+      }
+      if (!cur.left || !cur.right) {
+        const child = cur.left || cur.right;
+        const result = replaceChild(parent, cur, child);
+        local.push(makeStep(result, { pathIds, deleteId: child ? child.id : '', pathValues, message: `删除案例：单孩子节点。用孩子 ${child.value} 接替 ${value} 的位置。`, complexity: '时间复杂度提示：BST 删除平均 O(log n)，最坏 O(n)' }));
+        return queueSteps(local, result === draft ? draft : result);
+      }
+
+      let succParent = cur, succ = cur.right;
+      const succPath = [cur.id];
+      while (succ.left) {
+        succPath.push(succ.id);
+        local.push(makeStep(draft, { pathIds: [...pathIds, ...succPath], deleteId: cur.id, successorId: succ.id, pathValues: [...pathValues, succ.value], message: `双孩子删除：向右子树继续寻找最左节点，当前候选后继为 ${succ.value}。`, complexity: '时间复杂度提示：寻找后继需 O(h)' }));
+        succParent = succ;
+        succ = succ.left;
+      }
+      local.push(makeStep(draft, { pathIds: [...pathIds, succ.id], deleteId: cur.id, successorId: succ.id, pathValues: [...pathValues, succ.value], message: `找到中序后继 ${succ.value}，将用它替换 ${cur.value}。`, complexity: '时间复杂度提示：双孩子删除的关键步骤：后继替换' }));
+      cur.value = succ.value;
+      if (succParent.left && succParent.left.id === succ.id) succParent.left = succ.right;
+      else succParent.right = succ.right;
+      local.push(makeStep(draft, { pathIds: [...pathIds, cur.id], foundId: cur.id, pathValues: [...pathValues, succ.value], message: `替换完成：节点 ${value} 已由后继 ${succ.value} 覆盖，后继原位置删除完成。`, complexity: '时间复杂度提示：BST 删除双孩子节点平均 O(log n)，最坏 O(n)' }));
+      queueSteps(local, draft);
+    }
+
+    el.applyInitialBtn.addEventListener('click', () => applyInitial(false));
+    el.resetDefaultBtn.addEventListener('click', () => { el.initialData.value = DEFAULTS.join(','); applyInitial(true); });
+    el.insertBtn.addEventListener('click', insertOperation);
+    el.searchBtn.addEventListener('click', searchOperation);
+    el.deleteBtn.addEventListener('click', deleteOperation);
+    el.playBtn.addEventListener('click', play);
+    el.pauseBtn.addEventListener('click', stopPlay);
+    el.stepBtn.addEventListener('click', () => { stopPlay(); if (stepIndex < steps.length) render(steps[stepIndex++]); });
+    el.resetAnimBtn.addEventListener('click', () => { stopPlay(); stepIndex = 0; tree = cloneTree(snapshotTree); render(makeStep(tree, { message: '已重置到最近一次初始化/操作完成后的 BST。', complexity: '时间复杂度提示：重置为 O(n)' })); });
+
+    applyInitial(true);
+  </script>
+</body>
+</html>

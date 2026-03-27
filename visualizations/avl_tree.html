@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AVL 树可视化</title>
+  <style>
+    :root {
+      --bg: #020617;
+      --panel: rgba(15, 23, 42, 0.84);
+      --line: rgba(148, 163, 184, 0.18);
+      --text: #e5eefc;
+      --muted: #94a3b8;
+      --blue: #38bdf8;
+      --green: #22c55e;
+      --orange: #f59e0b;
+      --red: #ef4444;
+      --purple: #a78bfa;
+      --pink: #f472b6;
+      --shadow: 0 18px 40px rgba(0,0,0,.28);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+      background:
+        radial-gradient(circle at top right, rgba(56,189,248,.14), transparent 24%),
+        radial-gradient(circle at bottom left, rgba(167,139,250,.12), transparent 28%),
+        linear-gradient(135deg, #020617, #0f172a 55%, #111827);
+    }
+    .container { max-width: 1480px; margin: 0 auto; padding: 28px; }
+    .hero, .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(8px);
+    }
+    .hero { padding: 24px 28px; margin-bottom: 20px; }
+    h1 { margin: 0 0 10px; font-size: 32px; }
+    .subtitle, .hint { color: var(--muted); line-height: 1.7; }
+    .layout { display: grid; grid-template-columns: 390px 1fr; gap: 20px; }
+    .panel { padding: 20px; }
+    .controls { display: grid; gap: 16px; }
+    .section-title { margin: 0 0 12px; font-size: 18px; }
+    label { display: grid; gap: 6px; color: #cbd5e1; font-size: 14px; }
+    input, textarea, select, button {
+      width: 100%; border: none; outline: none; border-radius: 12px; padding: 11px 12px; font-size: 14px;
+    }
+    input, textarea, select {
+      background: rgba(30,41,59,.96);
+      color: var(--text);
+      border: 1px solid var(--line);
+    }
+    textarea { min-height: 76px; resize: vertical; }
+    button {
+      color: white; cursor: pointer; font-weight: 700;
+      transition: transform .15s ease, opacity .15s ease, box-shadow .15s ease;
+    }
+    button:hover { transform: translateY(-1px); box-shadow: 0 10px 20px rgba(0,0,0,.15); }
+    button:disabled { opacity: .45; cursor: not-allowed; transform: none; box-shadow: none; }
+    .primary { background: linear-gradient(135deg, #0ea5e9, #2563eb); }
+    .secondary { background: rgba(51,65,85,.96); }
+    .good { background: linear-gradient(135deg, #22c55e, #16a34a); }
+    .warn { background: linear-gradient(135deg, #f59e0b, #ea580c); }
+    .danger { background: linear-gradient(135deg, #ef4444, #dc2626); }
+    .purple { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .triple { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .player { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .demo-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+    .stat-card, .viz-box, .message-box, .legend, .steps-box, .history-box, .summary-box {
+      background: rgba(15,23,42,.74); border: 1px solid var(--line); border-radius: 18px; padding: 16px;
+    }
+    .stat-label { color: var(--muted); font-size: 13px; }
+    .stat-value { margin-top: 6px; font-size: 24px; font-weight: 700; }
+    .main-grid { display: grid; grid-template-columns: 1.55fr .92fr; gap: 16px; }
+    svg { width: 100%; height: 500px; border-radius: 16px; background: rgba(2,6,23,.35); }
+    .edge { stroke: rgba(148,163,184,.42); stroke-width: 2.5; }
+    .tree-node { transform-box: fill-box; transform-origin: center; }
+    .node-circle {
+      fill: rgba(30,41,59,.98);
+      stroke: rgba(148,163,184,.28);
+      stroke-width: 2;
+      transition: fill .25s ease, stroke .25s ease, stroke-width .25s ease;
+    }
+    .node-text { fill: var(--text); font-size: 16px; font-weight: 700; text-anchor: middle; dominant-baseline: middle; }
+    .node-current .node-circle { fill: rgba(245,158,11,.24); stroke: var(--orange); stroke-width: 3; }
+    .node-path .node-circle { fill: rgba(56,189,248,.2); stroke: var(--blue); }
+    .node-inserted .node-circle { fill: rgba(34,197,94,.22); stroke: var(--green); }
+    .node-deleted .node-circle { fill: rgba(239,68,68,.22); stroke: var(--red); }
+    .node-unbalanced .node-circle { fill: rgba(239,68,68,.18); stroke: var(--red); stroke-width: 3.5; }
+    .node-rotating .node-circle { fill: rgba(167,139,250,.22); stroke: var(--purple); stroke-width: 3.5; }
+    .node-pivot .node-circle { fill: rgba(244,114,182,.22); stroke: var(--pink); stroke-width: 3; }
+    .node-label { fill: #cbd5e1; font-size: 12px; text-anchor: middle; }
+    .bf-label { font-size: 12px; font-weight: 800; text-anchor: start; }
+    .legend-items, .history-list, .sample-tags { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+    .tag, .pill {
+      padding: 8px 12px; border-radius: 999px; font-size: 13px; font-weight: 700;
+      background: rgba(30,41,59,.88); border: 1px solid var(--line);
+    }
+    .tag.current { color: #fcd34d; background: rgba(245,158,11,.16); }
+    .tag.unbalanced { color: #fca5a5; background: rgba(239,68,68,.16); }
+    .tag.rotate { color: #d8b4fe; background: rgba(139,92,246,.16); }
+    .tag.balanced { color: #86efac; background: rgba(34,197,94,.16); }
+    .tag.path { color: #7dd3fc; background: rgba(56,189,248,.16); }
+    .complexity { font-weight: 700; color: #93c5fd; margin-top: 8px; }
+    .steps-box ol { margin: 10px 0 0 18px; padding: 0; }
+    .steps-box li + li { margin-top: 8px; }
+    .history-panel {
+      max-height: 500px; overflow: auto; padding-right: 4px;
+      display: grid; gap: 10px; margin-top: 10px;
+    }
+    .history-item {
+      padding: 12px; border-radius: 14px; border: 1px solid var(--line);
+      background: rgba(15,23,42,.88);
+    }
+    .history-item strong { color: #e2e8f0; }
+    .history-meta { color: var(--muted); font-size: 12px; margin-top: 4px; }
+    .history-type { color: #c4b5fd; font-weight: 700; }
+    .summary-list { display: grid; gap: 10px; margin-top: 10px; }
+    .summary-row {
+      display: flex; justify-content: space-between; gap: 10px; align-items: center;
+      padding: 10px 12px; border-radius: 12px; background: rgba(30,41,59,.88); border: 1px solid var(--line);
+    }
+    .sample-tags button { width: auto; padding: 8px 12px; font-size: 13px; border-radius: 999px; }
+    @media (max-width: 1180px) {
+      .layout, .main-grid { grid-template-columns: 1fr; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <section class="hero">
+      <h1>AVL 树可视化</h1>
+      <div class="subtitle">支持 <strong>插入</strong>、<strong>删除</strong>、<strong>逐步动画</strong> 与 <strong>平衡因子实时显示</strong>。当出现失衡时，会重点演示 <strong>LL / RR / LR / RL</strong> 四类旋转，并在右侧记录旋转历史。</div>
+    </section>
+
+    <div class="layout">
+      <aside class="panel controls">
+        <div>
+          <h2 class="section-title">1. 初始化 AVL 树</h2>
+          <label>初始数据（按顺序插入，逗号分隔）
+            <textarea id="initialData">30,20,40,10,25,35,50</textarea>
+          </label>
+          <div class="row" style="margin-top:10px;">
+            <button class="good" id="applyInitialBtn">构建 AVL</button>
+            <button class="secondary" id="resetDefaultBtn">恢复默认</button>
+          </div>
+        </div>
+
+        <div>
+          <h2 class="section-title">2. 操作输入</h2>
+          <div class="row">
+            <label>插入值
+              <input id="insertValue" type="number" value="27" />
+            </label>
+            <label>删除值
+              <input id="deleteValue" type="number" value="20" />
+            </label>
+          </div>
+          <div class="row" style="margin-top:10px;">
+            <button class="primary" id="insertBtn">插入</button>
+            <button class="danger" id="deleteBtn">删除</button>
+          </div>
+        </div>
+
+        <div>
+          <h2 class="section-title">3. 快速演示四类旋转</h2>
+          <div class="demo-grid">
+            <button class="purple demo-btn" data-seq="30,20,10">LL</button>
+            <button class="purple demo-btn" data-seq="10,20,30">RR</button>
+            <button class="purple demo-btn" data-seq="30,10,20">LR</button>
+            <button class="purple demo-btn" data-seq="10,30,20">RL</button>
+          </div>
+          <div class="hint" style="margin-top:8px;">点击后会自动重建一棵小型 AVL 树，便于集中观察对应旋转。</div>
+        </div>
+
+        <div>
+          <h2 class="section-title">4. 动画控制</h2>
+          <label>动画速度
+            <select id="speedSelect">
+              <option value="1200">慢</option>
+              <option value="700" selected>中</option>
+              <option value="320">快</option>
+            </select>
+          </label>
+          <div class="player" style="margin-top:10px;">
+            <button class="secondary" id="playBtn">播放</button>
+            <button class="secondary" id="pauseBtn">暂停</button>
+            <button class="secondary" id="stepBtn">单步</button>
+            <button class="secondary" id="resetAnimBtn">重置</button>
+          </div>
+        </div>
+
+        <div class="legend">
+          <div><strong>颜色说明</strong></div>
+          <div class="legend-items">
+            <span class="tag current">当前节点</span>
+            <span class="tag path">访问路径</span>
+            <span class="tag balanced">平衡节点</span>
+            <span class="tag unbalanced">失衡节点</span>
+            <span class="tag rotate">旋转相关节点</span>
+          </div>
+        </div>
+      </aside>
+
+      <main class="panel">
+        <div class="stats">
+          <div class="stat-card"><div class="stat-label">节点数</div><div class="stat-value" id="countStat">0</div></div>
+          <div class="stat-card"><div class="stat-label">树高</div><div class="stat-value" id="heightStat">0</div></div>
+          <div class="stat-card"><div class="stat-label">根节点平衡因子</div><div class="stat-value" id="rootBfStat">0</div></div>
+          <div class="stat-card"><div class="stat-label">旋转总次数</div><div class="stat-value" id="rotationCountStat">0</div></div>
+        </div>
+
+        <div class="main-grid">
+          <div>
+            <div class="viz-box">
+              <div class="hint">AVL 结构图（节点旁显示 BF = 左高 - 右高）</div>
+              <svg id="treeSvg" viewBox="0 0 980 500"></svg>
+            </div>
+
+            <div class="message-box" style="margin-top:16px;">
+              <div><strong>当前状态</strong></div>
+              <div class="hint" id="statusText">默认 AVL 已加载，可开始操作。</div>
+              <div class="complexity" id="complexityText">时间复杂度提示：AVL 插入 / 删除 / 查找平均与最坏通常均为 O(log n)</div>
+            </div>
+
+            <div class="summary-box" style="margin-top:16px;">
+              <div><strong>本次操作总结</strong></div>
+              <div class="summary-list">
+                <div class="summary-row"><span>最近操作</span><strong id="lastActionText">初始化</strong></div>
+                <div class="summary-row"><span>是否触发旋转</span><strong id="rotationTriggeredText">否</strong></div>
+                <div class="summary-row"><span>旋转类型</span><strong id="rotationTypeText">无</strong></div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="history-box">
+              <div><strong>旋转历史记录</strong></div>
+              <div class="hint">每次插入/删除后，如果发生 LL / RR / LR / RL，会在这里追加记录。</div>
+              <div class="history-panel" id="rotationHistory"></div>
+            </div>
+
+            <div class="steps-box" style="margin-top:16px;">
+              <div><strong>中文操作说明</strong></div>
+              <ol>
+                <li>在左侧输入初始数据并构建 AVL，系统会按顺序插入并自动保持平衡。</li>
+                <li>点击“插入”或“删除”后，可使用播放 / 暂停 / 单步观察每一次比较、失衡判断与旋转修复。</li>
+                <li>节点右侧 BF 标签会实时显示平衡因子：<strong style="color:#86efac;">绿色表示平衡</strong>，<strong style="color:#fca5a5;">红色表示失衡</strong>。</li>
+                <li>若触发旋转，状态区会提示是否发生旋转、旋转类型，右侧历史区会记录旋转发生的原因与节点。</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULTS = [30, 20, 40, 10, 25, 35, 50];
+    let root = null;
+    let snapshotTree = null;
+    let steps = [];
+    let stepIndex = 0;
+    let playing = false;
+    let timer = null;
+    let lastPositions = new Map();
+    let rotationHistory = [];
+
+    const el = {
+      initialData: document.getElementById('initialData'),
+      applyInitialBtn: document.getElementById('applyInitialBtn'),
+      resetDefaultBtn: document.getElementById('resetDefaultBtn'),
+      insertValue: document.getElementById('insertValue'),
+      deleteValue: document.getElementById('deleteValue'),
+      insertBtn: document.getElementById('insertBtn'),
+      deleteBtn: document.getElementById('deleteBtn'),
+      speedSelect: document.getElementById('speedSelect'),
+      playBtn: document.getElementById('playBtn'),
+      pauseBtn: document.getElementById('pauseBtn'),
+      stepBtn: document.getElementById('stepBtn'),
+      resetAnimBtn: document.getElementById('resetAnimBtn'),
+      treeSvg: document.getElementById('treeSvg'),
+      countStat: document.getElementById('countStat'),
+      heightStat: document.getElementById('heightStat'),
+      rootBfStat: document.getElementById('rootBfStat'),
+      rotationCountStat: document.getElementById('rotationCountStat'),
+      statusText: document.getElementById('statusText'),
+      complexityText: document.getElementById('complexityText'),
+      lastActionText: document.getElementById('lastActionText'),
+      rotationTriggeredText: document.getElementById('rotationTriggeredText'),
+      rotationTypeText: document.getElementById('rotationTypeText'),
+      rotationHistory: document.getElementById('rotationHistory'),
+      demoBtns: [...document.querySelectorAll('.demo-btn')]
+    };
+
+    function createNode(value, parent = null) {
+      return { value: Number(value), id: `n${Math.random().toString(16).slice(2)}`, left: null, right: null, parent, height: 1 };
+    }
+    function cloneTree(node) {
+      if (!node) return null;
+      return {
+        value: node.value,
+        id: node.id,
+        height: node.height,
+        left: cloneTree(node.left),
+        right: cloneTree(node.right)
+      };
+    }
+    function parseNums(text) {
+      return text.split(',').map(v => v.trim()).filter(Boolean).map(Number).filter(v => !Number.isNaN(v));
+    }
+    function nodeHeight(node) { return node ? node.height : 0; }
+    function updateHeight(node) { if (node) node.height = Math.max(nodeHeight(node.left), nodeHeight(node.right)) + 1; }
+    function balanceFactor(node) { return node ? nodeHeight(node.left) - nodeHeight(node.right) : 0; }
+    function countNodes(node) { return node ? 1 + countNodes(node.left) + countNodes(node.right) : 0; }
+    function inorder(node, arr = []) { if (!node) return arr; inorder(node.left, arr); arr.push(node); inorder(node.right, arr); return arr; }
+    function flatten(node, arr = [], depth = 0) {
+      if (!node) return arr;
+      arr.push({ node, depth });
+      flatten(node.left, arr, depth + 1);
+      flatten(node.right, arr, depth + 1);
+      return arr;
+    }
+    function getRoot(node) {
+      let cur = node;
+      while (cur && cur.parent) cur = cur.parent;
+      return cur || root;
+    }
+    function replaceParentLink(oldNode, newNode) {
+      const parent = oldNode.parent;
+      if (newNode) newNode.parent = parent;
+      if (!parent) root = newNode;
+      else if (parent.left && parent.left.id === oldNode.id) parent.left = newNode;
+      else if (parent.right && parent.right.id === oldNode.id) parent.right = newNode;
+    }
+    function rotateLeft(x) {
+      const y = x.right;
+      const t2 = y.left;
+      replaceParentLink(x, y);
+      y.left = x;
+      x.parent = y;
+      x.right = t2;
+      if (t2) t2.parent = x;
+      updateHeight(x);
+      updateHeight(y);
+      return y;
+    }
+    function rotateRight(y) {
+      const x = y.left;
+      const t2 = x.right;
+      replaceParentLink(y, x);
+      x.right = y;
+      y.parent = x;
+      y.left = t2;
+      if (t2) t2.parent = y;
+      updateHeight(y);
+      updateHeight(x);
+      return x;
+    }
+    function computeLayout(treeRoot) {
+      const nodes = inorder(treeRoot, []);
+      const depthMap = new Map();
+      (function markDepth(node, depth = 0) {
+        if (!node) return;
+        depthMap.set(node.id, depth);
+        markDepth(node.left, depth + 1);
+        markDepth(node.right, depth + 1);
+      })(treeRoot);
+      const pos = new Map();
+      const total = Math.max(nodes.length, 1);
+      nodes.forEach((node, idx) => {
+        pos.set(node.id, {
+          x: total === 1 ? 490 : 70 + idx * (840 / Math.max(total - 1, 1)),
+          y: 70 + (depthMap.get(node.id) || 0) * 95
+        });
+      });
+      return pos;
+    }
+    function makeStep(meta = {}) {
+      return {
+        tree: cloneTree(root),
+        pathIds: [...(meta.pathIds || [])],
+        currentId: meta.currentId || '',
+        insertedId: meta.insertedId || '',
+        deletedId: meta.deletedId || '',
+        unbalancedId: meta.unbalancedId || '',
+        rotatingIds: [...(meta.rotatingIds || [])],
+        pivotId: meta.pivotId || '',
+        message: meta.message || '',
+        complexity: meta.complexity || '时间复杂度提示：AVL 树操作通常为 O(log n)',
+        action: meta.action || '初始化',
+        rotationTriggered: meta.rotationTriggered || false,
+        rotationTypes: [...(meta.rotationTypes || [])]
+      };
+    }
+    function renderHistory() {
+      el.rotationHistory.innerHTML = '';
+      if (!rotationHistory.length) {
+        el.rotationHistory.innerHTML = '<div class="hint">暂无旋转记录。尝试插入或删除触发失衡。</div>';
+        return;
+      }
+      [...rotationHistory].reverse().forEach((item, index) => {
+        const div = document.createElement('div');
+        div.className = 'history-item';
+        div.innerHTML = `<strong>#${rotationHistory.length - index} ${item.action}</strong><div class="history-meta">节点 ${item.nodeValue} 失衡，执行 <span class="history-type">${item.type}</span> 旋转</div><div class="history-meta">${item.detail}</div>`;
+        el.rotationHistory.appendChild(div);
+      });
+    }
+    function updateSummary(step) {
+      el.lastActionText.textContent = step.action;
+      el.rotationTriggeredText.textContent = step.rotationTriggered ? '是' : '否';
+      el.rotationTriggeredText.style.color = step.rotationTriggered ? '#c4b5fd' : '#86efac';
+      el.rotationTypeText.textContent = step.rotationTypes.length ? step.rotationTypes.join(' / ') : '无';
+      el.rotationTypeText.style.color = step.rotationTypes.length ? '#d8b4fe' : '#e2e8f0';
+    }
+    function render(step = makeStep({ message: '准备就绪' }), animate = true) {
+      const treeRoot = step.tree;
+      const layout = computeLayout(treeRoot);
+      const nodes = flatten(treeRoot, []);
+      el.treeSvg.innerHTML = '';
+      if (!treeRoot) {
+        el.treeSvg.innerHTML = '<text x="490" y="250" fill="#94a3b8" text-anchor="middle" font-size="22">当前 AVL 树为空</text>';
+      } else {
+        nodes.forEach(({ node }) => {
+          if (node.left) drawLine(node, node.left);
+          if (node.right) drawLine(node, node.right);
+        });
+        nodes.forEach(({ node }) => drawNode(node));
+      }
+
+      function drawLine(from, to) {
+        const a = layout.get(from.id), b = layout.get(to.id);
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', a.x); line.setAttribute('y1', a.y + 26);
+        line.setAttribute('x2', b.x); line.setAttribute('y2', b.y - 26);
+        line.setAttribute('class', 'edge');
+        el.treeSvg.appendChild(line);
+      }
+
+      function drawNode(node) {
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        const classes = ['tree-node'];
+        if (step.pathIds.includes(node.id)) classes.push('node-path');
+        if (step.currentId === node.id) classes.push('node-current');
+        if (step.insertedId === node.id) classes.push('node-inserted');
+        if (step.deletedId === node.id) classes.push('node-deleted');
+        if (step.unbalancedId === node.id) classes.push('node-unbalanced');
+        if (step.rotatingIds.includes(node.id)) classes.push('node-rotating');
+        if (step.pivotId === node.id) classes.push('node-pivot');
+        g.setAttribute('class', classes.join(' '));
+        const { x, y } = layout.get(node.id);
+
+        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        circle.setAttribute('cx', x); circle.setAttribute('cy', y); circle.setAttribute('r', 28); circle.setAttribute('class', 'node-circle');
+        const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        text.setAttribute('x', x); text.setAttribute('y', y + 1); text.setAttribute('class', 'node-text'); text.textContent = node.value;
+        const hText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        hText.setAttribute('x', x); hText.setAttribute('y', y - 38); hText.setAttribute('class', 'node-label'); hText.textContent = `h=${node.height}`;
+        const bf = (node.left ? node.left.height : 0) - (node.right ? node.right.height : 0);
+        const bfText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        bfText.setAttribute('x', x + 34); bfText.setAttribute('y', y - 2); bfText.setAttribute('class', 'bf-label');
+        bfText.setAttribute('fill', Math.abs(bf) <= 1 ? '#86efac' : '#fca5a5');
+        bfText.textContent = `BF=${bf}`;
+        g.appendChild(circle); g.appendChild(text); g.appendChild(hText); g.appendChild(bfText);
+        el.treeSvg.appendChild(g);
+
+        if (animate) {
+          const prev = lastPositions.get(node.id);
+          const duration = Math.max(220, Number(el.speedSelect.value) * 0.72);
+          if (prev) {
+            const dx = prev.x - x;
+            const dy = prev.y - y;
+            g.style.transition = `transform ${duration}ms ease, opacity ${duration}ms ease`;
+            g.style.transform = `translate(${dx}px, ${dy}px)`;
+            requestAnimationFrame(() => { g.style.transform = 'translate(0px, 0px)'; });
+          } else {
+            g.style.opacity = '0';
+            g.style.transition = `opacity ${duration}ms ease`;
+            requestAnimationFrame(() => { g.style.opacity = '1'; });
+          }
+        }
+      }
+
+      lastPositions = layout;
+      el.countStat.textContent = countNodes(treeRoot);
+      el.heightStat.textContent = treeRoot ? treeRoot.height : 0;
+      el.rootBfStat.textContent = treeRoot ? balanceFactor(treeRoot) : 0;
+      el.rootBfStat.style.color = !treeRoot || Math.abs(balanceFactor(treeRoot)) <= 1 ? '#86efac' : '#fca5a5';
+      el.rotationCountStat.textContent = rotationHistory.length;
+      el.statusText.textContent = step.message;
+      el.complexityText.textContent = step.complexity;
+      updateSummary(step);
+      renderHistory();
+    }
+    function stopPlay() { playing = false; clearTimeout(timer); timer = null; }
+    function tick() {
+      if (!playing) return;
+      if (stepIndex >= steps.length) return stopPlay();
+      render(steps[stepIndex++], true);
+      timer = setTimeout(tick, Number(el.speedSelect.value));
+    }
+    function play() { if (!steps.length || stepIndex >= steps.length) return; stopPlay(); playing = true; tick(); }
+    function queueSteps(local) {
+      stopPlay();
+      steps = local;
+      stepIndex = 0;
+      snapshotTree = cloneTree(root);
+      render(steps[0], false);
+      play();
+    }
+    function restoreParentPointers(node, parent = null) {
+      if (!node) return null;
+      node.parent = parent;
+      restoreParentPointers(node.left, node);
+      restoreParentPointers(node.right, node);
+      return node;
+    }
+    function applyInitial(useDefault = false) {
+      stopPlay();
+      lastPositions = new Map();
+      rotationHistory = [];
+      const nums = useDefault ? DEFAULTS : parseNums(el.initialData.value);
+      root = null;
+      for (const value of nums) insertValueDirect(value);
+      snapshotTree = cloneTree(root);
+      steps = [];
+      stepIndex = 0;
+      render(makeStep({
+        message: 'AVL 树已根据输入数据重建完成。',
+        complexity: '时间复杂度提示：顺序构建 AVL，单次插入为 O(log n)，整体约为 O(n log n)',
+        action: '初始化',
+        rotationTriggered: false,
+        rotationTypes: []
+      }), false);
+    }
+    function insertValueDirect(value) {
+      if (root === null) { root = createNode(value); return; }
+      let cur = root, parent = null;
+      while (cur) {
+        parent = cur;
+        if (value < cur.value) cur = cur.left;
+        else if (value > cur.value) cur = cur.right;
+        else return;
+      }
+      const node = createNode(value, parent);
+      if (value < parent.value) parent.left = node; else parent.right = node;
+      let p = parent;
+      while (p) {
+        updateHeight(p);
+        if (Math.abs(balanceFactor(p)) > 1) {
+          if (balanceFactor(p) > 1) {
+            if (balanceFactor(p.left) < 0) rotateLeft(p.left);
+            p = rotateRight(p);
+          } else {
+            if (balanceFactor(p.right) > 0) rotateRight(p.right);
+            p = rotateLeft(p);
+          }
+        }
+        updateHeight(p);
+        p = p.parent;
+      }
+    }
+    function describeRotation(type) {
+      return {
+        LL: '左左失衡：对失衡节点做一次右旋',
+        RR: '右右失衡：对失衡节点做一次左旋',
+        LR: '左右失衡：先左旋孩子，再右旋祖先',
+        RL: '右左失衡：先右旋孩子，再左旋祖先'
+      }[type] || '无旋转';
+    }
+    function recordHistory(action, type, nodeValue) {
+      rotationHistory.push({ action, type, nodeValue, detail: describeRotation(type) });
+    }
+    function finalizeOperation(local, action, rotations, endMessage, complexity) {
+      local.push(makeStep({
+        message: endMessage,
+        complexity,
+        action,
+        rotationTriggered: rotations.length > 0,
+        rotationTypes: rotations
+      }));
+      queueSteps(local);
+    }
+    function createSearchStep(local, pathIds, cur, message, action, complexity) {
+      local.push(makeStep({ pathIds, currentId: cur ? cur.id : '', message, action, complexity }));
+    }
+    function rebalanceFrom(startNode, local, action, rotations, stopAfterFirst) {
+      let cur = startNode;
+      while (cur) {
+        updateHeight(cur);
+        const bf = balanceFactor(cur);
+        local.push(makeStep({
+          currentId: cur.id,
+          pathIds: collectPathIds(cur),
+          message: `回溯到节点 ${cur.value}，更新高度并检查平衡因子 BF=${bf}。`,
+          complexity: '时间复杂度提示：AVL 沿祖先路径回溯修复，路径长度为 O(log n)',
+          action,
+          rotationTriggered: rotations.length > 0,
+          rotationTypes: rotations
+        }));
+
+        if (bf > 1 || bf < -1) {
+          const oldCur = cur;
+          let type = '';
+          local.push(makeStep({
+            currentId: cur.id,
+            unbalancedId: cur.id,
+            rotatingIds: [cur.id, cur.left?.id, cur.right?.id].filter(Boolean),
+            message: `节点 ${cur.value} 失衡，|BF| > 1，需要执行旋转修复。`,
+            complexity: '时间复杂度提示：定位失衡祖先并判断旋转类型为 O(1)',
+            action,
+            rotationTriggered: true,
+            rotationTypes: rotations
+          }));
+
+          if (bf > 1) {
+            if (balanceFactor(cur.left) >= 0) {
+              type = 'LL';
+              const newRoot = rotateRight(cur);
+              rotations.push(type);
+              recordHistory(action, type, oldCur.value);
+              local.push(makeStep({
+                currentId: newRoot.id,
+                pivotId: newRoot.id,
+                rotatingIds: [newRoot.id, newRoot.right?.id].filter(Boolean),
+                message: `触发 ${type} 旋转：对节点 ${oldCur.value} 执行右旋，子树恢复平衡。`,
+                complexity: '时间复杂度提示：单次旋转为 O(1)',
+                action,
+                rotationTriggered: true,
+                rotationTypes: rotations
+              }));
+              cur = newRoot;
+            } else {
+              type = 'LR';
+              const childBefore = cur.left;
+              const mid = rotateLeft(cur.left);
+              local.push(makeStep({
+                currentId: mid.id,
+                pivotId: mid.id,
+                rotatingIds: [mid.id, childBefore?.id, oldCur.id].filter(Boolean),
+                message: `触发 ${type} 的第 1 步：先对左孩子 ${childBefore.value} 左旋。`,
+                complexity: '时间复杂度提示：双旋中的每一步仍为 O(1)',
+                action,
+                rotationTriggered: true,
+                rotationTypes: [...rotations, type]
+              }));
+              const newRoot = rotateRight(oldCur);
+              rotations.push(type);
+              recordHistory(action, type, oldCur.value);
+              local.push(makeStep({
+                currentId: newRoot.id,
+                pivotId: newRoot.id,
+                rotatingIds: [newRoot.id, newRoot.left?.id, newRoot.right?.id].filter(Boolean),
+                message: `触发 ${type} 的第 2 步：再对祖先 ${oldCur.value} 右旋，完成修复。`,
+                complexity: '时间复杂度提示：双旋总耗时仍为 O(1)',
+                action,
+                rotationTriggered: true,
+                rotationTypes: rotations
+              }));
+              cur = newRoot;
+            }
+          } else {
+            if (balanceFactor(cur.right) <= 0) {
+              type = 'RR';
+              const newRoot = rotateLeft(cur);
+              rotations.push(type);
+              recordHistory(action, type, oldCur.value);
+              local.push(makeStep({
+                currentId: newRoot.id,
+                pivotId: newRoot.id,
+                rotatingIds: [newRoot.id, newRoot.left?.id].filter(Boolean),
+                message: `触发 ${type} 旋转：对节点 ${oldCur.value} 执行左旋，子树恢复平衡。`,
+                complexity: '时间复杂度提示：单次旋转为 O(1)',
+                action,
+                rotationTriggered: true,
+                rotationTypes: rotations
+              }));
+              cur = newRoot;
+            } else {
+              type = 'RL';
+              const childBefore = cur.right;
+              const mid = rotateRight(cur.right);
+              local.push(makeStep({
+                currentId: mid.id,
+                pivotId: mid.id,
+                rotatingIds: [mid.id, childBefore?.id, oldCur.id].filter(Boolean),
+                message: `触发 ${type} 的第 1 步：先对右孩子 ${childBefore.value} 右旋。`,
+                complexity: '时间复杂度提示：双旋中的每一步仍为 O(1)',
+                action,
+                rotationTriggered: true,
+                rotationTypes: [...rotations, type]
+              }));
+              const newRoot = rotateLeft(oldCur);
+              rotations.push(type);
+              recordHistory(action, type, oldCur.value);
+              local.push(makeStep({
+                currentId: newRoot.id,
+                pivotId: newRoot.id,
+                rotatingIds: [newRoot.id, newRoot.left?.id, newRoot.right?.id].filter(Boolean),
+                message: `触发 ${type} 的第 2 步：再对祖先 ${oldCur.value} 左旋，完成修复。`,
+                complexity: '时间复杂度提示：双旋总耗时仍为 O(1)',
+                action,
+                rotationTriggered: true,
+                rotationTypes: rotations
+              }));
+              cur = newRoot;
+            }
+          }
+          if (stopAfterFirst) break;
+        }
+        updateHeight(cur);
+        cur = cur.parent;
+      }
+    }
+    function collectPathIds(node) {
+      const ids = [];
+      let cur = node;
+      while (cur) { ids.push(cur.id); cur = cur.parent; }
+      return ids.reverse();
+    }
+    function insertOperation(value, customActionLabel = null) {
+      if (Number.isNaN(value)) return alert('请输入有效插入值。');
+      stopPlay();
+      const local = [];
+      const rotations = [];
+      const action = customActionLabel || `插入 ${value}`;
+      if (!root) {
+        root = createNode(value);
+        local.push(makeStep({
+          insertedId: root.id,
+          currentId: root.id,
+          message: `AVL 为空，${value} 直接成为根节点。`,
+          complexity: '时间复杂度提示：空树插入为 O(1)',
+          action,
+          rotationTriggered: false,
+          rotationTypes: []
+        }));
+        return finalizeOperation(local, action, rotations, `插入完成：${value} 成为根节点，未触发旋转。`, '时间复杂度提示：AVL 插入最坏仍为 O(log n)');
+      }
+      let cur = root, parent = null;
+      const pathIds = [];
+      while (cur) {
+        parent = cur;
+        pathIds.push(cur.id);
+        createSearchStep(local, [...pathIds], cur, `比较 ${value} 与当前节点 ${cur.value}。`, action, '时间复杂度提示：AVL 查找插入位置需要 O(log n)');
+        if (value < cur.value) cur = cur.left;
+        else if (value > cur.value) cur = cur.right;
+        else {
+          local.push(makeStep({
+            currentId: parent.id,
+            pathIds,
+            message: `值 ${value} 已存在，AVL 通常不重复插入。`,
+            complexity: '时间复杂度提示：重复值检测为 O(log n)',
+            action,
+            rotationTriggered: false,
+            rotationTypes: []
+          }));
+          return finalizeOperation(local, action, rotations, `插入结束：${value} 已存在，因此未进行插入，也未触发旋转。`, '时间复杂度提示：重复值检测与查找路径长度相关，复杂度 O(log n)');
+        }
+      }
+      const inserted = createNode(value, parent);
+      if (value < parent.value) parent.left = inserted; else parent.right = inserted;
+      local.push(makeStep({
+        pathIds: [...pathIds, inserted.id],
+        insertedId: inserted.id,
+        currentId: inserted.id,
+        message: `插入节点 ${value}，现在开始沿祖先路径回溯检查平衡。`,
+        complexity: '时间复杂度提示：插入后回溯修复路径长度为 O(log n)',
+        action,
+        rotationTriggered: false,
+        rotationTypes: []
+      }));
+      rebalanceFrom(parent, local, action, rotations, true);
+      finalizeOperation(local, action, rotations, `插入完成：${value} ${rotations.length ? `触发旋转 ${rotations.join(' / ')}` : '未触发旋转'}。`, '时间复杂度提示：AVL 插入包含查找与至多一次失衡修复，总体 O(log n)');
+    }
+    function findNode(value) {
+      let cur = root;
+      while (cur) {
+        if (value < cur.value) cur = cur.left;
+        else if (value > cur.value) cur = cur.right;
+        else return cur;
+      }
+      return null;
+    }
+    function deleteOperation() {
+      const value = Number(el.deleteValue.value);
+      if (Number.isNaN(value)) return alert('请输入有效删除值。');
+      stopPlay();
+      const local = [];
+      const rotations = [];
+      const action = `删除 ${value}`;
+      if (!root) {
+        local.push(makeStep({
+          message: `当前 AVL 为空，无法删除 ${value}。`,
+          complexity: '时间复杂度提示：空树删除判定为 O(1)',
+          action,
+          rotationTriggered: false,
+          rotationTypes: []
+        }));
+        return queueSteps(local);
+      }
+      let cur = root;
+      const pathIds = [];
+      while (cur && cur.value !== value) {
+        pathIds.push(cur.id);
+        createSearchStep(local, [...pathIds], cur, `定位删除目标：比较 ${value} 与 ${cur.value}。`, action, '时间复杂度提示：AVL 删除前先查找目标，耗时 O(log n)');
+        cur = value < cur.value ? cur.left : cur.right;
+      }
+      if (!cur) {
+        local.push(makeStep({
+          pathIds,
+          message: `删除失败：未找到节点 ${value}。`,
+          complexity: '时间复杂度提示：查找失败仍为 O(log n)',
+          action,
+          rotationTriggered: false,
+          rotationTypes: []
+        }));
+        return finalizeOperation(local, action, rotations, `删除结束：AVL 中不存在 ${value}，因此未触发旋转。`, '时间复杂度提示：查找失败路径长度受树高限制，复杂度 O(log n)');
+      }
+
+      pathIds.push(cur.id);
+      local.push(makeStep({
+        pathIds,
+        currentId: cur.id,
+        deletedId: cur.id,
+        message: `找到待删除节点 ${value}。`,
+        complexity: '时间复杂度提示：删除节点定位完成，接下来判断删除情形',
+        action,
+        rotationTriggered: false,
+        rotationTypes: []
+      }));
+
+      let rebalanceStart = cur.parent;
+      if (cur.left && cur.right) {
+        let succ = cur.right;
+        const succPath = [...pathIds];
+        while (succ.left) {
+          succPath.push(succ.id);
+          local.push(makeStep({
+            pathIds: [...succPath],
+            currentId: succ.id,
+            pivotId: succ.id,
+            deletedId: cur.id,
+            message: `删除双孩子节点：在右子树中继续向左寻找后继，当前候选为 ${succ.value}。`,
+            complexity: '时间复杂度提示：寻找中序后继最多走 O(log n)',
+            action,
+            rotationTriggered: false,
+            rotationTypes: []
+          }));
+          succ = succ.left;
+        }
+        local.push(makeStep({
+          pathIds: [...succPath, succ.id],
+          deletedId: cur.id,
+          pivotId: succ.id,
+          message: `找到中序后继 ${succ.value}，将用它覆盖节点 ${cur.value}。`,
+          complexity: '时间复杂度提示：双孩子删除的核心是后继替换，仍保持 O(log n)',
+          action,
+          rotationTriggered: false,
+          rotationTypes: []
+        }));
+        cur.value = succ.value;
+        cur = succ;
+        rebalanceStart = cur.parent;
+      }
+
+      const child = cur.left || cur.right;
+      if (child) child.parent = cur.parent;
+      replaceParentLink(cur, child);
+      local.push(makeStep({
+        currentId: child ? child.id : '',
+        deletedId: cur.id,
+        message: child
+          ? `物理删除完成：用孩子节点 ${child.value} 接替被删位置。`
+          : `物理删除完成：节点 ${value} 为叶子，直接移除。`,
+        complexity: '时间复杂度提示：实际删除指针调整为 O(1)，但总删除仍受回溯影响',
+        action,
+        rotationTriggered: false,
+        rotationTypes: []
+      }));
+
+      if (root) updateAllHeights(root);
+      rebalanceFrom(rebalanceStart || root, local, action, rotations, false);
+      if (root) updateAllHeights(root);
+      finalizeOperation(local, action, rotations, `删除完成：${value} ${rotations.length ? `触发旋转 ${rotations.join(' / ')}` : '未触发旋转'}。`, '时间复杂度提示：AVL 删除包含查找、替换与回溯修复，总体 O(log n)');
+    }
+    function updateAllHeights(node) {
+      if (!node) return 0;
+      node.height = Math.max(updateAllHeights(node.left), updateAllHeights(node.right)) + 1;
+      return node.height;
+    }
+
+    el.applyInitialBtn.addEventListener('click', () => applyInitial(false));
+    el.resetDefaultBtn.addEventListener('click', () => {
+      el.initialData.value = DEFAULTS.join(',');
+      applyInitial(true);
+    });
+    el.insertBtn.addEventListener('click', () => insertOperation(Number(el.insertValue.value)));
+    el.deleteBtn.addEventListener('click', deleteOperation);
+    el.playBtn.addEventListener('click', play);
+    el.pauseBtn.addEventListener('click', stopPlay);
+    el.stepBtn.addEventListener('click', () => { stopPlay(); if (stepIndex < steps.length) render(steps[stepIndex++], true); });
+    el.resetAnimBtn.addEventListener('click', () => {
+      stopPlay();
+      stepIndex = 0;
+      root = restoreParentPointers(cloneTree(snapshotTree));
+      lastPositions = new Map();
+      render(makeStep({
+        message: '已重置到最近一次初始化/操作完成后的 AVL 状态。',
+        complexity: '时间复杂度提示：重置需要重绘当前树，约为 O(n)',
+        action: '重置动画',
+        rotationTriggered: false,
+        rotationTypes: []
+      }), false);
+    });
+    function runDemoSequence(seq, label) {
+      stopPlay();
+      root = null;
+      rotationHistory = [];
+      lastPositions = new Map();
+      steps = [];
+      stepIndex = 0;
+      seq.forEach(v => insertValueDirect(v));
+      snapshotTree = cloneTree(root);
+      render(makeStep({
+        message: `已载入 ${label} 旋转演示序列：${seq.join(' → ')}。你可以继续手动操作，或重新构建以观察其他情况。`,
+        complexity: '时间复杂度提示：该演示按顺序插入节点，总体约为 O(n log n)',
+        action: `旋转演示 ${label}`,
+        rotationTriggered: rotationHistory.length > 0,
+        rotationTypes: rotationHistory.map(item => item.type)
+      }), false);
+    }
+
+    el.demoBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const seq = parseNums(btn.dataset.seq);
+        runDemoSequence(seq, btn.textContent);
+      });
+    });
+
+    applyInitial(true);
+  </script>
+</body>
+</html>

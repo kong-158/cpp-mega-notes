@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>cpp-mega-notes 融合导航中心</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --panel: rgba(255,255,255,0.88);
+      --panel-strong: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --line: #dbe3ef;
+      --primary: #2563eb;
+      --primary-soft: #dbeafe;
+      --accent: #7c3aed;
+      --success: #10b981;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --shadow: 0 10px 30px rgba(37, 99, 235, 0.10);
+      --chip: #eef2ff;
+      --node: #eef6ff;
+      --node-border: #90b8ff;
+    }
+
+    body.dark {
+      --bg: #0b1220;
+      --panel: rgba(17,24,39,0.92);
+      --panel-strong: #111827;
+      --text: #e5eefc;
+      --muted: #9aa8bf;
+      --line: #24324a;
+      --primary: #60a5fa;
+      --primary-soft: rgba(96,165,250,0.16);
+      --accent: #a78bfa;
+      --success: #34d399;
+      --warn: #fbbf24;
+      --danger: #f87171;
+      --shadow: 0 12px 30px rgba(0,0,0,0.35);
+      --chip: #19243b;
+      --node: #111c2f;
+      --node-border: #375a8f;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+    body {
+      min-height: 100vh;
+      background-image:
+        radial-gradient(circle at 20% 20%, rgba(37,99,235,0.10), transparent 28%),
+        radial-gradient(circle at 80% 0%, rgba(124,58,237,0.10), transparent 24%);
+    }
+    a { color: inherit; }
+    .app { display: flex; flex-direction: column; min-height: 100vh; }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(12px);
+      background: var(--panel);
+      border-bottom: 1px solid var(--line);
+      padding: 14px 18px;
+      display: grid;
+      grid-template-columns: 1.2fr auto auto auto auto;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .brand h1 { margin: 0; font-size: 20px; }
+    .brand p { margin: 0; color: var(--muted); font-size: 13px; }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--panel-strong);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 14px;
+      box-shadow: var(--shadow);
+      min-width: 240px;
+    }
+    .search-box input {
+      width: 100%; border: none; outline: none; background: transparent; color: var(--text); font-size: 14px;
+    }
+
+    .toolbar-group { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .btn, .select {
+      border: 1px solid var(--line);
+      background: var(--panel-strong);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 12px;
+      cursor: pointer;
+      font-size: 13px;
+      transition: .2s ease;
+    }
+    .btn:hover, .select:hover, .topic-item:hover, .resource-btn:hover { transform: translateY(-1px); }
+    .btn.active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+
+    .progress-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--panel-strong);
+      border: 1px solid var(--line);
+      white-space: nowrap;
+    }
+    .progress-track {
+      width: 140px; height: 8px; border-radius: 999px; background: var(--line); overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; width: 0; background: linear-gradient(90deg, var(--primary), var(--accent));
+    }
+
+    .main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 18px;
+      padding: 18px;
+      min-height: 0;
+    }
+
+    .sidebar, .content, .footerbar {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+
+    .sidebar {
+      padding: 16px;
+      overflow: auto;
+      max-height: calc(100vh - 116px);
+      position: sticky;
+      top: 92px;
+    }
+
+    .tree-title { font-size: 13px; color: var(--muted); margin: 0 0 12px; }
+    details.section {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      margin-bottom: 12px;
+      background: var(--panel-strong);
+      overflow: hidden;
+    }
+    details.section[open] summary { border-bottom: 1px solid var(--line); }
+    summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 14px 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    summary::-webkit-details-marker { display: none; }
+    .section-meta { font-size: 12px; color: var(--muted); }
+    .topic-list { padding: 10px; display: grid; gap: 8px; }
+    .topic-item {
+      border: 1px solid transparent;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: transparent;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .topic-item.active { background: var(--primary-soft); border-color: var(--primary); }
+    .topic-name { font-size: 14px; }
+    .badges { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+    .badge {
+      font-size: 11px; padding: 3px 7px; border-radius: 999px; background: var(--chip); color: var(--muted); border: 1px solid var(--line);
+    }
+    .badge.exam { color: #b45309; background: #fff7ed; border-color: #fdba74; }
+    body.dark .badge.exam { background: rgba(245,158,11,.12); color: #fdba74; border-color: rgba(245,158,11,.35); }
+    .badge.match { color: var(--primary); border-color: var(--primary); }
+
+    .content {
+      padding: 18px;
+      overflow: auto;
+      min-height: calc(100vh - 116px);
+    }
+    .hero {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: flex-start;
+      padding: 4px 2px 16px;
+      border-bottom: 1px solid var(--line);
+    }
+    .hero h2 { margin: 0 0 6px; font-size: 28px; }
+    .hero p { margin: 0; color: var(--muted); line-height: 1.6; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
+
+    .section-card {
+      margin-top: 18px;
+      border: 1px solid var(--line);
+      background: var(--panel-strong);
+      border-radius: 18px;
+      padding: 16px;
+    }
+    .section-card h3 { margin: 0 0 14px; font-size: 18px; }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .course-card {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+      background: linear-gradient(180deg, var(--panel-strong), rgba(255,255,255,0.02));
+    }
+    .course-card h4 { margin: 0 0 6px; font-size: 16px; }
+    .positioning { color: var(--primary); font-size: 13px; font-weight: 600; margin-bottom: 10px; }
+    .course-card ul { margin: 8px 0 0 18px; padding: 0; line-height: 1.6; }
+    .file-links { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+    .file-link {
+      font-size: 13px;
+      color: var(--primary);
+      text-decoration: none;
+      background: var(--primary-soft);
+      border: 1px solid rgba(37,99,235,.18);
+      padding: 8px 10px;
+      border-radius: 10px;
+    }
+    .difficulty { margin-top: 12px; color: var(--warn); font-weight: 700; }
+
+    .resource-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .resource-btn {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+      background: var(--panel-strong);
+      text-decoration: none;
+      min-height: 124px;
+    }
+    .resource-btn.disabled { opacity: .45; cursor: not-allowed; pointer-events: none; }
+    .resource-btn .icon { font-size: 24px; }
+    .resource-btn .label { font-weight: 700; }
+    .resource-btn .sub { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+    .graph-mini {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto 1fr;
+      gap: 10px;
+      align-items: center;
+    }
+    .graph-col { display: flex; flex-direction: column; gap: 10px; }
+    .node {
+      background: var(--node);
+      border: 1px solid var(--node-border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 13px;
+    }
+    .node.current { background: var(--primary-soft); border-color: var(--primary); font-weight: 700; }
+    .arrow { font-size: 26px; color: var(--primary); text-align: center; }
+
+    .advice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .advice-box {
+      border: 1px solid var(--line);
+      background: var(--panel-strong);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .advice-box h4 { margin: 0 0 8px; }
+    .tagline { display: inline-block; margin-bottom: 8px; padding: 4px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .tag-sjtu { background: rgba(245,158,11,.12); color: #b45309; }
+    .tag-stanford { background: rgba(16,185,129,.12); color: #047857; }
+
+    .status-row {
+      display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .footerbar {
+      margin: 0 18px 18px;
+      padding: 14px 18px;
+    }
+    .recent-list { display: flex; gap: 10px; flex-wrap: wrap; }
+    .recent-chip {
+      border: 1px solid var(--line);
+      background: var(--panel-strong);
+      border-radius: 999px;
+      padding: 8px 12px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .empty {
+      color: var(--muted);
+      border: 1px dashed var(--line);
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    #globalGraphView { display: none; }
+    #globalGraphSvg {
+      width: 100%;
+      height: 980px;
+      border-radius: 16px;
+      background: linear-gradient(180deg, rgba(37,99,235,0.04), transparent 35%), var(--panel-strong);
+      border: 1px solid var(--line);
+    }
+    .legend { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; color: var(--muted); font-size: 12px; }
+
+    mark {
+      background: #fde68a;
+      color: #7c2d12;
+      padding: 0 2px;
+      border-radius: 4px;
+    }
+
+    @media (max-width: 1280px) {
+      .topbar { grid-template-columns: 1fr; }
+      .cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .resource-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 980px) {
+      .main { grid-template-columns: 1fr; }
+      .sidebar { position: static; max-height: none; }
+      .cards-grid, .resource-grid, .advice-grid { grid-template-columns: 1fr; }
+      .graph-mini { grid-template-columns: 1fr; }
+      .arrow { transform: rotate(90deg); }
+      .hero { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <h1>🧭 cpp-mega-notes 融合导航中心</h1>
+        <p>按知识主题聚合四门课视角：SJTU 程序设计 / SJTU 数据结构 / CS106L / CS106B</p>
+      </div>
+      <div class="search-box">
+        <span>🔍</span>
+        <input id="searchInput" type="text" placeholder="搜索知识点、课程关注点、资源关键词…" />
+      </div>
+      <div class="progress-box">
+        <span>📊 学习进度</span>
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        <strong id="progressText">0%</strong>
+      </div>
+      <div class="toolbar-group">
+        <button id="graphToggleBtn" class="btn">🗺️ 知识图谱视图</button>
+        <button id="examModeBtn" class="btn">🎯 备考模式</button>
+        <button id="themeToggleBtn" class="btn">🌙 深色</button>
+      </div>
+      <div class="toolbar-group">
+        <label for="globalStatusSelect">当前知识点状态</label>
+        <select id="globalStatusSelect" class="select">
+          <option value="unstarted">未学</option>
+          <option value="learning">学习中</option>
+          <option value="mastered">已掌握</option>
+        </select>
+      </div>
+    </header>
+
+    <main class="main">
+      <aside class="sidebar">
+        <p class="tree-title">左侧主题树：点击任意知识点，右侧查看四门课对同一主题的不同讲法。</p>
+        <div id="topicTree"></div>
+      </aside>
+
+      <section class="content">
+        <div id="detailView"></div>
+        <div id="globalGraphView">
+          <div class="section-card">
+            <h3>全局知识图谱</h3>
+            <div class="legend">
+              <span>🔵 蓝色节点：基础与工程</span>
+              <span>🟣 紫色连线：跨主题依赖</span>
+              <span>🟠 边框高亮：SJTU 高频考点</span>
+              <span>点击图中节点可直接跳转到对应知识点详情</span>
+            </div>
+            <svg id="globalGraphSvg" viewBox="0 0 1400 980" preserveAspectRatio="xMidYMid meet"></svg>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footerbar">
+      <h3 style="margin:0 0 12px;">⏪ 最近访问的 5 个知识点</h3>
+      <div id="recentList" class="recent-list"></div>
+    </footer>
+  </div>
+
+  <script>
+    const ROOT = 'C:/Users/lenovo/Desktop/CS106L/cpp-mega-notes';
+    const STORAGE_KEYS = {
+      status: 'cppMegaNotesNavigatorStatus',
+      recent: 'cppMegaNotesNavigatorRecent',
+      theme: 'cppMegaNotesNavigatorTheme'
+    };
+
+    const coursesMeta = {
+      sjtuCpp: { label: 'SJTU程序设计', short: 'SJTU C++' },
+      sjtuDs: { label: 'SJTU数据结构', short: 'SJTU DS' },
+      cs106l: { label: 'CS106L', short: '106L' },
+      cs106b: { label: 'CS106B', short: '106B' }
+    };
+
+    const sections = [
+      {
+        title: '🔷 基础语法与类型系统',
+        id: 'basics',
+        topics: [
+          {
+            id: 'variables-types-operators', title: '变量、类型、运算符', examFocus: true,
+            summary: '从类型系统出发，串联语法正确性、底层表示、现代类型推断与算法代码中的数据选择。',
+            courses: {
+              sjtuCpp: { positioning: '应试考点', difficulty: '⭐⭐', notes: ['notes/sjtu-cpp/01_language_basics.md','notes/01_cpp_basics/01_basic_syntax.md'], bullets: ['强调基本类型、常量、表达式求值与输入输出配合。','常考整型提升、隐式类型转换、优先级与短路逻辑。','要求能手写小程序并避免语法级错误。'] },
+              sjtuDs: { positioning: '深度原理', difficulty: '⭐', notes: ['notes/02_data_structures/01_complexity_analysis.md'], bullets: ['把类型看作实现数据结构的底层存储单位。','关心整型范围、布尔标记、索引变量等对复杂度实现的影响。','更强调“合适的数据表示”而非语法本身。'] },
+              cs106l: { positioning: '工程实践', difficulty: '⭐⭐', notes: ['notes/03_cs106L/02_modern_cpp_types.md','notes/stanford-cs106l/01_cpp_foundations.md'], bullets: ['强调 uniform initialization、const、类型推断与更安全的表达方式。','引入 auto / structured bindings 背后的可读性与维护性权衡。','鼓励写出少歧义、少重复类型名的现代 C++ 代码。'] },
+              cs106b: { positioning: '算法应用', difficulty: '⭐', notes: ['notes/04_cs106B/03_sorting_searching.md','notes/stanford-cs106b/03_algorithm_analysis.md'], bullets: ['把变量类型选择当作算法建模的细节支撑。','关注计数器、边界、哨兵值、状态变量的设计。','类型本身不是主角，但会直接影响题解正确性。'] }
+            },
+            resources: {
+              notes: ['notes/01_cpp_basics/01_basic_syntax.md','notes/sjtu-cpp/01_language_basics.md','notes/03_cs106L/02_modern_cpp_types.md'],
+              implementation: ['implementations/algorithms/binary_search.cpp'],
+              visualization: [],
+              leetcode: ['leetcode/problems/array_two_pointers/leetcode1_Two_Sum.cpp'],
+              project: []
+            },
+            dependencies: { pre: [], post: ['函数与作用域','现代类型（auto/decltype/optional）'] },
+            advice: { sjtu: '期末高频考点：把隐式转换、运算符优先级、变量生命周期作为选择/填空/代码阅读重点。', stanford: '工程实践重点：优先形成 const + auto + 清晰命名的现代写法，减少“能跑但难维护”的基础代码。' }
+          },
+          {
+            id: 'functions-scope', title: '函数与作用域', examFocus: true,
+            summary: '函数是四门课共同的抽象入口：从参数传递，到 ADT 接口，再到递归求解器。',
+            courses: {
+              sjtuCpp: { positioning: '应试考点', difficulty: '⭐⭐', notes: ['notes/sjtu-cpp/03_functions_and_modularity.md','notes/01_cpp_basics/02_functions.md'], bullets: ['强调值传递、引用传递、默认参数、重载与作用域规则。','常考局部变量与全局变量遮蔽、函数声明顺序。','要求会把程序拆成多个可复用函数。'] },
+              sjtuDs: { positioning: '深度原理', difficulty: '⭐', notes: ['notes/02_data_structures/02_arrays_linked_lists.md','notes/02_data_structures/03_stack_queue.md'], bullets: ['函数成为 ADT 操作接口的载体，如 insert / erase / traverse。','更关心接口抽象是否覆盖结构操作，而不是语法花样。','复杂度分析往往绑定在函数级别。'] },
+              cs106l: { positioning: '工程实践', difficulty: '⭐⭐', notes: ['notes/03_cs106L/06_lambda_functional.md','notes/03_cs106L/05_templates_generic.md'], bullets: ['强调 const correctness、引用参数与 API 设计习惯。','让函数签名表达所有权、修改意图和泛型边界。','进一步衔接 lambda、模板函数与算法库调用。'] },
+              cs106b: { positioning: '算法应用', difficulty: '⭐⭐', notes: ['notes/04_cs106B/01_recursion_fundamentals.md','notes/stanford-cs106b/02_recursion.md'], bullets: ['函数是递归与回溯框架的基本单位。','常把复杂问题拆成 helper 函数 + 状态参数。','作用域管理决定搜索变量是否被污染。'] }
+            },
+            resources: {
+              notes: ['notes/01_cpp_basics/02_functions.md','notes/sjtu-cpp/03_functions_and_modularity.md','notes/04_cs106B/01_recursion_fundamentals.md'],
+              implementation: ['implementations/algorithms/divide_and_conquer.cpp'],
+              visualization: [],
+              leetcode: ['leetcode/problems/backtracking/leetcode78_Subsets.cpp'],
+              project: ['projects/01_boggle/main.cpp']
+            },
+            dependencies: { pre: ['变量、类型、运算符'], post: ['递归与分治','Lambda 与函数式'] },
+            advice: { sjtu: '期末高频考点：重点看参数传递方式、函数重载判定和作用域遮蔽。', stanford: '工程实践重点：先把接口语义写清楚，再追求技巧；很多 bug 都来自含糊的函数边界。' }
+          },
+          {
+            id: 'pointers-references', title: '指针与引用', examFocus: true,
+            summary: '这是语言地基与链式结构、对象生命周期、资源管理之间的关键桥梁。',
+            courses: {
+              sjtuCpp: { positioning: '应试考点', difficulty: '⭐⭐⭐', notes: ['notes/sjtu-cpp/05_pointers_and_references.md','notes/01_cpp_basics/04_pointers_references.md'], bullets: ['强调地址、解引用、指针算术、引用别名与函数参数。','常考数组与指针关系、二级指针、动态分配。','属于语言基础中最容易失分的难点。'] },
+              sjtuDs: { positioning: '深度原理', difficulty: '⭐⭐⭐', notes: ['notes/02_data_structures/02_arrays_linked_lists.md','notes/02_data_structures/04_trees_bst.md'], bullets: ['链表、树、图都建立在节点指针连接之上。','重点理解空指针、头结点、前驱后继与动态结点申请释放。','将指针从语法难点转化为结构实现工具。'] },
+              cs106l: { positioning: '工程实践', difficulty: '⭐⭐⭐', notes: ['notes/03_cs106L/08_raii_smart_pointers.md','notes/03_cs106L/07_move_semantics_rvalue.md'], bullets: ['重新解释引用、左值右值与所有权。','强调裸指针不默认代表拥有资源。','通过智能指针和 RAII 把底层机制升级为安全设计。'] },
+              cs106b: { positioning: '算法应用', difficulty: '⭐⭐', notes: ['notes/04_cs106B/04_pointer_structures.md','notes/stanford-cs106b/06_linked_structures.md'], bullets: ['在链式结构、递归树、图节点中理解对象关系。','更关注指针结构如何帮助建模，而非指针技巧本身。','配合递归理解对象生命周期和共享状态。'] }
+            },
+            resources: {
+              notes: ['notes/01_cpp_basics/04_pointers_references.md','notes/sjtu-cpp/05_pointers_and_references.md','notes/04_cs106B/04_pointer_structures.md'],
+              implementation: ['implementations/data_structures/linked_list_single.cpp','implementations/data_structures/bst.cpp'],
+              visualization: ['visualizations/linked_list.html','visualizations/binary_tree.html'],
+              leetcode: ['leetcode/problems/linked_list/leetcode206_Reverse_Linked_List.cpp'],
+              project: ['projects/01_boggle/Board.h']
+            },
+            dependencies: { pre: ['变量、类型、运算符','函数与作用域'], post: ['链表','RAII 与智能指针','移动语义'] },
+            advice: { sjtu: '期末高频考点：务必把“指针值”和“指针指向内容”分清，题目常在这里设陷阱。', stanford: '工程实践重点：理解指针是机制、所有权是设计；优先学会什么时候不用裸指针。' }
+          },
+          {
+            id: 'modern-types', title: '现代类型（auto/decltype/optional）', examFocus: false,
+            summary: '传统课程里较少系统展开，但在现代 C++ 中直接影响接口清晰度与错误处理方式。',
+            courses: {
+              sjtuCpp: { positioning: '理解即可', difficulty: '⭐', notes: ['notes/01_cpp_basics/07_templates.md'], bullets: ['教材通常只轻触模板与类型推导背景。','考试里一般不是重头，但可帮助理解泛型代码。','知道其存在及基本语义即可。'] },
+              sjtuDs: { positioning: '深度原理', difficulty: '⭐', notes: ['notes/02_data_structures/01_complexity_analysis.md'], bullets: ['数据结构课不重点讲 modern types。','但 optional 这类类型能让查找失败语义更清晰。','理解“返回值表达状态”比语法细节更重要。'] },
+              cs106l: { positioning: '工程实践', difficulty: '⭐⭐⭐', notes: ['notes/03_cs106L/02_modern_cpp_types.md','notes/03_cs106L/05_templates_generic.md'], bullets: ['系统讲解 auto、decltype、structured binding、optional。','强调减少模板代码噪声，提高接口可读性。','用 optional 替代魔法值，让失败路径显式化。'] },
+              cs106b: { positioning: '算法应用', difficulty: '⭐', notes: ['notes/04_cs106B/07_algorithm_design.md'], bullets: ['算法课不把这些类型作为主线。','但 modern types 能让辅助函数和状态表达更清晰。','适合在项目化题解中提升代码质量。'] }
+            },
+            resources: {
+              notes: ['notes/03_cs106L/02_modern_cpp_types.md','notes/03_cs106L/05_templates_generic.md'],
+              implementation: ['implementations/algorithms/binary_search.cpp'],
+              visualization: [],
+              leetcode: [],
+              project: ['projects/01_boggle/BoggleSolver.cpp']
+            },
+            dependencies: { pre: ['变量、类型、运算符','函数与作用域'], post: ['模板与泛型','Lambda 与函数式'] },
+            advice: { sjtu: '理解即可：知道这些工具解决什么问题，不必把精力过多投入在偏工程化语法细枝末节。', stanford: '工程实践重点：学会用 optional 表达“可能没有答案”，用 auto 消除类型噪声但不牺牲可读性。' }
+          }
+        ]
+      },
+      {
+        title: '🔷 面向对象与资源管理',
+        id: 'oop',
+        topics: [
+          {
+            id: 'classes-encapsulation', title: '类与封装', examFocus: true,
+            summary: '类是语言课的对象模型、数据结构课的 ADT 壳、工程课的接口边界、算法课的抽象实体。',
+            courses: {
+              sjtuCpp: { positioning: '应试考点', difficulty: '⭐⭐', notes: ['notes/sjtu-cpp/06_classes_and_objects.md','notes/01_cpp_basics/05_oop_basics.md'], bullets: ['强调成员变量、成员函数、访问控制、构造析构。','考察对象初始化、this 指针、封装思想。','要求能把现实概念翻成类设计。'] },
+              sjtuDs: { positioning: '深度原理', difficulty: '⭐⭐', notes: ['notes/02_data_structures/02_arrays_linked_lists.md','notes/02_data_structures/03_stack_queue.md'], bullets: ['用类封装顺序表、栈、队列等 ADT 操作。','关注接口与内部存储分离。','把复杂度承诺嵌入类接口语义中。'] },
+              cs106l: { positioning: '工程实践', difficulty: '⭐⭐⭐', notes: ['notes/03_cs106L/08_raii_smart_pointers.md','notes/03_cs106L/03_stl_containers.md'], bullets: ['强调值语义、构造函数设计、const 成员函数。','让类负责维护自身不变量和资源安全。','关注接口一致性与可维护性。'] },
+              cs106b: { positioning: '算法应用', difficulty: '⭐⭐', notes: ['notes/stanford-cs106b/01_collections_and_abstraction.md','notes/04_cs106B/07_algorithm_design.md'], bullets: ['把类当作状态空间、图节点、词典等问题实体的抽象容器。','强调“接口先行”，先把问题对象说清再写算法。','适合在项目题中练习模块化组织。'] }
+            },
+            resources: {
+              notes: ['notes/01_cpp_basics/05_oop_basics.md','notes/sjtu-cpp/06_classes_and_objects.md'],
+              implementation: ['implementations/data_structures/stack.cpp','implementations/data_structures/queue.cpp'],
+              visualization: [],
+              leetcode: [],
+              project: ['projects/01_boggle/Board.h','projects/01_boggle/Lexicon.h']
+            },
+            dependencies: { pre: ['函数与作用域','指针与引用'], post: ['继承与多态','RAII 与智能指针'] },
+            advice: { sjtu: '期末高频考点：把构造函数、访问控制、对象初始化顺序和封装意义弄扎实。', stanford: '工程实践重点：类不只是“把函数塞进去”，而是维护不变量、暴露稳定接口。' }
+          },
+          {
+            id: 'inheritance-polymorphism', title: '继承与多态', examFocus: true,
+            summary: '在 SJTU C++ 中是 OOP 重点，在另外三门课里更多作为抽象接口与设计边界的补充背景。',
+            courses: {
+              sjtuCpp: { positioning: '应试考点', difficulty: '⭐⭐⭐', notes: ['notes/sjtu-cpp/07_inheritance_and_polymorphism.md','notes/01_cpp_basics/06_inheritance_polymorphism.md'], bullets: ['强调继承方式、虚函数、动态绑定、抽象类。','常考重载/重写/隐藏的区分。','是典型 OOP 大题来源。'] },
+              sjtuDs: { positioning: '理解即可', difficulty: '⭐', notes: ['notes/02_data_structures/09_advanced_structures.md'], bullets: ['数据结构课较少把继承当主线。','更多使用组合而非继承实现结构。','理解多态接口有助于设计统一操作框架。'] },
+              cs106l: { positioning: '工程实践', difficulty: '⭐⭐', notes: ['notes/03_cs106L/08_raii_smart_pointers.md'], bullets: ['强调何时用继承、何时用模板或组合。','关注虚析构、资源释放和接口稳定性。','现代 C++ 倾向减少不必要的继承层次。'] },
+              cs106b: { positioning: '算法应用', difficulty: '⭐', notes: ['notes/04_cs106B/07_algorithm_design.md'], bullets: ['算法课程通常不用继承当核心技巧。','但在项目建模时可借助接口多态组织多种求解策略。','知道其设计意义即可。'] }
+            },
+            resources: {
+              notes: ['notes/01_cpp_basics/06_inheritance_polymorphism.md','notes/sjtu-cpp/07_inheritance_and_polymorphism.md'],
+              implementation: [],
+              visualization: [],
+              leetcode: [],
+              project: []
+            },
+            dependencies: { pre: ['类与封装'], post: ['RAII 与智能指针'] },
+            advice: { sjtu: '期末高频考点：重点看虚函数机制、对象切片、指针/引用指向基类对象时的行为。', stanford: '拓展阅读：理解为什么现代 C++ 常优先组合与模板，而不是层层继承。' }
+          },
+          {
+            id: 'templates-generic', title: '模板与泛型', examFocus: true,
+            summary: '从“能复用”升级到“类型无关复用”，是连接 STL、算法库和通用容器的核心主题。',
+            courses: {
+              sjtuCpp: { positioning: '应试考点', difficulty: '⭐⭐', notes: ['notes/sjtu-cpp/08_templates_and_stl.md','notes/01_cpp_basics/07_templates.md'], bullets: ['介绍函数模板、类模板和 STL 初识。','考查模板参数、实例化与基础泛型思想。','重点在入门级理解与语法掌握。'] },
+              sjtuDs: { positioning: '深度原理', difficulty: '⭐⭐', notes: ['notes/02_data_structures/02_arrays_linked_lists.md','notes/02_data_structures/09_advanced_structures.md'], bullets: ['虽然教材常用固定类型示例，但通用数据结构思想天然适合模板化。','帮助理解“结构逻辑”和“元素类型”解耦。','从实现角度认识泛型容器的价值。'] },
+              cs106l: { positioning: '工程实践', difficulty: '⭐⭐⭐', notes: ['notes/03_cs106L/05_templates_generic.md','notes/03_cs106L/04_iterators_algorithms.md'], bullets: ['把模板放到现代 C++ 中心位置来讲。','强调泛型接口、类型推导、算法与迭代器协作。','是进入 STL 生态的必经之路。'] },
+              cs106b: { positioning: '算法应用', difficulty: '⭐⭐', notes: ['notes/stanford-cs106b/01_collections_and_abstraction.md'], bullets: ['算法课利用通用容器快速建模。','模板本身不一定详讲，但泛型容器直接提高解题抽象层级。','帮助把注意力留给算法策略。'] }
+            },
+            resources: {
+              notes: ['notes/01_cpp_basics/07_templates.md','notes/03_cs106L/05_templates_generic.md','notes/sjtu-cpp/08_templates_and_stl.md'],
+              implementation: ['implementations/data_structures/array.cpp','implementations/data_structures/hash_table_chaining.cpp'],
+              visualization: [],
+              leetcode: [],
+              project: ['projects/README.md']
+            },
+            dependencies: { pre: ['类与封装','现代类型（auto/decltype/optional）'], post: ['STL 迭代器与算法','Lambda 与函数式'] },
+            advice: { sjtu: '期末高频考点：掌握模板基本语法与 STL 初步配合即可。', stanford: '工程实践重点：把模板看成“抽象复用工具”，而不是艰深语法题。' }
+          },
+          {
+            id: 'raii-smart-pointers', title: 'RAII 与智能指针', examFocus: false,
+            summary: '这是传统裸指针世界向现代工程化 C++ 转型的核心节点。',
+            courses: {
+              sjtuCpp: { positioning: '理解即可', difficulty: '⭐⭐', notes: ['notes/01_cpp_basics/05_oop_basics.md','notes/01_cpp_basics/08_file_io_exceptions.md'], bullets: ['教材会讲析构与对象生命周期，但未必系统上升到 RAII。','理解“对象离开作用域自动清理资源”即可。','可作为现代 C++ 的延伸理解。'] },
+              sjtuDs: { positioning: '深度原理', difficulty: '⭐⭐', notes: ['notes/02_data_structures/02_arrays_linked_lists.md','notes/02_data_structures/04_trees_bst.md'], bullets: ['手写链表/树时最容易暴露内存泄漏与异常安全问题。','RAII 能把“记得 delete”转化为结构自管理。','帮助你从能实现结构走向稳定实现结构。'] },
+              cs106l: { positioning: '工程实践', difficulty: '⭐⭐⭐', notes: ['notes/03_cs106L/08_raii_smart_pointers.md'], bullets: ['核心主题：unique_ptr / shared_ptr / weak_ptr 与所有权设计。','强调异常安全、资源自动释放和 rule of 5。','是现代 C++ 工程感最强的一章。'] },
+              cs106b: { positioning: '算法应用', difficulty: '⭐⭐', notes: ['notes/04_cs106B/04_pointer_structures.md','notes/04_cs106B/07_algorithm_design.md'], bullets: ['算法项目中，资源安全能显著降低调试成本。','不是算法思想核心，但能让大型搜索项目更稳。','适合在项目实践中体会价值。'] }
+            },
+            resources: {
+              notes: ['notes/03_cs106L/08_raii_smart_pointers.md','notes/01_cpp_basics/08_file_io_exceptions.md'],
+              implementation: ['implementations/data_structures/bst.cpp','implementations/data_structures/trie.cpp'],
+              visualization: [],
+              leetcode: [],
+              project: ['projects/01_boggle/BoggleSolver.cpp','projects/01_boggle/Lexicon.cpp']
+            },
+            dependencies: { pre: ['指针与引用','类与封装'], post: ['移动语义','流与文件 I/O'] },
+            advice: { sjtu: '理解即可：从析构函数角度建立直觉，知道 RAII 是更现代、更稳健的资源管理思想。', stanford: '工程实践重点：默认让对象拥有资源，不让程序员手工追踪释放时机。' }
+          },
+          {
+            id: 'move-semantics', title: '移动语义', examFocus: false,
+            summary: '它解释了现代容器、返回值优化和高性能抽象为什么“既安全又快”。',
+            courses: {
+              sjtuCpp: { positioning: '理解即可', difficulty: '⭐', notes: ['notes/01_cpp_basics/07_templates.md'], bullets: ['传统教材通常不系统讲右值引用与 move。','知道它与拷贝优化有关即可。','不属于典型应试重点。'] },
+              sjtuDs: { positioning: '理解即可', difficulty: '⭐', notes: ['notes/02_data_structures/01_complexity_analysis.md'], bullets: ['数据结构课不以 move 为主线。','但容器扩容、节点迁移等场景都能受益。','把它当作性能层补充概念。'] },
+              cs106l: { positioning: '工程实践', difficulty: '⭐⭐⭐', notes: ['notes/03_cs106L/07_move_semantics_rvalue.md'], bullets: ['系统讲解右值引用、std::move、移动构造与移动赋值。','说明资源所有权如何安全转移。','帮助理解标准库为何能高效返回对象。'] },
+              cs106b: { positioning: '拓展阅读', difficulty: '⭐', notes: ['notes/04_cs106B/07_algorithm_design.md'], bullets: ['算法层面不强调 move 语法。','但项目规模变大后，减少不必要拷贝会明显提升表现。','适合作为写高质量题解的加分项。'] }
+            },
+            resources: {
+              notes: ['notes/03_cs106L/07_move_semantics_rvalue.md'],
+              implementation: ['implementations/data_structures/array.cpp'],
+              visualization: [],
+              leetcode: [],
+              project: ['projects/README.md']
+            },
+            dependencies: { pre: ['RAII 与智能指针','类与封装'], post: ['STL 容器对应关系'] },
+            advice: { sjtu: '理解即可：把它视为现代 C++ 性能优化的语义工具，不必强行记忆繁杂细节。', stanford: '拓展阅读：理解 move 后，再看 vector 扩容、返回对象、智能指针转移会豁然开朗。' }
+          }
+        ]
+      },
+      {
+        title: '🔷 线性结构',
+        id: 'linear',
+        topics: [
+          {
+            id: 'arrays-dynamic-arrays', title: '数组与动态数组', examFocus: true,
+            summary: '最基础也最常用的线性存储模型，连接原生数组、顺序表与 vector。',
+            courses: {
+              sjtuCpp: { positioning: '应试考点', difficulty: '⭐⭐', notes: ['notes/sjtu-cpp/04_arrays_and_strings.md','notes/01_cpp_basics/03_arrays_strings.md'], bullets: ['强调数组定义、初始化、越界风险与字符数组。','考查一维/二维数组和基本字符串处理。','是语言课实现小算法的常见载体。'] },
+              sjtuDs: { positioning: '深度原理', difficulty: '⭐⭐', notes: ['notes/sjtu-data-structures/01_linear_list.md','notes/02_data_structures/02_arrays_linked_lists.md'], bullets: ['顺序表是线性表实现的第一种基准方案。','核心是随机访问快、插删中间慢、扩容成本存在。','对比链表形成复杂度意识。'] },
+              cs106l: { positioning: '工程实践', difficulty: '⭐⭐', notes: ['notes/03_cs106L/03_stl_containers.md'], bullets: ['重点转向 std::vector 的接口、扩容与值语义。','强调用标准容器替代手工 new[]。','理解动态数组接口比手写细节更重要。'] },
+              cs106b: { positioning: '算法应用', difficulty: '⭐⭐', notes: ['notes/04_cs106B/03_sorting_searching.md','notes/stanford-cs106b/03_algorithm_analysis.md'], bullets: ['数组/向量是排序、双指针、滑窗等算法的默认战场。','通过题目体会连续存储对访问模式的影响。','和复杂度分析天然绑定。'] }
+            },
+            resources: {
+              notes: ['notes/01_cpp_basics/03_arrays_strings.md','notes/02_data_structures/02_arrays_linked_lists.md','notes/03_cs106L/03_stl_containers.md'],
+              implementation: ['implementations/data_structures/array.cpp'],
+              visualization: ['visualizations/array_ops.html','visualizations/array_visualization.html'],
+              leetcode: ['leetcode/problems/array_two_pointers/leetcode11_Container_With_Most_Water.cpp'],
+              project: []
+            },
+            dependencies: { pre: ['变量、类型、运算符'], post: ['链表','二分查找','STL 容器对应关系'] },
+            advice: { sjtu: '期末高频考点：顺序存储特点、数组传参退化为指针、二维数组内存布局要反复看。', stanford: '工程实践重点：优先站在 vector 视角理解动态数组，减少手工管理容量的负担。' }
+          },
+          {
+            id: 'linked-list', title: '链表', examFocus: true,
+            summary: '链表是“指针语法”第一次真正服务于“结构设计”的典型主题。',
+            courses: {
+              sjtuCpp: { positioning: '理解即可', difficulty: '⭐⭐', notes: ['notes/01_cpp_basics/04_pointers_references.md'], bullets: ['语言课只提供实现链表所需的指针基础。','重点不是链表本身，而是能理解节点与指针操作。','为数据结构课铺路。'] },
+              sjtuDs: { positioning: '应试考点', difficulty: '⭐⭐⭐', notes: ['notes/sjtu-data-structures/01_linear_list.md','notes/02_data_structures/02_arrays_linked_lists.md'], bullets: ['单链表、双链表、循环链表都是核心内容。','考查插入删除、头结点设计、复杂度比较。','是数据结构实现题高频来源。'] },
+              cs106l: { positioning: '工程实践', difficulty: '⭐⭐', notes: ['notes/03_cs106L/08_raii_smart_pointers.md'], bullets: ['用 RAII / 智能指针重新审视链式结构资源安全。','更关注接口健壮性和异常安全。','帮助把手写链表从“会写”升级为“写稳”。'] },
+              cs106b: { positioning: '算法应用', difficulty: '⭐⭐', notes: ['notes/04_cs106B/04_pointer_structures.md','notes/stanford-cs106b/06_linked_structures.md'], bullets: ['把链表作为抽象结构理解节点重连。','在反转、归并、快慢指针题中频繁出现。','强调结构操作背后的思维模式。'] }
+            },
+            resources: {
+              notes: ['notes/02_data_structures/02_arrays_linked_lists.md','notes/sjtu-data-structures/01_linear_list.md','notes/04_cs106B/04_pointer_structures.md'],
+              implementation: ['implementations/data_structures/linked_list_single.cpp','implementations/data_structures/linked_list_double.cpp','implementations/data_structures/linked_list_circular.cpp'],
+              visualization: ['visualizations/linked_list.html','visualizations/linked_list_visualization.html'],
+              leetcode: ['leetcode/problems/linked_list/leetcode206_Reverse_Linked_List.cpp','leetcode/problems/linked_list/leetcode141_Linked_List_Cycle.cpp'],
+              project: []
+            },
+            dependencies: { pre: ['指针与引用','数组与动态数组'], post: ['栈与队列','树与二叉树'] },
+            advice: { sjtu: '期末高频考点：把头插、尾插、删除指定结点、判空边界条件练到无脑正确。', stanford: '工程实践重点：链表代码 bug 往往在所有权与边界，写完一定用极小样例手动推。' }
+          },
+          {
+            id: 'stack-queue', title: '栈与队列', examFocus: true,
+            summary: '它们既是基础数据结构，也是 BFS、递归模拟、表达式求值等算法流程的物理载体。',
+            courses: {
+              sjtuCpp: { positioning: '理解即可', difficulty: '⭐', notes: ['notes/01_cpp_basics/05_oop_basics.md'], bullets: ['语言课可以用类封装栈/队列接口。','更像类设计练习，不是主线。','帮助熟悉抽象数据类型的实现方式。'] },
+              sjtuDs: { positioning: '应试考点', difficulty: '⭐⭐', notes: ['notes/sjtu-data-structures/02_stack_and_queue.md','notes/02_data_structures/03_stack_queue.md'], bullets: ['顺序栈、链栈、循环队列是标准考点。','强调入栈出栈、假溢出、队空队满判定。','应用题常见括号匹配、层序遍历等。'] },
+              cs106l: { positioning: '工程实践', difficulty: '⭐', notes: ['notes/03_cs106L/03_stl_containers.md'], bullets: ['通过 std::stack / std::queue / deque 理解接口层使用。','重点不在手写，而在容器适配器思想。','结合标准容器形成更实用写法。'] },
+              cs106b: { positioning: '算法应用', difficulty: '⭐⭐', notes: ['notes/04_cs106B/05_graph_theory.md','notes/stanford-cs106b/08_graphs_and_backtracking.md'], bullets: ['DFS 常映射到栈/递归，BFS 直接依赖队列。','很多搜索题本质是“选对控制流容器”。','从结构理解扩展顺序。'] }
+            },
+            resources: {
+              notes: ['notes/02_data_structures/03_stack_queue.md','notes/sjtu-data-structures/02_stack_and_queue.md'],
+              implementation: ['implementations/data_structures/stack.cpp','implementations/data_structures/queue.cpp','implementations/data_structures/deque.cpp'],
+              visualization: ['visualizations/stack_queue.html','visualizations/stack_visualization.html','visualizations/queue_visualization.html'],
+              leetcode: ['leetcode/problems/stack_monotonic/leetcode20_Valid_Parentheses.cpp','leetcode/problems/stack_monotonic/leetcode232_Implement_Queue_using_Stacks.cpp'],
+              project: []
+            },
+            dependencies: { pre: ['数组与动态数组','链表'], post: ['BFS / DFS','堆与优先队列'] },
+            advice: { sjtu: '期末高频考点：循环队列判满判空和入队出队下标变化必须非常熟。', stanford: '工程实践重点：先把“为什么这个算法需要队列/栈”说清，再写代码。' }
+          }
+        ]
+      },
+      {
+        title: '🔷 树形结构',
+        id: 'trees',
+        topics: [
+          {
+            id: 'binary-tree-bst', title: '二叉树与 BST', examFocus: true,
+            summary: '树把递归思维、节点指针、查找结构和抽象建模一次性串起来。',
+            courses: {
+              sjtuCpp: { positioning: '理解即可', difficulty: '⭐⭐', notes: ['notes/01_cpp_basics/05_oop_basics.md','notes/01_cpp_basics/04_pointers_references.md'], bullets: ['语言课只提供实现树所需的类与指针基础。','帮助理解递归定义对象的方式。','不是树性质的系统讲解课。'] },
+              sjtuDs: { positioning: '应试考点', difficulty: '⭐⭐⭐', notes: ['notes/sjtu-data-structures/04_tree_and_binary_tree.md','notes/02_data_structures/04_trees_bst.md'], bullets: ['考查树的性质、遍历、存储表示、BST 查找插入删除。','是数据结构中最核心的大章之一。','递归与复杂度在这里得到统一体现。'] },
+              cs106l: { positioning: '工程实践', difficulty: '⭐⭐', notes: ['notes/03_cs106L/08_raii_smart_pointers.md'], bullets: ['更关注如何把树节点写得安全、可维护。','利用智能指针或清晰所有权管理避免泄漏。','帮助把理论树实现成稳定代码。'] },
+              cs106b: { positioning: '算法应用', difficulty: '⭐⭐⭐', notes: ['notes/stanford-cs106b/07_trees_and_huffman.md','notes/04_cs106B/04_pointer_structures.md'], bullets: ['树是递归建模的天然舞台。','BST 题、路径题、LCA 题都高频出现。','更强调“从递归定义推导算法”。'] }
+            },
+            resources: {
+              notes: ['notes/02_data_structures/04_trees_bst.md','notes/sjtu-data-structures/04_tree_and_binary_tree.md'],
+              implementation: ['implementations/data_structures/bst.cpp'],
+              visualization: ['visualizations/binary_tree.html','visualizations/bst.html','visualizations/bst_visualization.html','visualizations/tree_traversal_visualization.html'],
+              leetcode: ['leetcode/problems/binary_tree/leetcode98_Validate_Binary_Search_Tree.cpp','leetcode/problems/binary_tree/leetcode236_Lowest_Common_Ancestor_of_a_Binary_Tree.cpp'],
+              project: []
+            },
+            dependencies: { pre: ['指针与引用','递归与分治','链表'], post: ['AVL 树与红黑树','堆与优先队列','Trie 字典树'] },
+            advice: { sjtu: '期末高频考点：树的遍历、节点计数关系、BST 删除分类讨论一定要会。', stanford: '工程实践重点：把树函数写成“空树基例 + 递归组合”的固定模板。' }
+          },
+          {
+            id: 'avl-rbtree', title: 'AVL 树与红黑树', examFocus: true,
+            summary: '平衡树是“维持有序查找效率”的结构化答案，也是旋转思想的集中体现。',
+            courses: {
+              sjtuCpp: { positioning: '理解即可', difficulty: '⭐', notes: ['notes/01_cpp_basics/06_inheritance_polymorphism.md'], bullets: ['语言课一般不会系统展开平衡树。','知道其服务于高效查找即可。','不是核心编程基础内容。'] },
+              sjtuDs: { positioning: '应试考点', difficulty: '⭐⭐⭐', notes: ['notes/sjtu-data-structures/08_advanced_structures.md','notes/02_data_structures/06_balanced_trees.md'], bullets: ['重点理解失衡类型、旋转方式与高度控制。','AVL 更适合教学说明局部调整思想。','红黑树常作为高级平衡策略认识。'] },
+              cs106l: { positioning: '工程实践', difficulty: '⭐⭐', notes: ['notes/03_cs106L/03_stl_containers.md'], bullets: ['通过 std::map / std::set 体会平衡树在标准库中的工程化封装。','通常不要求手写红黑树，但要知道其语义特征。','理解容器有序性的代价和收益。'] },
+              cs106b: { positioning: '算法应用', difficulty: '⭐⭐', notes: ['notes/stanford-cs106b/01_collections_and_abstraction.md'], bullets: ['算法课更常直接使用有序集合接口。','重点在什么时候需要有序结构而非哈希。','平衡维护细节不是主线，但复杂度结论要懂。'] }
+            },
+            resources: {
+              notes: ['notes/02_data_structures/06_balanced_trees.md','notes/sjtu-data-structures/08_advanced_structures.md'],
+              implementation: ['implementations/data_structures/avl_tree.cpp','implementations/data_structures/red_black_tree.cpp'],
+              visualization: ['visualizations/avl_tree.html'],
+              leetcode: ['leetcode/problems/binary_tree/leetcode230_Kth_Smallest_Element_in_a_BST.cpp'],
+              project: []
+            },
+            dependencies: { pre: ['二叉树与 BST'], post: ['STL 容器对应关系'] },
+            advice: { sjtu: '期末高频考点：优先把 AVL 的 LL/LR/RR/RL 旋转图和高度更新吃透。', stanford: '拓展阅读：不必执着手写工业级红黑树，先理解有序关联容器的使用场景。' }
+          },
+          {
+            id: 'heap-priority-queue', title: '堆与优先队列', examFocus: true,
+            summary: '堆把“最大/最小元素优先处理”变成高效数据结构，是排序、贪心和最短路的中枢。',
+            courses: {
+              sjtuCpp: { positioning: '理解即可', difficulty: '⭐', notes: ['notes/01_cpp_basics/03_arrays_strings.md'], bullets: ['语言课只提供数组实现完全二叉树所需的基础。','不是核心章节。','可作为数组应用补充理解。'] },
+              sjtuDs: { positioning: '应试考点', difficulty: '⭐⭐', notes: ['notes/sjtu-data-structures/04_tree_and_binary_tree.md','notes/02_data_structures/05_heap_priority_queue.md'], bullets: ['强调堆的顺序存储、上滤下滤、建堆与堆排序。','优先队列是典型结构应用。','复杂度结论必须牢固。'] },
+              cs106l: { positioning: '工程实践', difficulty: '⭐', notes: ['notes/03_cs106L/03_stl_containers.md','notes/03_cs106L/06_lambda_functional.md'], bullets: ['通过 priority_queue + 比较器理解工程写法。','重点是接口和自定义排序规则。','让使用者免于手写维护堆序。'] },
+              cs106b: { positioning: '算法应用', difficulty: '⭐⭐⭐', notes: ['notes/stanford-cs106b/04_priority_queue_and_heap.md','notes/04_cs106B/07_algorithm_design.md'], bullets: ['在贪心、Huffman、Dijkstra 中反复出现。','从“结构”升级为“调度策略容器”。','很多算法性能瓶颈都取决于这里。'] }
+            },
+            resources: {
+              notes: ['notes/02_data_structures/05_heap_priority_queue.md','notes/stanford-cs106b/04_priority_queue_and_heap.md'],
+              implementation: ['implementations/data_structures/heap.cpp'],
+              visualization: ['visualizations/heap.html','visualizations/heap_visualization.html'],
+              leetcode: ['leetcode/problems/array_two_pointers/leetcode239_Sliding_Window_Maximum.cpp'],
+              project: []
+            },
+            dependencies: { pre: ['数组与动态数组','树与二叉树'], post: ['最短路径','贪心算法'] },
+            advice: { sjtu: '期末高频考点：会从数组下标推父子关系，会手推建堆和删除堆顶。', stanford: '工程实践重点：把 priority_queue 看成“自动维护候选集顺序”的工具。' }
+          },
+          {
+            id: 'trie', title: 'Trie 字典树', examFocus: false,
+            summary: 'Trie 是字符串集合的树形索引，特别适合前缀查询与搜索剪枝。',
+            courses: {
+              sjtuCpp: { positioning: '理解即可', difficulty: '⭐', notes: ['notes/01_cpp_basics/04_pointers_references.md'], bullets: ['语言课只提供节点结构与指针数组的实现基础。','不是常规基础语法考点。','更多作为应用型结构理解。'] },
+              sjtuDs: { positioning: '深度原理', difficulty: '⭐⭐', notes: ['notes/sjtu-data-structures/08_advanced_structures.md','notes/02_data_structures/09_advanced_structures.md'], bullets: ['作为高级树结构讲解空间换时间思想。','重点理解前缀共享与查找复杂度。','适合与字符串查找、字典应用结合。'] },
+              cs106l: { positioning: '工程实践', difficulty: '⭐⭐', notes: ['notes/03_cs106L/08_raii_smart_pointers.md'], bullets: ['Trie 节点数量多，特别能体现资源管理的重要性。','可结合 vector/map/unique_ptr 优化实现。','是现代 C++ 风格封装复杂结构的好例子。'] },
+              cs106b: { positioning: '算法应用', difficulty: '⭐⭐⭐', notes: ['notes/04_cs106B/02_recursion_advanced.md','notes/stanford-cs106b/08_graphs_and_backtracking.md'], bullets: ['在 Boggle、单词搜索、词典剪枝中非常实用。','把结构与回溯结合后价值最大。','是“数据结构辅助搜索”的代表例子。'] }
+            },
+            resources: {
+              notes: ['notes/02_data_structures/09_advanced_structures.md','notes/sjtu-data-structures/08_advanced_structures.md','notes/04_cs106B/02_recursion_advanced.md'],
+              implementation: ['implementations/data_structures/trie.cpp'],
+              visualization: [],
+              leetcode: ['leetcode/problems/backtracking/leetcode17_Letter_Combinations_of_a_Phone_Number.cpp'],
+              project: ['projects/01_boggle/BoggleSolver.cpp','projects/01_boggle/Lexicon.cpp']
+            },
+            dependencies: { pre: ['二叉树与 BST','字符串','回溯与剪枝'], post: ['相关工程项目'] },
+            advice: { sjtu: '理解即可：掌握前缀共享思想和典型场景即可。', stanford: '工程实践重点：Trie 最适合放进搜索项目中体会它如何显著缩小搜索空间。' }
+          },
+          {
+            id: 'segment-tree', title: '线段树', examFocus: false,
+            summary: '线段树擅长区间查询与区间更新，是“树形分治索引”的典型代表。',
+            courses: {
+              sjtuCpp: { positioning: '理解即可', difficulty: '⭐', notes: ['notes/01_cpp_basics/02_functions.md'], bullets: ['语言课只提供递归和数组实现所需基础。','不作为常规语法重点。','更多服务于竞赛/算法进阶。'] },
+              sjtuDs: { positioning: '深度原理', difficulty: '⭐⭐⭐', notes: ['notes/sjtu-data-structures/08_advanced_structures.md','notes/02_data_structures/09_advanced_structures.md'], bullets: ['作为高级结构理解区间信息维护。','重点是建树、查询、更新和懒标记思想。','适合训练抽象能力与递归实现细节。'] },
+              cs106l: { positioning: '工程实践', difficulty: '⭐', notes: ['notes/03_cs106L/03_stl_containers.md'], bullets: ['CS106L 不以线段树为主线。','但可以借此练习模板化与结构封装。','更偏进阶实现练习。'] },
+              cs106b: { positioning: '算法应用', difficulty: '⭐⭐', notes: ['notes/04_cs106B/06_dynamic_programming.md','notes/04_cs106B/07_algorithm_design.md'], bullets: ['虽然课程不一定系统讲线段树，但它代表区间问题高级建模。','适合从问题复杂度角度理解为何需要更强结构。','常出现在算法竞赛化扩展中。'] }
+            },
+            resources: {
+              notes: ['notes/02_data_structures/09_advanced_structures.md','notes/sjtu-data-structures/08_advanced_structures.md'],
+              implementation: ['implementations/data_structures/segment_tree.cpp'],
+              visualization: [],
+              leetcode: ['leetcode/problems/dynamic_programming/leetcode312_Burst_Balloons.cpp'],
+              project: []
+            },
+            dependencies: { pre: ['递归与分治','二叉树与 BST'], post: ['动态规划'] },
+            advice: { sjtu: '理解即可或进阶补充：先弄清“每个节点维护什么信息”，再推代码。', stanford: '拓展阅读：这类结构适合训练“为问题定制数据结构”的能力。' }
+          }
+        ]
+      },
+      {
+        title: '🔷 散列与集合',
+        id: 'hash',
+        topics: [
+          {
+            id: 'hash-table', title: '哈希表', examFocus: true,
+            summary: '哈希把“平均 O(1) 查找”带入工程与算法日常，是空间换时间的代表结构。',
+            courses: {
+              sjtuCpp: { positioning: '理解即可', difficulty: '⭐', notes: ['notes/sjtu-cpp/08_templates_and_stl.md'], bullets: ['通常通过 STL 容器初步认识哈希思想。','不强调散列函数设计细节。','知道其用途即可。'] },
+              sjtuDs: { positioning: '应试考点', difficulty: '⭐⭐⭐', notes: ['notes/sjtu-data-structures/06_search.md','notes/02_data_structures/07_hash_tables.md'], bullets: ['重点讲散列函数、冲突处理、装填因子与平均复杂度。','链地址法和开放定址法都常考。','是查找章节核心内容。'] },
+              cs106l: { positioning: '工程实践', difficulty: '⭐⭐', notes: ['notes/03_cs106L/03_stl_containers.md'], bullets: ['以 unordered_map / unordered_set 的使用为主。','强调接口选择和标准库语义，而非手写实现。','帮助在项目中快速落地哈希思想。'] },
+              cs106b: { positioning: '算法应用', difficulty: '⭐⭐⭐', notes: ['notes/stanford-cs106b/05_hashing.md','notes/04_cs106B/07_algorithm_design.md'], bullets: ['高频用于判重、计数、visited 状态和记忆化。','是很多算法题从暴力到高效的关键一步。','更强调建模收益而非底层实现。'] }
+            },
+            resources: {
+              notes: ['notes/02_data_structures/07_hash_tables.md','notes/sjtu-data-structures/06_search.md','notes/stanford-cs106b/05_hashing.md'],
+              implementation: ['implementations/data_structures/hash_table_chaining.cpp','implementations/data_structures/hash_table_open_addressing.cpp'],
+              visualization: ['visualizations/hash_table.html'],
+              leetcode: ['leetcode/problems/array_two_pointers/leetcode1_Two_Sum.cpp','leetcode/problems/graph/leetcode127_Word_Ladder.cpp'],
+              project: []
+            },
+            dependencies: { pre: ['数组与动态数组'], post: ['并查集','STL 容器对应关系','图的表示'] },
+            advice: { sjtu: '期末高频考点：散列冲突处理和平均/最坏复杂度区别必须说清。', stanford: '工程实践重点：会用 unordered 容器解决问题，但心里始终知道其性能前提。' }
+          },
+          {
+            id: 'union-find', title: '并查集', examFocus: false,
+            summary: '并查集专门维护连通性，是“问题定制数据结构”的极佳范例。',
+            courses: {
+              sjtuCpp: { positioning: '理解即可', difficulty: '⭐', notes: ['notes/01_cpp_basics/02_functions.md'], bullets: ['语言课仅提供数组与函数实现基础。','不作为核心 OOP 或语法主题。','更多是算法结构化应用。'] },
+              sjtuDs: { positioning: '深度原理', difficulty: '⭐⭐', notes: ['notes/sjtu-data-structures/08_advanced_structures.md','notes/02_data_structures/09_advanced_structures.md'], bullets: ['理解 parent 数组、路径压缩、按秩合并。','是高效维护集合合并关系的代表。','适合与图连通性问题结合。'] },
+              cs106l: { positioning: '工程实践', difficulty: '⭐', notes: ['notes/03_cs106L/03_stl_containers.md'], bullets: ['CS106L 不专门讲并查集。','但可用于练习封装与简洁接口设计。','通过 vector 管理 parent/rank 即可。'] },
+              cs106b: { positioning: '算法应用', difficulty: '⭐⭐', notes: ['notes/04_cs106B/05_graph_theory.md','notes/04_cs106B/07_algorithm_design.md'], bullets: ['常用于无向图连通性、冗余边、Kruskal。','让图问题从 DFS 转向更结构化处理。','是图算法工具箱的重要补充。'] }
+            },
+            resources: {
+              notes: ['notes/02_data_structures/09_advanced_structures.md','notes/sjtu-data-structures/08_advanced_structures.md','notes/04_cs106B/05_graph_theory.md'],
+              implementation: ['implementations/data_structures/union_find.cpp'],
+              visualization: [],
+              leetcode: ['leetcode/problems/graph/leetcode684_Redundant_Connection.cpp'],
+              project: []
+            },
+            dependencies: { pre: ['哈希表','图的表示'], post: ['最小生成树'] },
+            advice: { sjtu: '理解即可或作为高级补充：把 find / union 的不变量先想明白，再记代码模板。', stanford: '拓展阅读：这是非常典型的“为特定问题量身打造数据结构”。' }
+          },
+          {
+            id: 'stl-container-mapping', title: 'STL 容器对应关系', examFocus: false,
+            summary: '把手写结构和标准库容器一一对齐，能快速建立“理论结构 ↔ 实际工程选型”映射。',
+            courses: {
+              sjtuCpp: { positioning: '应试考点', difficulty: '⭐⭐', notes: ['notes/sjtu-cpp/08_templates_and_stl.md'], bullets: ['初步认识 vector/list/map/set 等 STL 容器。','理解容器分类和基本接口。','常与模板入门一起出现。'] },
+              sjtuDs: { positioning: '深度原理', difficulty: '⭐⭐', notes: ['notes/02_data_structures/02_arrays_linked_lists.md','notes/02_data_structures/07_hash_tables.md','notes/02_data_structures/06_balanced_trees.md'], bullets: ['把顺序表、链表、平衡树、哈希映射到实际库实现。','帮助从理论结构过渡到工程实践。','知道容器背后是什么结构，才会做对选型。'] },
+              cs106l: { positioning: '工程实践', difficulty: '⭐⭐⭐', notes: ['notes/03_cs106L/03_stl_containers.md','notes/03_cs106L/04_iterators_algorithms.md'], bullets: ['是课程核心之一：何时选 vector、deque、map、unordered_map。','强调容器接口、迭代器失效和复杂度承诺。','直接提升现代 C++ 开发效率。'] },
+              cs106b: { positioning: '算法应用', difficulty: '⭐⭐', notes: ['notes/stanford-cs106b/01_collections_and_abstraction.md'], bullets: ['算法课用容器解决问题时最受益。','重点是根据访问模式选对容器。','把底层实现细节折叠成更高层抽象。'] }
+            },
+            resources: {
+              notes: ['notes/03_cs106L/03_stl_containers.md','notes/03_cs106L/04_iterators_algorithms.md','notes/sjtu-cpp/08_templates_and_stl.md'],
+              implementation: ['implementations/data_structures/array.cpp','implementations/data_structures/linked_list_double.cpp','implementations/data_structures/hash_table_chaining.cpp','implementations/data_structures/avl_tree.cpp'],
+              visualization: ['visualizations/array_ops.html','visualizations/linked_list.html','visualizations/hash_table.html','visualizations/avl_tree.html'],
+              leetcode: ['leetcode/problems/graph/leetcode207_Course_Schedule.cpp'],
+              project: ['projects/README.md']
+            },
+            dependencies: { pre: ['数组与动态数组','链表','AVL 树与红黑树','哈希表','移动语义'], post: ['STL 迭代器与算法'] },
+            advice: { sjtu: '理解即可或基础掌握：至少知道顺序容器、关联容器、无序容器的典型代表。', stanford: '工程实践重点：每次写代码都先问自己“这个访问模式最适合哪个容器”。' }
+          }
+        ]
+      },
+      {
+        title: '🔷 图论',
+        id: 'graphs',
+        topics: [
+          {
+            id: 'graph-representation', title: '图的表示', examFocus: true,
+            summary: '图的难点不只是算法，而是先把现实关系映射成顶点、边和存储结构。',
+            courses: {
+              sjtuCpp: { positioning: '理解即可', difficulty: '⭐', notes: ['notes/01_cpp_basics/05_oop_basics.md'], bullets: ['语言课仅提供类、数组、指针等实现图所需工具。','不是独立章节重点。','服务于后续数据结构与算法。'] },
+              sjtuDs: { positioning: '应试考点', difficulty: '⭐⭐⭐', notes: ['notes/sjtu-data-structures/05_graph.md','notes/02_data_structures/08_graphs.md'], bullets: ['邻接矩阵与邻接表的优缺点是必考内容。','关注稠密图/稀疏图的表示选择。','很多后续图算法都建立在这里。'] },
+              cs106l: { positioning: '工程实践', difficulty: '⭐⭐', notes: ['notes/03_cs106L/03_stl_containers.md'], bullets: ['更关注如何用 vector / unordered_map 把图表示写得清晰。','强调容器选型与内存管理。','帮助把抽象图落成可维护代码。'] },
+              cs106b: { positioning: '算法应用', difficulty: '⭐⭐', notes: ['notes/04_cs106B/05_graph_theory.md','notes/stanford-cs106b/08_graphs_and_backtracking.md'], bullets: ['先把题目翻译成图，算法才有施展空间。','表示方式直接影响 BFS/DFS/Dijkstra 代码组织。','建模能力比记公式更重要。'] }
+            },
+            resources: {
+              notes: ['notes/02_data_structures/08_graphs.md','notes/sjtu-data-structures/05_graph.md','notes/04_cs106B/05_graph_theory.md'],
+              implementation: ['implementations/data_structures/graph_matrix.cpp','implementations/data_structures/graph_list.cpp'],
+              visualization: ['visualizations/graph_bfs_dfs.html','visualizations/graph_traversal_visualization.html'],
+              leetcode: ['leetcode/problems/graph/leetcode200_Number_of_Islands.cpp'],
+              project: ['projects/README.md']
+            },
+            dependencies: { pre: ['数组与动态数组','链表','哈希表'], post: ['BFS / DFS','最短路径','最小生成树','拓扑排序'] },
+            advice: { sjtu: '期末高频考点：邻接矩阵/邻接表的空间复杂度和适用场景一定要背熟。', stanford: '工程实践重点：先把图表示选对，后面 80% 的算法代码都会自然很多。' }
+          },
+          {
+            id: 'bfs-dfs', title: 'BFS / DFS', examFocus: true,
+            summary: '图搜索是图论的第一性技能，也是递归、队列、visited 状态管理的综合考核。',
+            courses: {
+              sjtuCpp: { positioning: '理解即可', difficulty: '⭐', notes: ['notes/01_cpp_basics/02_functions.md'], bullets: ['语言课只提供循环、递归、函数分解等基础。','不直接系统讲搜索策略。','为实现 BFS/DFS 提供语法支撑。'] },
+              sjtuDs: { positioning: '应试考点', difficulty: '⭐⭐⭐', notes: ['notes/sjtu-data-structures/05_graph.md','notes/02_data_structures/08_graphs.md'], bullets: ['重点是遍历过程、访问次序、连通性分析。','DFS 与递归、BFS 与队列的关系要很清楚。','常与图表示一起考察。'] },
+              cs106l: { positioning: '工程实践', difficulty: '⭐', notes: ['notes/03_cs106L/03_stl_containers.md'], bullets: ['借助 queue / stack / vector 写更整洁的搜索代码。','强调容器与辅助状态的组织。','让搜索实现更模块化。'] },
+              cs106b: { positioning: '算法应用', difficulty: '⭐⭐⭐', notes: ['notes/04_cs106B/05_graph_theory.md','notes/04_cs106B/02_recursion_advanced.md'], bullets: ['把 BFS/DFS 用到迷宫、单词接龙、状态空间搜索中。','强调“搜索框架 + 剪枝 + 目标判断”。','是 problem solving 的中枢技能。'] }
+            },
+            resources: {
+              notes: ['notes/02_data_structures/08_graphs.md','notes/04_cs106B/05_graph_theory.md'],
+              implementation: ['implementations/algorithms/bfs_dfs.cpp'],
+              visualization: ['visualizations/graph_bfs_dfs.html','visualizations/graph_traversal_visualization.html'],
+              leetcode: ['leetcode/problems/graph/leetcode200_Number_of_Islands.cpp','leetcode/problems/graph/leetcode127_Word_Ladder.cpp'],
+              project: ['projects/01_boggle/BoggleSolver.cpp']
+            },
+            dependencies: { pre: ['图的表示','栈与队列','递归与分治'], post: ['最短路径','回溯与剪枝'] },
+            advice: { sjtu: '期末高频考点：visited 标记时机、递归/非递归写法区别、遍历序列手推都要练。', stanford: '工程实践重点：把搜索模板写熟，之后很多题只是换状态、换扩展规则。' }
+          },
+          {
+            id: 'shortest-path', title: '最短路径', examFocus: true,
+            summary: '最短路径体现了图建模、贪心思想、优先队列和状态更新逻辑的结合。',
+            courses: {
+              sjtuCpp: { positioning: '理解即可', difficulty: '⭐', notes: ['notes/01_cpp_basics/03_arrays_strings.md'], bullets: ['语言课只提供数组与循环等实现基础。','不是独立教学重点。','主要服务于算法实现。'] },
+              sjtuDs: { positioning: '应试考点', difficulty: '⭐⭐⭐', notes: ['notes/sjtu-data-structures/05_graph.md','notes/02_data_structures/08_graphs.md'], bullets: ['重点讲 Dijkstra、Floyd 等经典算法。','关注邻接矩阵/表上的实现差异。','常考复杂度和适用条件。'] },
+              cs106l: { positioning: '工程实践', difficulty: '⭐⭐', notes: ['notes/03_cs106L/03_stl_containers.md','notes/03_cs106L/06_lambda_functional.md'], bullets: ['利用 priority_queue、自定义比较器和结构体封装状态。','提升代码可读性和可维护性。','让图算法更接近工程写法。'] },
+              cs106b: { positioning: '算法应用', difficulty: '⭐⭐⭐', notes: ['notes/04_cs106B/05_graph_theory.md','notes/04_cs106B/07_algorithm_design.md'], bullets: ['从问题角度理解“最优扩展顺序”。','与堆、图、贪心思想直接耦合。','是图算法进阶门槛。'] }
+            },
+            resources: {
+              notes: ['notes/02_data_structures/08_graphs.md','notes/04_cs106B/05_graph_theory.md'],
+              implementation: ['implementations/algorithms/shortest_path.cpp'],
+              visualization: ['visualizations/dijkstra_visualization.html'],
+              leetcode: ['leetcode/problems/graph/leetcode743_Network_Delay_Time.cpp'],
+              project: []
+            },
+            dependencies: { pre: ['图的表示','BFS / DFS','堆与优先队列'], post: ['贪心算法'] },
+            advice: { sjtu: '期末高频考点：弄清 Dijkstra 为何不适用于负权边，Floyd 的状态含义也要会解释。', stanford: '工程实践重点：把距离数组、visited、堆中状态三者关系写清楚。' }
+          },
+          {
+            id: 'mst', title: '最小生成树', examFocus: true,
+            summary: '最小生成树是图论里最典型的贪心结构化应用之一。',
+            courses: {
+              sjtuCpp: { positioning: '理解即可', difficulty: '⭐', notes: ['notes/01_cpp_basics/02_functions.md'], bullets: ['只提供实现 Kruskal/Prim 的语言基础。','不是独立重点。','更多看作图算法实例。'] },
+              sjtuDs: { positioning: '应试考点', difficulty: '⭐⭐', notes: ['notes/sjtu-data-structures/05_graph.md','notes/02_data_structures/08_graphs.md'], bullets: ['强调 Prim 和 Kruskal 的思想与实现差异。','会和并查集、堆、边排序联系起来。','复杂度对比是常见问法。'] },
+              cs106l: { positioning: '工程实践', difficulty: '⭐', notes: ['notes/03_cs106L/03_stl_containers.md'], bullets: ['通过 vector、sort、priority_queue 把经典算法写得简洁。','重点是组织数据结构而不是推导证明。','帮助从理论走向实际实现。'] },
+              cs106b: { positioning: '算法应用', difficulty: '⭐⭐', notes: ['notes/04_cs106B/07_algorithm_design.md','notes/04_cs106B/05_graph_theory.md'], bullets: ['把 MST 看作典型贪心问题。','强调“局部最优为何可导向全局最优”的思维。','常作为图算法训练中的综合题。'] }
+            },
+            resources: {
+              notes: ['notes/02_data_structures/08_graphs.md','notes/04_cs106B/07_algorithm_design.md'],
+              implementation: ['implementations/algorithms/minimum_spanning_tree.cpp'],
+              visualization: [],
+              leetcode: ['leetcode/problems/graph/leetcode684_Redundant_Connection.cpp'],
+              project: []
+            },
+            dependencies: { pre: ['图的表示','并查集','堆与优先队列'], post: ['贪心算法'] },
+            advice: { sjtu: '期末高频考点：会区分 Prim/Kruskal 各自依赖的数据结构和适用图类型。', stanford: '拓展阅读：把 MST 当作贪心正确性思维训练，而不只是图算法模板。' }
+          },
+          {
+            id: 'topological-sort', title: '拓扑排序', examFocus: true,
+            summary: '拓扑排序把依赖关系显式化，是 DAG 问题的核心工具。',
+            courses: {
+              sjtuCpp: { positioning: '理解即可', difficulty: '⭐', notes: ['notes/01_cpp_basics/02_functions.md'], bullets: ['语言课只提供队列和图存储的实现基础。','不单独系统讲。','主要作为图应用实例。'] },
+              sjtuDs: { positioning: '应试考点', difficulty: '⭐⭐', notes: ['notes/sjtu-data-structures/05_graph.md','notes/02_data_structures/08_graphs.md'], bullets: ['考查入度法和基于 DFS 的拓扑排序思想。','与 AOV 网络、关键路径等概念关联。','是图应用中常规考点。'] },
+              cs106l: { positioning: '工程实践', difficulty: '⭐', notes: ['notes/03_cs106L/03_stl_containers.md'], bullets: ['以 queue + vector 快速组织代码。','重点不在新语法，而在实现清晰度。','适合练习依赖图建模。'] },
+              cs106b: { positioning: '算法应用', difficulty: '⭐⭐', notes: ['notes/04_cs106B/05_graph_theory.md'], bullets: ['在课程安排、依赖解析、任务调度类题目里很常见。','本质是对 DAG 结构的线性化。','适合和 BFS 思想联系理解。'] }
+            },
+            resources: {
+              notes: ['notes/02_data_structures/08_graphs.md','notes/04_cs106B/05_graph_theory.md'],
+              implementation: ['implementations/algorithms/bfs_dfs.cpp'],
+              visualization: ['visualizations/graph_bfs_dfs.html'],
+              leetcode: ['leetcode/problems/graph/leetcode207_Course_Schedule.cpp'],
+              project: []
+            },
+            dependencies: { pre: ['图的表示','BFS / DFS'], post: ['算法设计'] },
+            advice: { sjtu: '期末高频考点：会手推入度变化过程，并知道有环时为什么无法拓扑排序。', stanford: '工程实践重点：先画出依赖图，拓扑排序代码就会自然很多。' }
+          }
+        ]
+      },
+      {
+        title: '🔷 算法思维',
+        id: 'algo',
+        topics: [
+          {
+            id: 'recursion-divide-conquer', title: '递归与分治', examFocus: true,
+            summary: '这是 CS106B 的灵魂主题，也是树遍历、二分、归并、搜索等一大批算法的共同模板。',
+            courses: {
+              sjtuCpp: { positioning: '应试考点', difficulty: '⭐⭐', notes: ['notes/01_cpp_basics/02_functions.md'], bullets: ['语言课介绍递归函数、基例与调用过程。','常见例子较简单，但为后续算法打地基。','重点是能读懂和写出基本递归。'] },
+              sjtuDs: { positioning: '深度原理', difficulty: '⭐⭐', notes: ['notes/02_data_structures/04_trees_bst.md','notes/02_data_structures/08_graphs.md'], bullets: ['递归出现在树遍历、图深搜、分治结构处理中。','更像结构实现工具。','帮助把层次化数据自然地写出来。'] },
+              cs106l: { positioning: '工程实践', difficulty: '⭐', notes: ['notes/03_cs106L/06_lambda_functional.md'], bullets: ['CS106L 不把递归当主线，但提供更现代的函数组织方式。','可以结合 lambda/helper 提升代码局部性。','重点仍在表达清晰。'] },
+              cs106b: { positioning: '算法应用', difficulty: '⭐⭐⭐', notes: ['notes/04_cs106B/01_recursion_fundamentals.md','notes/04_cs106B/02_recursion_advanced.md','notes/stanford-cs106b/02_recursion.md'], bullets: ['系统建立递归思维：信任子问题、识别基例、控制状态。','分治是递归向高效算法的自然延伸。','是整门课最核心的思维方式。'] }
+            },
+            resources: {
+              notes: ['notes/04_cs106B/01_recursion_fundamentals.md','notes/04_cs106B/02_recursion_advanced.md'],
+              implementation: ['implementations/algorithms/divide_and_conquer.cpp'],
+              visualization: ['visualizations/tree_traversal_visualization.html'],
+              leetcode: ['leetcode/problems/backtracking/leetcode46_Permutations.cpp'],
+              project: ['projects/01_boggle/BoggleSolver.cpp']
+            },
+            dependencies: { pre: ['函数与作用域'], post: ['回溯与剪枝','动态规划','二分查找'] },
+            advice: { sjtu: '期末高频考点：写递归时先写终止条件，再写规模缩小规则。', stanford: '工程实践重点：把递归视作“定义问题”的方式，而不是神秘技巧。' }
+          },
+          {
+            id: 'backtracking-pruning', title: '回溯与剪枝', examFocus: false,
+            summary: '回溯是带状态管理的系统搜索，剪枝决定它能否从暴力走向可用。',
+            courses: {
+              sjtuCpp: { positioning: '理解即可', difficulty: '⭐', notes: ['notes/01_cpp_basics/02_functions.md'], bullets: ['语言课只提供递归函数与参数设计基础。','不把回溯作为系统方法讲。','是算法层面的进阶应用。'] },
+              sjtuDs: { positioning: '深度原理', difficulty: '⭐', notes: ['notes/02_data_structures/08_graphs.md','notes/02_data_structures/09_advanced_structures.md'], bullets: ['数据结构课为回溯提供图、树、Trie 等支撑结构。','但回溯本身不是课程主轴。','更多在应用题中出现。'] },
+              cs106l: { positioning: '工程实践', difficulty: '⭐', notes: ['notes/03_cs106L/06_lambda_functional.md'], bullets: ['可借容器和 lambda 让状态管理更清楚。','重点不在理论，而在代码组织。','适合封装候选生成与撤销逻辑。'] },
+              cs106b: { positioning: '算法应用', difficulty: '⭐⭐⭐', notes: ['notes/04_cs106B/02_recursion_advanced.md','notes/stanford-cs106b/08_graphs_and_backtracking.md'], bullets: ['是课程的标志性主题。','强调选择、递归、撤销选择与剪枝条件。','直接对应大量组合搜索题与项目。'] }
+            },
+            resources: {
+              notes: ['notes/04_cs106B/02_recursion_advanced.md','notes/stanford-cs106b/08_graphs_and_backtracking.md'],
+              implementation: ['implementations/algorithms/backtracking.cpp'],
+              visualization: ['visualizations/graph_traversal_visualization.html'],
+              leetcode: ['leetcode/problems/backtracking/leetcode39_Combination_Sum.cpp','leetcode/problems/backtracking/leetcode51_N_Queens.cpp'],
+              project: ['projects/01_boggle/DESIGN.md','projects/01_boggle/BoggleSolver.cpp']
+            },
+            dependencies: { pre: ['递归与分治','BFS / DFS','Trie 字典树'], post: ['动态规划'] },
+            advice: { sjtu: '理解即可：先掌握递归模板，再补“撤销选择”和剪枝顺序。', stanford: '工程实践重点：写回溯时先定义状态和约束，再决定如何剪枝。' }
+          },
+          {
+            id: 'dynamic-programming', title: '动态规划', examFocus: true,
+            summary: '动态规划是把“有重叠子问题的递归”转化为系统状态转移的框架。',
+            courses: {
+              sjtuCpp: { positioning: '理解即可', difficulty: '⭐', notes: ['notes/01_cpp_basics/02_functions.md'], bullets: ['语言课只提供数组、函数和循环基础。','不系统讲 DP。','是算法进阶主题。'] },
+              sjtuDs: { positioning: '理解即可', difficulty: '⭐', notes: ['notes/02_data_structures/01_complexity_analysis.md'], bullets: ['数据结构课通常不以 DP 为主线。','但复杂度分析能解释为什么记忆化有效。','更多是算法课程补充。'] },
+              cs106l: { positioning: '工程实践', difficulty: '⭐', notes: ['notes/03_cs106L/03_stl_containers.md'], bullets: ['可用 vector / map 组织状态表。','重点仍在表达而非理论。','适合作为现代代码风格练习。'] },
+              cs106b: { positioning: '算法应用', difficulty: '⭐⭐⭐', notes: ['notes/04_cs106B/06_dynamic_programming.md'], bullets: ['系统讨论记忆化与自底向上状态转移。','强调定义状态、转移和边界。','是从递归到更高效算法的关键升级。'] }
+            },
+            resources: {
+              notes: ['notes/04_cs106B/06_dynamic_programming.md'],
+              implementation: ['implementations/algorithms/dynamic_programming.cpp'],
+              visualization: [],
+              leetcode: ['leetcode/problems/dynamic_programming/leetcode72_Edit_Distance.cpp','leetcode/problems/dynamic_programming/leetcode1143_Longest_Common_Subsequence.cpp'],
+              project: []
+            },
+            dependencies: { pre: ['递归与分治','回溯与剪枝'], post: ['算法设计'] },
+            advice: { sjtu: '若作为考试补充，先从“定义 dp[i] 含义”练起，不要一上来背模板。', stanford: '工程实践重点：把递归版写通后，再找重叠子问题和状态压缩空间。' }
+          },
+          {
+            id: 'greedy', title: '贪心算法', examFocus: true,
+            summary: '贪心的关键不在“每次选最优”，而在证明这样的局部选择不会破坏全局最优。',
+            courses: {
+              sjtuCpp: { positioning: '理解即可', difficulty: '⭐', notes: ['notes/01_cpp_basics/03_arrays_strings.md'], bullets: ['语言课只提供排序、循环等实现工具。','不讲贪心正确性分析。','更多是算法课程内容。'] },
+              sjtuDs: { positioning: '深度原理', difficulty: '⭐⭐', notes: ['notes/02_data_structures/05_heap_priority_queue.md','notes/02_data_structures/08_graphs.md'], bullets: ['堆、MST、最短路等结构给贪心提供落脚点。','数据结构课常通过具体算法体现贪心。','更关注实现与复杂度。'] },
+              cs106l: { positioning: '工程实践', difficulty: '⭐', notes: ['notes/03_cs106L/06_lambda_functional.md'], bullets: ['利用 sort + lambda + priority_queue 快速编码贪心策略。','强调比较器表达与容器选型。','让策略实现更简洁。'] },
+              cs106b: { positioning: '算法应用', difficulty: '⭐⭐⭐', notes: ['notes/04_cs106B/07_algorithm_design.md','notes/stanford-cs106b/04_priority_queue_and_heap.md'], bullets: ['聚焦“何时贪心可行”的问题求解视角。','常结合区间、调度、图和堆来训练直觉。','从反例中学习贪心边界。'] }
+            },
+            resources: {
+              notes: ['notes/04_cs106B/07_algorithm_design.md','notes/02_data_structures/05_heap_priority_queue.md','notes/02_data_structures/08_graphs.md'],
+              implementation: ['implementations/algorithms/minimum_spanning_tree.cpp','implementations/algorithms/shortest_path.cpp'],
+              visualization: ['visualizations/heap.html','visualizations/dijkstra_visualization.html'],
+              leetcode: ['leetcode/problems/array_two_pointers/leetcode11_Container_With_Most_Water.cpp'],
+              project: []
+            },
+            dependencies: { pre: ['堆与优先队列','排序算法','最小生成树','最短路径'], post: [] },
+            advice: { sjtu: '期末/笔试常问“为什么能这么贪”，不要只会写代码。', stanford: '拓展阅读：每做一道贪心题，都尝试构造反例检验你的策略。' }
+          },
+          {
+            id: 'binary-search', title: '二分查找', examFocus: true,
+            summary: '二分是最小而精的分治模板，也是“利用单调性降复杂度”的标志性技巧。',
+            courses: {
+              sjtuCpp: { positioning: '应试考点', difficulty: '⭐⭐', notes: ['notes/01_cpp_basics/03_arrays_strings.md','notes/01_cpp_basics/02_functions.md'], bullets: ['语言课会通过数组操作介绍折半思想。','重点在边界控制和循环条件。','很适合作为函数与数组综合练习。'] },
+              sjtuDs: { positioning: '应试考点', difficulty: '⭐⭐', notes: ['notes/sjtu-data-structures/06_search.md'], bullets: ['把折半查找放入查找章节系统比较。','强调有序前提和平均复杂度。','常与 BST、哈希形成对照。'] },
+              cs106l: { positioning: '工程实践', difficulty: '⭐', notes: ['notes/03_cs106L/04_iterators_algorithms.md'], bullets: ['通过 lower_bound / upper_bound 学会标准库二分接口。','强调泛型迭代器上的二分思想。','不必总手写。'] },
+              cs106b: { positioning: '算法应用', difficulty: '⭐⭐', notes: ['notes/04_cs106B/03_sorting_searching.md'], bullets: ['从“查元素”扩展到“查答案”。','强调单调性建模和边界不变量。','是算法思维训练的高频小切口。'] }
+            },
+            resources: {
+              notes: ['notes/sjtu-data-structures/06_search.md','notes/04_cs106B/03_sorting_searching.md','notes/03_cs106L/04_iterators_algorithms.md'],
+              implementation: ['implementations/algorithms/binary_search.cpp'],
+              visualization: ['visualizations/sorting.html'],
+              leetcode: ['leetcode/problems/array_two_pointers/leetcode153_?'],
+              project: []
+            },
+            dependencies: { pre: ['数组与动态数组','递归与分治'], post: ['二叉树与 BST'] },
+            advice: { sjtu: '期末高频考点：统一一套你自己的区间定义（闭区间或左闭右开），避免边界混乱。', stanford: '工程实践重点：先问“这个问题有没有单调性”，再决定是否上二分。' }
+          }
+        ]
+      },
+      {
+        title: '🔷 工程实践',
+        id: 'engineering',
+        topics: [
+          {
+            id: 'iterators-algorithms', title: 'STL 迭代器与算法', examFocus: false,
+            summary: '这是现代 C++ 的高频生产力主题：把容器和算法通过统一迭代器接口连接起来。',
+            courses: {
+              sjtuCpp: { positioning: '理解即可', difficulty: '⭐', notes: ['notes/sjtu-cpp/08_templates_and_stl.md'], bullets: ['通常只初步介绍 STL 算法与容器。','知道 begin/end 和 sort 即可。','是从传统 C++ 走向现代实践的桥梁。'] },
+              sjtuDs: { positioning: '深度原理', difficulty: '⭐', notes: ['notes/02_data_structures/01_complexity_analysis.md'], bullets: ['帮助把手写算法与标准库算法做对照。','知道容器结构决定算法复杂度前提。','更偏“理论如何映射到库”。'] },
+              cs106l: { positioning: '工程实践', difficulty: '⭐⭐⭐', notes: ['notes/03_cs106L/04_iterators_algorithms.md','notes/03_cs106L/03_stl_containers.md'], bullets: ['课程核心章节之一。','强调 iterator category、算法复用、范围风格思维。','能显著减少重复循环代码。'] },
+              cs106b: { positioning: '算法应用', difficulty: '⭐⭐', notes: ['notes/04_cs106B/03_sorting_searching.md','notes/stanford-cs106b/01_collections_and_abstraction.md'], bullets: ['在做题时利用 sort/find/count 等快速验证思路。','把精力集中在问题建模而非机械实现。','但仍需知道算法库背后的复杂度。'] }
+            },
+            resources: {
+              notes: ['notes/03_cs106L/04_iterators_algorithms.md','notes/03_cs106L/03_stl_containers.md'],
+              implementation: ['implementations/algorithms/sorting.cpp'],
+              visualization: ['visualizations/sorting.html','visualizations/sorting_visualization.html'],
+              leetcode: ['leetcode/problems/linked_list/leetcode148_Sort_List.cpp'],
+              project: ['projects/README.md']
+            },
+            dependencies: { pre: ['STL 容器对应关系','模板与泛型'], post: ['Lambda 与函数式'] },
+            advice: { sjtu: '理解即可：知道 sort、find、for_each 等典型算法与容器协作方式。', stanford: '工程实践重点：能用标准算法时尽量不用手写循环。' }
+          },
+          {
+            id: 'lambda-functional', title: 'Lambda 与函数式', examFocus: false,
+            summary: 'Lambda 让局部策略、比较器、回调和算法参数化表达变得自然。',
+            courses: {
+              sjtuCpp: { positioning: '理解即可', difficulty: '⭐', notes: ['notes/01_cpp_basics/07_templates.md'], bullets: ['传统课程通常不把 lambda 作为重点。','知道它是匿名函数对象即可。','可视作现代 C++ 补充。'] },
+              sjtuDs: { positioning: '理解即可', difficulty: '⭐', notes: ['notes/02_data_structures/01_complexity_analysis.md'], bullets: ['数据结构课不主讲函数式风格。','但比较器、遍历回调等思想能提升抽象性。','更多是工程实践延伸。'] },
+              cs106l: { positioning: '工程实践', difficulty: '⭐⭐⭐', notes: ['notes/03_cs106L/06_lambda_functional.md'], bullets: ['系统讲解捕获、闭包对象和算法库配合。','让比较器、谓词和局部策略写法更自然。','是现代 C++ 风格的重要标志。'] },
+              cs106b: { positioning: '算法应用', difficulty: '⭐⭐', notes: ['notes/04_cs106B/07_algorithm_design.md'], bullets: ['在排序、自定义优先级和局部搜索规则中很实用。','不是课程主线，但会明显提升代码表达力。','适合中高级题解。'] }
+            },
+            resources: {
+              notes: ['notes/03_cs106L/06_lambda_functional.md'],
+              implementation: ['implementations/algorithms/sorting.cpp','implementations/algorithms/shortest_path.cpp'],
+              visualization: [],
+              leetcode: ['leetcode/problems/array_two_pointers/leetcode239_Sliding_Window_Maximum.cpp'],
+              project: ['projects/README.md']
+            },
+            dependencies: { pre: ['函数与作用域','模板与泛型','STL 迭代器与算法'], post: ['流与文件 I/O'] },
+            advice: { sjtu: '理解即可：先知道捕获和匿名函数的作用，不必追求复杂写法。', stanford: '工程实践重点：把 lambda 用在“很短、很局部、很明显”的策略表达上。' }
+          },
+          {
+            id: 'streams-file-io', title: '流与文件 I/O', examFocus: true,
+            summary: 'I/O 是从课堂代码走向真实程序的关键一步，也和异常处理、资源管理天然耦合。',
+            courses: {
+              sjtuCpp: { positioning: '应试考点', difficulty: '⭐⭐', notes: ['notes/01_cpp_basics/08_file_io_exceptions.md'], bullets: ['讲文件输入输出、文本读写与基本错误处理。','常考 ifstream/ofstream 使用。','是程序设计题的常见延伸。'] },
+              sjtuDs: { positioning: '理解即可', difficulty: '⭐', notes: ['notes/02_data_structures/09_advanced_structures.md'], bullets: ['数据结构课把 I/O 当作实现辅助。','用于读取测试数据或保存结构状态。','不是理论主线。'] },
+              cs106l: { positioning: '工程实践', difficulty: '⭐⭐⭐', notes: ['notes/03_cs106L/01_streams_io.md'], bullets: ['系统讲流抽象、string stream、状态位与文件流。','强调 stream 是统一 I/O 接口而非单纯 cin/cout。','直接提升工程代码质量。'] },
+              cs106b: { positioning: '算法应用', difficulty: '⭐⭐', notes: ['notes/04_cs106B/07_algorithm_design.md'], bullets: ['在项目作业中用于加载图、词典、测试数据。','让算法脱离硬编码输入。','有助于做更像真实软件的练习。'] }
+            },
+            resources: {
+              notes: ['notes/01_cpp_basics/08_file_io_exceptions.md','notes/03_cs106L/01_streams_io.md'],
+              implementation: ['implementations/algorithms/kmp.cpp'],
+              visualization: [],
+              leetcode: [],
+              project: ['projects/01_boggle/main.cpp','projects/01_boggle/sample_dictionary.txt']
+            },
+            dependencies: { pre: ['类与封装','RAII 与智能指针'], post: ['异常处理'] },
+            advice: { sjtu: '期末高频考点：流对象打开方式、读写流程和 EOF/失败判断要熟。', stanford: '工程实践重点：把文件、字符串、标准输入统一成“流”的抽象来理解。' }
+          },
+          {
+            id: 'exception-handling', title: '异常处理', examFocus: false,
+            summary: '异常处理决定工程代码如何表达失败路径，也会影响资源安全和接口设计。',
+            courses: {
+              sjtuCpp: { positioning: '理解即可', difficulty: '⭐', notes: ['notes/01_cpp_basics/08_file_io_exceptions.md'], bullets: ['通常介绍 try/catch/throw 的基础语法。','知道异常与错误码的区别。','不是最重的考试主题。'] },
+              sjtuDs: { positioning: '理解即可', difficulty: '⭐', notes: ['notes/02_data_structures/02_arrays_linked_lists.md'], bullets: ['数据结构实现中越界、空结构操作等都涉及错误处理。','传统教材多用返回值，现代实现可上升到异常。','核心是接口错误语义清晰。'] },
+              cs106l: { positioning: '工程实践', difficulty: '⭐⭐', notes: ['notes/03_cs106L/08_raii_smart_pointers.md','notes/03_cs106L/01_streams_io.md'], bullets: ['异常与 RAII 一起构成现代 C++ 资源安全基础。','强调抛出后资源也应自动清理。','帮助你写出不会泄漏的失败路径。'] },
+              cs106b: { positioning: '拓展阅读', difficulty: '⭐', notes: ['notes/04_cs106B/07_algorithm_design.md'], bullets: ['算法课里不是主线。','但在项目化任务中，良好错误处理能显著提升可维护性。','更适合作为工程质量补充。'] }
+            },
+            resources: {
+              notes: ['notes/01_cpp_basics/08_file_io_exceptions.md','notes/03_cs106L/08_raii_smart_pointers.md'],
+              implementation: ['implementations/data_structures/queue.cpp'],
+              visualization: [],
+              leetcode: [],
+              project: ['projects/01_boggle/main.cpp']
+            },
+            dependencies: { pre: ['流与文件 I/O','RAII 与智能指针'], post: [] },
+            advice: { sjtu: '理解即可：至少能读懂 try/catch/throw，并知道什么时候不该静默吞错。', stanford: '工程实践重点：异常处理不是“多写几句 catch”，而是配合 RAII 设计可恢复或可诊断的失败路径。' }
+          }
+        ]
+      }
+    ];
+
+    // fix placeholder invalid leetcode path with existing file
+    const binarySearchTopic = sections.flatMap(s => s.topics).find(t => t.id === 'binary-search');
+    binarySearchTopic.resources.leetcode = ['leetcode/problems/array_two_pointers/leetcode3_Longest_Substring_Without_Repeating_Characters.cpp'];
+
+    const state = {
+      currentTopicId: sections[0].topics[0].id,
+      search: '',
+      examMode: false,
+      graphMode: false,
+      statuses: loadJSON(STORAGE_KEYS.status, {}),
+      recent: loadJSON(STORAGE_KEYS.recent, [])
+    };
+
+    function loadJSON(key, fallback) {
+      try {
+        const value = localStorage.getItem(key);
+        return value ? JSON.parse(value) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function saveJSON(key, value) {
+      localStorage.setItem(key, JSON.stringify(value));
+    }
+
+    function allTopics() {
+      return sections.flatMap(section => section.topics.map(topic => ({ ...topic, sectionTitle: section.title, sectionId: section.id })));
+    }
+
+    function getTopic(id) {
+      return allTopics().find(t => t.id === id);
+    }
+
+    function getStatus(id) {
+      return state.statuses[id] || 'unstarted';
+    }
+
+    function setStatus(id, status) {
+      state.statuses[id] = status;
+      saveJSON(STORAGE_KEYS.status, state.statuses);
+      renderAll();
+    }
+
+    function statusLabel(status) {
+      return ({ unstarted: '未学', learning: '学习中', mastered: '已掌握' })[status] || '未学';
+    }
+
+    function statusBadge(status) {
+      return ({ unstarted: '⚪ 未学', learning: '🟡 学习中', mastered: '🟢 已掌握' })[status] || '⚪ 未学';
+    }
+
+    function toVscodeUri(relPath) {
+      const normalized = `${ROOT}/${relPath}`.replace(/\\/g, '/');
+      return `vscode://file/${encodeURI(normalized)}`;
+    }
+
+    function toFileUri(relPath) {
+      const normalized = `${ROOT}/${relPath}`.replace(/\\/g, '/');
+      return `file:///${encodeURI(normalized)}`;
+    }
+
+    function topicMatches(topic, query) {
+      if (!query) return true;
+      const haystack = [
+        topic.title, topic.summary, topic.sectionTitle, topic.advice.sjtu, topic.advice.stanford,
+        ...Object.values(topic.courses).flatMap(c => [c.positioning, c.difficulty, ...(c.bullets || []), ...(c.notes || [])]),
+        ...Object.values(topic.resources).flat()
+      ].join(' ').toLowerCase();
+      return haystack.includes(query.toLowerCase());
+    }
+
+    function filteredSections() {
+      return sections.map(section => ({
+        ...section,
+        topics: section.topics.filter(topic => {
+          const examPass = !state.examMode || topic.examFocus;
+          return examPass && topicMatches({ ...topic, sectionTitle: section.title }, state.search);
+        })
+      })).filter(section => section.topics.length > 0);
+    }
+
+    function pushRecent(topicId) {
+      state.recent = [topicId, ...state.recent.filter(id => id !== topicId)].slice(0, 5);
+      saveJSON(STORAGE_KEYS.recent, state.recent);
+    }
+
+    function setCurrentTopic(topicId) {
+      state.currentTopicId = topicId;
+      pushRecent(topicId);
+      document.getElementById('globalStatusSelect').value = getStatus(topicId);
+      renderAll();
+    }
+
+    function escapeHtml(text) {
+      return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function highlight(text, query) {
+      const safe = escapeHtml(text);
+      if (!query) return safe;
+      const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return safe.replace(new RegExp(`(${escapedQuery})`, 'ig'), '<mark>$1</mark>');
+    }
+
+    function renderTree() {
+      const container = document.getElementById('topicTree');
+      const data = filteredSections();
+      if (!data.length) {
+        container.innerHTML = '<div class="empty">没有匹配的知识点，请换个关键词试试。</div>';
+        return;
+      }
+      container.innerHTML = data.map((section, index) => `
+        <details class="section" ${index < 2 ? 'open' : ''}>
+          <summary>
+            <span>${section.title}</span>
+            <span class="section-meta">${section.topics.length} 个知识点</span>
+          </summary>
+          <div class="topic-list">
+            ${section.topics.map(topic => {
+              const status = getStatus(topic.id);
+              const matchBadge = state.search && topicMatches({ ...topic, sectionTitle: section.title }, state.search) ? '<span class="badge match">匹配</span>' : '';
+              return `
+                <div class="topic-item ${state.currentTopicId === topic.id ? 'active' : ''}" data-topic-id="${topic.id}">
+                  <div>
+                    <div class="topic-name">${highlight(topic.title, state.search)}</div>
+                    <div style="font-size:12px;color:var(--muted);margin-top:4px;">${statusBadge(status)}</div>
+                  </div>
+                  <div class="badges">
+                    ${topic.examFocus ? '<span class="badge exam">SJTU重点</span>' : ''}
+                    ${matchBadge}
+                  </div>
+                </div>`;
+            }).join('')}
+          </div>
+        </details>
+      `).join('');
+      container.querySelectorAll('.topic-item').forEach(el => {
+        el.addEventListener('click', () => setCurrentTopic(el.dataset.topicId));
+      });
+    }
+
+    function renderDetail() {
+      const wrap = document.getElementById('detailView');
+      const topic = getTopic(state.currentTopicId) || allTopics()[0];
+      if (!topic) return;
+      const status = getStatus(topic.id);
+      document.getElementById('globalStatusSelect').value = status;
+
+      wrap.innerHTML = `
+        <div class="hero">
+          <div>
+            <div style="color:var(--primary);font-weight:700;margin-bottom:8px;">${topic.sectionTitle}</div>
+            <h2>${highlight(topic.title, state.search)}</h2>
+            <p>${highlight(topic.summary, state.search)}</p>
+            <div class="status-row">
+              <span class="badge ${topic.examFocus ? 'exam' : ''}">${topic.examFocus ? '🎯 SJTU 高频关注' : '📘 理解 / 拓展主题'}</span>
+              <span class="badge">当前状态：${statusLabel(status)}</span>
+            </div>
+          </div>
+          <div class="hero-actions">
+            <button class="btn" data-status-set="unstarted">未学</button>
+            <button class="btn" data-status-set="learning">学习中</button>
+            <button class="btn" data-status-set="mastered">已掌握</button>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h3>① 四门课视角卡片</h3>
+          <div class="cards-grid">
+            ${Object.entries(coursesMeta).map(([key, meta]) => {
+              const course = topic.courses[key];
+              return `
+                <div class="course-card">
+                  <h4>${meta.label}</h4>
+                  <div class="positioning">定位：${course.positioning}</div>
+                  <div><strong>核心要点</strong></div>
+                  <ul>${course.bullets.map(item => `<li>${highlight(item, state.search)}</li>`).join('')}</ul>
+                  <div class="file-links">
+                    ${course.notes.map(rel => `<a class="file-link" href="${toVscodeUri(rel)}">📎 打开 ${rel.split('/').slice(-1)[0]}</a>`).join('')}
+                  </div>
+                  <div class="difficulty">难度：${course.difficulty}</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h3>② 相关资源快速入口</h3>
+          <div class="resource-grid">
+            ${renderResourceButton('📖','打开笔记',topic.resources.notes,'notes/ 对应章节优先打开 VSCode 文件链接')}
+            ${renderResourceButton('💻','打开练习文件',topic.resources.implementation,'implementations/ 中的代码骨架或示例')}
+            ${renderResourceButton('🎬','打开可视化',topic.resources.visualization,'visualizations/ 中的 HTML 页面')}
+            ${renderResourceButton('🎯','相关 LeetCode 题',topic.resources.leetcode,'leetcode/problems/ 对应题解文件')}
+            ${renderResourceButton('🔨','相关工程项目',topic.resources.project,'projects/ 中的可运行工程入口')}
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h3>③ 知识点关联图</h3>
+          <div class="graph-mini">
+            <div class="graph-col">${renderNodes(topic.dependencies.pre, '前置知识')}</div>
+            <div class="arrow">→</div>
+            <div class="graph-col"><div class="node current">${topic.title}</div></div>
+            <div class="arrow">→</div>
+            <div class="graph-col">${renderNodes(topic.dependencies.post, '后续知识')}</div>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h3>④ 学习建议</h3>
+          <div class="advice-grid">
+            <div class="advice-box">
+              <h4>SJTU 课程建议</h4>
+              <span class="tagline tag-sjtu">${topic.examFocus ? '期末高频考点' : '理解即可 / 进阶补充'}</span>
+              <div>${highlight(topic.advice.sjtu, state.search)}</div>
+            </div>
+            <div class="advice-box">
+              <h4>Stanford 课程建议</h4>
+              <span class="tagline tag-stanford">${/工程实践重点/.test(topic.advice.stanford) ? '工程实践重点' : '拓展阅读'}</span>
+              <div>${highlight(topic.advice.stanford, state.search)}</div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      wrap.querySelectorAll('[data-status-set]').forEach(btn => {
+        if (btn.dataset.statusSet === status) btn.classList.add('active');
+        btn.addEventListener('click', () => setStatus(topic.id, btn.dataset.statusSet));
+      });
+
+      wrap.querySelectorAll('[data-open-topic]').forEach(el => {
+        el.addEventListener('click', () => setCurrentTopic(el.dataset.openTopic));
+      });
+    }
+
+    function renderResourceButton(icon, label, items, subtitle) {
+      if (!items || !items.length) {
+        return `<div class="resource-btn disabled"><div class="icon">${icon}</div><div class="label">${label}</div><div class="sub">当前暂无直接映射资源</div></div>`;
+      }
+      const links = items.slice(0, 3).map(rel => {
+        const href = rel.endsWith('.html') ? toFileUri(rel) : toVscodeUri(rel);
+        return `<a style="color:var(--primary);text-decoration:none;display:block;" href="${href}">${rel.split('/').slice(-1)[0]}</a>`;
+      }).join('');
+      return `<div class="resource-btn"><div class="icon">${icon}</div><div class="label">${label}</div><div class="sub">${subtitle}<div style="margin-top:8px;">${links}</div></div></div>`;
+    }
+
+    function renderNodes(items, title) {
+      if (!items || !items.length) return `<div class="node">${title}<br/>暂无</div>`;
+      return items.map(name => {
+        const target = allTopics().find(t => t.title === name);
+        return `<div class="node" ${target ? `data-open-topic="${target.id}" style="cursor:pointer;"` : ''}>${name}</div>`;
+      }).join('');
+    }
+
+    function renderRecent() {
+      const container = document.getElementById('recentList');
+      const topics = state.recent.map(getTopic).filter(Boolean);
+      if (!topics.length) {
+        container.innerHTML = '<div class="empty" style="width:100%;">还没有访问记录，先从左侧点一个知识点开始。</div>';
+        return;
+      }
+      container.innerHTML = topics.map(topic => `<button class="recent-chip" data-topic-id="${topic.id}">${topic.title}</button>`).join('');
+      container.querySelectorAll('[data-topic-id]').forEach(btn => btn.addEventListener('click', () => setCurrentTopic(btn.dataset.topicId)));
+    }
+
+    function renderProgress() {
+      const topics = allTopics();
+      const mastered = topics.filter(t => getStatus(t.id) === 'mastered').length;
+      const learning = topics.filter(t => getStatus(t.id) === 'learning').length;
+      const percent = Math.round(((mastered + learning * 0.5) / topics.length) * 100);
+      document.getElementById('progressFill').style.width = `${percent}%`;
+      document.getElementById('progressText').textContent = `${percent}%`;
+      document.querySelector('.progress-box span').textContent = `📊 学习进度（掌握 ${mastered} / 学习中 ${learning}）`;
+    }
+
+    function renderGlobalGraph() {
+      const svg = document.getElementById('globalGraphSvg');
+      const topics = allTopics();
+      const sectionX = [120, 390, 660, 930, 1200, 390, 930, 1200];
+      const sectionY = [90, 90, 90, 90, 90, 520, 520, 520];
+      const coords = {};
+      const flatSections = sections;
+      let nodes = '';
+      let lines = '';
+
+      flatSections.forEach((section, sIndex) => {
+        const baseX = sIndex < 5 ? 120 + sIndex * 250 : 120 + (sIndex - 5) * 360;
+        const baseY = sIndex < 5 ? 90 : 520;
+        nodes += `<text x="${baseX}" y="${baseY - 28}" fill="var(--text)" font-size="18" font-weight="700">${section.title}</text>`;
+        section.topics.forEach((topic, tIndex) => {
+          const x = baseX;
+          const y = baseY + tIndex * 72;
+          coords[topic.title] = { x, y, id: topic.id, examFocus: topic.examFocus };
+        });
+      });
+
+      topics.forEach(topic => {
+        topic.dependencies.post.forEach(targetName => {
+          const a = coords[topic.title];
+          const b = coords[targetName];
+          if (!a || !b) return;
+          lines += `<line x1="${a.x + 170}" y1="${a.y + 22}" x2="${b.x}" y2="${b.y + 22}" stroke="${getCssVar('--accent')}" stroke-opacity="0.35" stroke-width="2" marker-end="url(#arrowhead)" />`;
+        });
+      });
+
+      topics.forEach(topic => {
+        const p = coords[topic.title];
+        const stroke = topic.examFocus ? '#f59e0b' : getCssVar('--node-border');
+        const fill = topic.id === state.currentTopicId ? getCssVar('--primary-soft') : getCssVar('--node');
+        nodes += `
+          <g class="graph-node" data-topic-id="${topic.id}" style="cursor:pointer;">
+            <rect x="${p.x}" y="${p.y}" width="170" height="44" rx="14" fill="${fill}" stroke="${stroke}" stroke-width="2"></rect>
+            <text x="${p.x + 85}" y="${p.y + 27}" fill="${getCssVar('--text')}" font-size="12" text-anchor="middle">${topic.title}</text>
+          </g>`;
+      });
+
+      svg.innerHTML = `
+        <defs>
+          <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="8" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" fill="${getCssVar('--accent')}" fill-opacity="0.45"></polygon>
+          </marker>
+        </defs>
+        ${lines}
+        ${nodes}
+      `;
+      svg.querySelectorAll('.graph-node').forEach(node => node.addEventListener('click', () => {
+        state.graphMode = false;
+        document.getElementById('graphToggleBtn').classList.remove('active');
+        setCurrentTopic(node.dataset.topicId);
+      }));
+    }
+
+    function getCssVar(name) {
+      return getComputedStyle(document.body).getPropertyValue(name).trim();
+    }
+
+    function renderAll() {
+      renderTree();
+      renderDetail();
+      renderRecent();
+      renderProgress();
+      renderGlobalGraph();
+      document.getElementById('detailView').style.display = state.graphMode ? 'none' : 'block';
+      document.getElementById('globalGraphView').style.display = state.graphMode ? 'block' : 'none';
+      document.getElementById('examModeBtn').classList.toggle('active', state.examMode);
+      document.getElementById('graphToggleBtn').classList.toggle('active', state.graphMode);
+    }
+
+    function initTheme() {
+      const stored = localStorage.getItem(STORAGE_KEYS.theme) || 'light';
+      if (stored === 'dark') document.body.classList.add('dark');
+      updateThemeBtn();
+    }
+
+    function updateThemeBtn() {
+      document.getElementById('themeToggleBtn').textContent = document.body.classList.contains('dark') ? '☀️ 浅色' : '🌙 深色';
+    }
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      state.search = e.target.value.trim();
+      renderAll();
+    });
+    document.getElementById('examModeBtn').addEventListener('click', () => {
+      state.examMode = !state.examMode;
+      renderAll();
+    });
+    document.getElementById('graphToggleBtn').addEventListener('click', () => {
+      state.graphMode = !state.graphMode;
+      renderAll();
+    });
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+      document.body.classList.toggle('dark');
+      localStorage.setItem(STORAGE_KEYS.theme, document.body.classList.contains('dark') ? 'dark' : 'light');
+      updateThemeBtn();
+      renderGlobalGraph();
+    });
+    document.getElementById('globalStatusSelect').addEventListener('change', (e) => setStatus(state.currentTopicId, e.target.value));
+
+    pushRecent(state.currentTopicId);
+    initTheme();
+    renderAll();
+  </script>
+</body>
+</html>

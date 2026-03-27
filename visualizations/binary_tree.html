@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>二叉树遍历可视化</title>
+  <style>
+    :root {
+      --bg: #020617;
+      --panel: rgba(15, 23, 42, 0.84);
+      --line: rgba(148, 163, 184, 0.18);
+      --text: #e5eefc;
+      --muted: #94a3b8;
+      --blue: #38bdf8;
+      --green: #22c55e;
+      --orange: #f59e0b;
+      --red: #ef4444;
+      --purple: #a78bfa;
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(circle at top right, rgba(56,189,248,.12), transparent 24%), linear-gradient(135deg, #020617, #0f172a 55%, #111827);
+    }
+    .container { max-width: 1360px; margin: 0 auto; padding: 28px; }
+    .hero, .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(8px);
+    }
+    .hero { padding: 24px 28px; margin-bottom: 20px; }
+    h1 { margin: 0 0 10px; font-size: 32px; }
+    .subtitle, .hint { color: var(--muted); line-height: 1.7; }
+    .layout { display: grid; grid-template-columns: 400px 1fr; gap: 20px; }
+    .panel { padding: 20px; }
+    .controls { display: grid; gap: 16px; }
+    .section-title { margin: 0 0 12px; font-size: 18px; }
+    label { display: grid; gap: 6px; color: #cbd5e1; font-size: 14px; }
+    input, textarea, select, button {
+      width: 100%; border: none; outline: none; border-radius: 12px; padding: 11px 12px; font-size: 14px;
+    }
+    input, textarea, select { background: rgba(30,41,59,.96); color: var(--text); border: 1px solid var(--line); }
+    textarea { min-height: 78px; resize: vertical; }
+    button { color: white; cursor: pointer; font-weight: 700; transition: transform .15s ease, opacity .15s ease; }
+    button:hover { transform: translateY(-1px); }
+    button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+    .primary { background: linear-gradient(135deg, #0ea5e9, #2563eb); }
+    .secondary { background: rgba(51,65,85,.96); }
+    .good { background: linear-gradient(135deg, #22c55e, #16a34a); }
+    .warn { background: linear-gradient(135deg, #f59e0b, #ea580c); }
+    .danger { background: linear-gradient(135deg, #ef4444, #dc2626); }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .triple { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .player { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+    .stat-card, .viz-box, .message-box, .legend, .steps-box, .seq-box {
+      background: rgba(15,23,42,.74); border: 1px solid var(--line); border-radius: 18px; padding: 16px;
+    }
+    .stat-label { color: var(--muted); font-size: 13px; }
+    .stat-value { margin-top: 6px; font-size: 25px; font-weight: 700; }
+    .chip-group { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .chip {
+      padding: 10px 8px; border-radius: 12px; background: rgba(30,41,59,.9); border: 1px solid var(--line);
+      color: #cbd5e1; text-align: center; cursor: pointer; font-weight: 700;
+    }
+    .chip.active { border-color: rgba(56,189,248,.45); background: rgba(56,189,248,.16); color: #7dd3fc; }
+    .viz-layout { display: grid; grid-template-columns: 1.4fr .9fr; gap: 16px; }
+    svg { width: 100%; height: 420px; border-radius: 16px; background: rgba(2,6,23,.35); }
+    .edge { stroke: rgba(148,163,184,.45); stroke-width: 2.5; }
+    .node-circle { fill: rgba(30,41,59,.98); stroke: rgba(148,163,184,.28); stroke-width: 2; transition: .25s ease; }
+    .node-text { fill: var(--text); font-size: 16px; font-weight: 700; text-anchor: middle; dominant-baseline: middle; }
+    .node-visit .node-circle { fill: rgba(56,189,248,.22); stroke: var(--blue); }
+    .node-current .node-circle { fill: rgba(245,158,11,.25); stroke: var(--orange); stroke-width: 3; }
+    .node-root .node-circle { stroke: var(--purple); }
+    .node-label { fill: #93c5fd; font-size: 12px; text-anchor: middle; }
+    .sequence-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .seq-item {
+      padding: 8px 12px; border-radius: 999px; background: rgba(30,41,59,.9); border: 1px solid var(--line); font-weight: 700;
+    }
+    .seq-item.active { background: rgba(56,189,248,.16); color: #7dd3fc; border-color: rgba(56,189,248,.45); }
+    .legend-items { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+    .tag { padding: 8px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+    .tag.current { background: rgba(245,158,11,.18); color: #fcd34d; }
+    .tag.visit { background: rgba(56,189,248,.18); color: #7dd3fc; }
+    .tag.root { background: rgba(167,139,250,.18); color: #c4b5fd; }
+    .complexity { font-weight: 700; color: #93c5fd; }
+    .steps-box ol { margin: 10px 0 0 18px; padding: 0; }
+    .steps-box li + li { margin-top: 8px; }
+    @media (max-width: 1120px) {
+      .layout, .viz-layout { grid-template-columns: 1fr; }
+      .chip-group { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <section class="hero">
+      <h1>二叉树遍历可视化</h1>
+      <div class="subtitle">支持通过 <strong>层序输入快速建树</strong> 或 <strong>手动为父节点添加左右孩子</strong>。可切换前序 / 中序 / 后序 / 层序遍历，并使用逐步动画观察访问顺序、树高和节点总数。</div>
+    </section>
+
+    <div class="layout">
+      <aside class="panel controls">
+        <div>
+          <h2 class="section-title">1. 初始化二叉树</h2>
+          <label>层序输入（逗号分隔，空节点用 null）
+            <textarea id="levelInput">A,B,C,D,E,null,F</textarea>
+          </label>
+          <button class="good" id="applyLevelBtn">按层序构建</button>
+        </div>
+
+        <div>
+          <h2 class="section-title">2. 手动构建</h2>
+          <div class="row">
+            <label>父节点值
+              <input id="parentValue" type="text" value="B" />
+            </label>
+            <label>新节点值
+              <input id="childValue" type="text" value="X" />
+            </label>
+          </div>
+          <div class="row" style="margin-top:10px;">
+            <label>插入位置
+              <select id="sideSelect">
+                <option value="left">左孩子</option>
+                <option value="right">右孩子</option>
+              </select>
+            </label>
+            <label>根节点值（空树时）
+              <input id="rootValue" type="text" value="A" />
+            </label>
+          </div>
+          <div class="row" style="margin-top:10px;">
+            <button class="primary" id="setRootBtn">设置/替换根节点</button>
+            <button class="warn" id="addChildBtn">添加孩子</button>
+          </div>
+        </div>
+
+        <div>
+          <h2 class="section-title">3. 遍历方式</h2>
+          <div class="chip-group" id="traversalGroup">
+            <div class="chip active" data-mode="preorder">前序</div>
+            <div class="chip" data-mode="inorder">中序</div>
+            <div class="chip" data-mode="postorder">后序</div>
+            <div class="chip" data-mode="levelorder">层序</div>
+          </div>
+          <button class="primary" id="startTraversalBtn" style="margin-top:10px;">开始遍历动画</button>
+          <button class="secondary" id="resetTreeBtn" style="margin-top:10px;">恢复默认树</button>
+        </div>
+
+        <div>
+          <h2 class="section-title">4. 动画控制</h2>
+          <label>动画速度
+            <select id="speedSelect">
+              <option value="1200">慢</option>
+              <option value="700" selected>中</option>
+              <option value="320">快</option>
+            </select>
+          </label>
+          <div class="player" style="margin-top:10px;">
+            <button class="secondary" id="playBtn">播放</button>
+            <button class="secondary" id="pauseBtn">暂停</button>
+            <button class="secondary" id="stepBtn">单步</button>
+            <button class="secondary" id="resetAnimBtn">重置</button>
+          </div>
+        </div>
+
+        <div class="legend">
+          <div><strong>图例说明</strong></div>
+          <div class="legend-items">
+            <span class="tag current">当前访问</span>
+            <span class="tag visit">已访问</span>
+            <span class="tag root">根节点</span>
+          </div>
+        </div>
+      </aside>
+
+      <main class="panel">
+        <div class="stats">
+          <div class="stat-card"><div class="stat-label">当前节点数</div><div class="stat-value" id="countStat">0</div></div>
+          <div class="stat-card"><div class="stat-label">树高</div><div class="stat-value" id="heightStat">0</div></div>
+          <div class="stat-card"><div class="stat-label">当前遍历</div><div class="stat-value" id="modeStat">前序</div></div>
+        </div>
+
+        <div class="viz-layout">
+          <div class="viz-box">
+            <div class="hint">树结构视图</div>
+            <svg id="treeSvg" viewBox="0 0 900 420"></svg>
+          </div>
+          <div class="seq-box">
+            <div><strong>访问序列（右侧实时更新）</strong></div>
+            <div class="hint" id="sequenceHint">尚未开始遍历。</div>
+            <div class="sequence-list" id="sequenceList"></div>
+          </div>
+        </div>
+
+        <div class="message-box" style="margin-top:16px;">
+          <div><strong>当前状态</strong></div>
+          <div class="hint" id="statusText">默认二叉树已加载，可开始遍历或手动构建。</div>
+          <div class="complexity" id="complexityText">时间复杂度提示：初始化为 O(n)</div>
+        </div>
+        <div class="steps-box" style="margin-top:16px;">
+          <div><strong>中文操作说明</strong></div>
+          <ol>
+            <li>可直接输入层序序列（如 A,B,C,null,D）快速构建二叉树。</li>
+            <li>也可以输入父节点值，手动添加左/右孩子，模拟“手动建树”。</li>
+            <li>点击不同遍历方式后开始动画，右侧会同步记录访问序列。</li>
+            <li>每次遍历结束会提示时间复杂度；统计区会实时显示树高与节点总数。</li>
+          </ol>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_LEVEL = ['A', 'B', 'C', 'D', 'E', null, 'F'];
+    let tree = buildTreeFromLevel(DEFAULT_LEVEL);
+    let snapshotTree = cloneTree(tree);
+    let steps = [];
+    let stepIndex = 0;
+    let playing = false;
+    let timer = null;
+    let traversalMode = 'preorder';
+
+    const el = {
+      levelInput: document.getElementById('levelInput'),
+      applyLevelBtn: document.getElementById('applyLevelBtn'),
+      parentValue: document.getElementById('parentValue'),
+      childValue: document.getElementById('childValue'),
+      sideSelect: document.getElementById('sideSelect'),
+      rootValue: document.getElementById('rootValue'),
+      setRootBtn: document.getElementById('setRootBtn'),
+      addChildBtn: document.getElementById('addChildBtn'),
+      traversalGroup: document.getElementById('traversalGroup'),
+      startTraversalBtn: document.getElementById('startTraversalBtn'),
+      resetTreeBtn: document.getElementById('resetTreeBtn'),
+      speedSelect: document.getElementById('speedSelect'),
+      playBtn: document.getElementById('playBtn'),
+      pauseBtn: document.getElementById('pauseBtn'),
+      stepBtn: document.getElementById('stepBtn'),
+      resetAnimBtn: document.getElementById('resetAnimBtn'),
+      treeSvg: document.getElementById('treeSvg'),
+      sequenceList: document.getElementById('sequenceList'),
+      sequenceHint: document.getElementById('sequenceHint'),
+      countStat: document.getElementById('countStat'),
+      heightStat: document.getElementById('heightStat'),
+      modeStat: document.getElementById('modeStat'),
+      statusText: document.getElementById('statusText'),
+      complexityText: document.getElementById('complexityText')
+    };
+
+    function createNode(value) {
+      return { value: String(value), left: null, right: null, id: `n${Math.random().toString(16).slice(2)}` };
+    }
+    function cloneTree(node) {
+      if (!node) return null;
+      return { value: node.value, id: node.id, left: cloneTree(node.left), right: cloneTree(node.right) };
+    }
+    function parseLevelInput(text) {
+      return text.split(',').map(v => v.trim()).map(v => (v === '' || /^null$/i.test(v) ? null : v));
+    }
+    function buildTreeFromLevel(values) {
+      if (!values.length || values[0] == null) return null;
+      const nodes = values.map(v => (v == null ? null : createNode(v)));
+      for (let i = 0; i < nodes.length; i++) {
+        if (!nodes[i]) continue;
+        const li = 2 * i + 1, ri = 2 * i + 2;
+        nodes[i].left = li < nodes.length ? nodes[li] : null;
+        nodes[i].right = ri < nodes.length ? nodes[ri] : null;
+      }
+      return nodes[0];
+    }
+    function flattenNodes(root) {
+      const arr = [];
+      (function dfs(node, depth = 0, parent = null, side = '') {
+        if (!node) return;
+        arr.push({ node, depth, parent, side });
+        dfs(node.left, depth + 1, node, 'L');
+        dfs(node.right, depth + 1, node, 'R');
+      })(root);
+      return arr;
+    }
+    function countNodes(node) { return node ? 1 + countNodes(node.left) + countNodes(node.right) : 0; }
+    function height(node) { return node ? 1 + Math.max(height(node.left), height(node.right)) : 0; }
+    function findNode(node, value) {
+      if (!node) return null;
+      if (node.value === value) return node;
+      return findNode(node.left, value) || findNode(node.right, value);
+    }
+    function treeToLevel(root) {
+      if (!root) return [];
+      const result = [];
+      const q = [root];
+      while (q.length) {
+        const cur = q.shift();
+        if (!cur) {
+          result.push(null);
+        } else {
+          result.push(cur.value);
+          q.push(cur.left);
+          q.push(cur.right);
+        }
+      }
+      while (result.length && result[result.length - 1] == null) result.pop();
+      return result;
+    }
+    function modeName(mode) {
+      return ({ preorder: '前序', inorder: '中序', postorder: '后序', levelorder: '层序' })[mode];
+    }
+    function makeStep(snapshot, meta = {}) {
+      return {
+        tree: cloneTree(snapshot),
+        currentId: meta.currentId || '',
+        visitedIds: [...(meta.visitedIds || [])],
+        sequence: [...(meta.sequence || [])],
+        message: meta.message || '',
+        complexity: meta.complexity || '时间复杂度提示：暂无'
+      };
+    }
+    function computeLayout(root) {
+      const rows = [];
+      (function collect(node, depth = 0) {
+        if (!node) return;
+        rows[depth] ||= [];
+        rows[depth].push(node);
+        collect(node.left, depth + 1);
+        collect(node.right, depth + 1);
+      })(root);
+      const pos = new Map();
+      rows.forEach((row, depth) => {
+        const gap = 900 / (row.length + 1);
+        row.forEach((node, idx) => pos.set(node.id, { x: gap * (idx + 1), y: 70 + depth * 100 }));
+      });
+      return pos;
+    }
+    function render(step = makeStep(tree, { message: '准备就绪' })) {
+      const root = step.tree;
+      const nodes = flattenNodes(root);
+      const pos = computeLayout(root);
+      el.treeSvg.innerHTML = '';
+      if (!root) {
+        el.treeSvg.innerHTML = '<text x="450" y="210" fill="#94a3b8" text-anchor="middle" font-size="20">当前为空树，请先构建根节点</text>';
+      } else {
+        nodes.forEach(({ node }) => {
+          if (node.left) {
+            const a = pos.get(node.id), b = pos.get(node.left.id);
+            const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            line.setAttribute('x1', a.x); line.setAttribute('y1', a.y + 26);
+            line.setAttribute('x2', b.x); line.setAttribute('y2', b.y - 26);
+            line.setAttribute('class', 'edge');
+            el.treeSvg.appendChild(line);
+          }
+          if (node.right) {
+            const a = pos.get(node.id), b = pos.get(node.right.id);
+            const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            line.setAttribute('x1', a.x); line.setAttribute('y1', a.y + 26);
+            line.setAttribute('x2', b.x); line.setAttribute('y2', b.y - 26);
+            line.setAttribute('class', 'edge');
+            el.treeSvg.appendChild(line);
+          }
+        });
+        nodes.forEach(({ node, side, parent }) => {
+          const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+          const classes = ['tree-node'];
+          if (node.id === root.id) classes.push('node-root');
+          if (step.visitedIds.includes(node.id)) classes.push('node-visit');
+          if (step.currentId === node.id) classes.push('node-current');
+          g.setAttribute('class', classes.join(' '));
+          const { x, y } = pos.get(node.id);
+          const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          circle.setAttribute('cx', x); circle.setAttribute('cy', y); circle.setAttribute('r', 28); circle.setAttribute('class', 'node-circle');
+          const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          text.setAttribute('x', x); text.setAttribute('y', y + 1); text.setAttribute('class', 'node-text'); text.textContent = node.value;
+          g.appendChild(circle); g.appendChild(text);
+          if (parent) {
+            const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            label.setAttribute('x', x); label.setAttribute('y', y - 36); label.setAttribute('class', 'node-label'); label.textContent = side;
+            g.appendChild(label);
+          }
+          el.treeSvg.appendChild(g);
+        });
+      }
+      el.sequenceList.innerHTML = '';
+      if (!step.sequence.length) {
+        el.sequenceHint.textContent = '尚未开始遍历。';
+      } else {
+        el.sequenceHint.textContent = `当前已访问 ${step.sequence.length} 个节点。`;
+        step.sequence.forEach((value, idx) => {
+          const item = document.createElement('div');
+          item.className = 'seq-item' + (idx === step.sequence.length - 1 ? ' active' : '');
+          item.textContent = value;
+          el.sequenceList.appendChild(item);
+        });
+      }
+      el.countStat.textContent = countNodes(root);
+      el.heightStat.textContent = height(root);
+      el.modeStat.textContent = modeName(traversalMode);
+      el.statusText.textContent = step.message;
+      el.complexityText.textContent = step.complexity;
+    }
+    function stopPlay() { playing = false; clearTimeout(timer); timer = null; }
+    function tick() {
+      if (!playing) return;
+      if (stepIndex >= steps.length) return stopPlay();
+      render(steps[stepIndex++]);
+      timer = setTimeout(tick, Number(el.speedSelect.value));
+    }
+    function play() { if (!steps.length || stepIndex >= steps.length) return; stopPlay(); playing = true; tick(); }
+    function queueSteps(local, finalTree) {
+      stopPlay();
+      steps = local;
+      stepIndex = 0;
+      tree = cloneTree(finalTree);
+      snapshotTree = cloneTree(finalTree);
+      render(steps[0]);
+      play();
+    }
+    function applyLevelTree(useDefault = false) {
+      const arr = useDefault ? DEFAULT_LEVEL : parseLevelInput(el.levelInput.value);
+      tree = buildTreeFromLevel(arr);
+      snapshotTree = cloneTree(tree);
+      steps = [];
+      stepIndex = 0;
+      stopPlay();
+      render(makeStep(tree, { message: '已按层序重建二叉树。', complexity: '时间复杂度提示：按层序建树为 O(n)' }));
+    }
+    function setRootNode() {
+      const value = el.rootValue.value.trim();
+      if (!value) return alert('请输入根节点值。');
+      tree = createNode(value);
+      snapshotTree = cloneTree(tree);
+      steps = []; stepIndex = 0; stopPlay();
+      render(makeStep(tree, { currentId: tree.id, message: `根节点已设置为 ${value}。`, complexity: '时间复杂度提示：设置根节点为 O(1)' }));
+    }
+    function addChild() {
+      const parentValue = el.parentValue.value.trim();
+      const childValue = el.childValue.value.trim();
+      if (!tree) return alert('当前为空树，请先设置根节点。');
+      if (!parentValue || !childValue) return alert('请输入父节点值和新节点值。');
+      const draft = cloneTree(tree);
+      const parent = findNode(draft, parentValue);
+      if (!parent) return alert('未找到指定父节点。');
+      const side = el.sideSelect.value;
+      if (parent[side]) return alert('该位置已有孩子节点，请先更换位置。');
+      parent[side] = createNode(childValue);
+      queueSteps([
+        makeStep(tree, { message: `已定位父节点 ${parentValue}，准备添加${side === 'left' ? '左' : '右'}孩子。`, complexity: '时间复杂度提示：查找父节点最坏 O(n)' }),
+        makeStep(draft, { currentId: parent[side].id, visitedIds: [parent.id], message: `添加成功：节点 ${childValue} 已成为 ${parentValue} 的${side === 'left' ? '左' : '右'}孩子。`, complexity: '时间复杂度提示：手动插入节点总复杂度最坏 O(n)' })
+      ], draft);
+    }
+    function generateTraversalSteps() {
+      if (!tree) return alert('当前为空树，请先构建二叉树。');
+      const draft = cloneTree(tree);
+      const local = [makeStep(draft, { message: `开始${modeName(traversalMode)}遍历。`, complexity: '时间复杂度提示：遍历全部节点为 O(n)' })];
+      const visitedIds = [];
+      const seq = [];
+      function visit(node, desc) {
+        visitedIds.push(node.id);
+        seq.push(node.value);
+        local.push(makeStep(draft, {
+          currentId: node.id,
+          visitedIds,
+          sequence: seq,
+          message: `${desc}：访问节点 ${node.value}。`,
+          complexity: '时间复杂度提示：遍历每个节点一次，总复杂度 O(n)'
+        }));
+      }
+      function preorder(node) { if (!node) return; visit(node, '前序'); preorder(node.left); preorder(node.right); }
+      function inorder(node) { if (!node) return; inorder(node.left); visit(node, '中序'); inorder(node.right); }
+      function postorder(node) { if (!node) return; postorder(node.left); postorder(node.right); visit(node, '后序'); }
+      function levelorder(node) {
+        const q = [node];
+        while (q.length) {
+          const cur = q.shift();
+          visit(cur, '层序');
+          if (cur.left) q.push(cur.left);
+          if (cur.right) q.push(cur.right);
+        }
+      }
+      ({ preorder, inorder, postorder, levelorder })[traversalMode](draft);
+      local.push(makeStep(draft, {
+        visitedIds,
+        sequence: seq,
+        message: `${modeName(traversalMode)}遍历完成，访问序列：${seq.join(' → ')}。`,
+        complexity: '时间复杂度提示：本次遍历总复杂度 O(n)'
+      }));
+      queueSteps(local, draft);
+    }
+
+    el.applyLevelBtn.addEventListener('click', () => applyLevelTree(false));
+    el.setRootBtn.addEventListener('click', setRootNode);
+    el.addChildBtn.addEventListener('click', addChild);
+    el.resetTreeBtn.addEventListener('click', () => { el.levelInput.value = DEFAULT_LEVEL.map(v => v ?? 'null').join(','); applyLevelTree(true); });
+    el.startTraversalBtn.addEventListener('click', generateTraversalSteps);
+    el.playBtn.addEventListener('click', play);
+    el.pauseBtn.addEventListener('click', stopPlay);
+    el.stepBtn.addEventListener('click', () => { stopPlay(); if (stepIndex < steps.length) render(steps[stepIndex++]); });
+    el.resetAnimBtn.addEventListener('click', () => {
+      stopPlay(); stepIndex = 0; tree = cloneTree(snapshotTree);
+      render(makeStep(tree, { message: '已重置到最近一次构建/操作完成后的树状态。', complexity: '时间复杂度提示：重置为 O(n)' }));
+    });
+    [...el.traversalGroup.querySelectorAll('.chip')].forEach(chip => {
+      chip.addEventListener('click', () => {
+        traversalMode = chip.dataset.mode;
+        [...el.traversalGroup.querySelectorAll('.chip')].forEach(c => c.classList.toggle('active', c === chip));
+        render(makeStep(tree, { message: `已切换到${modeName(traversalMode)}遍历。`, complexity: '时间复杂度提示：切换遍历模式为 O(1)' }));
+      });
+    });
+
+    render(makeStep(tree, { message: '默认二叉树已加载，可开始操作。', complexity: '时间复杂度提示：初始化为 O(n)' }));
+  </script>
+</body>
+</html>

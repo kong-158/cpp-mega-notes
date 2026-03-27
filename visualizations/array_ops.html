@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>数组操作可视化</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: rgba(15, 23, 42, 0.82);
+      --card: #111827;
+      --text: #e5eefc;
+      --muted: #94a3b8;
+      --primary: #38bdf8;
+      --accent: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --active: #a78bfa;
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+      background: linear-gradient(135deg, #020617, #0f172a 45%, #1e293b);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .container { max-width: 1240px; margin: 0 auto; padding: 28px; }
+    .hero, .panel {
+      background: var(--panel);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(8px);
+    }
+    .hero { padding: 24px 28px; margin-bottom: 20px; }
+    h1 { margin: 0 0 10px; font-size: 32px; }
+    .subtitle, .hint { color: var(--muted); line-height: 1.7; }
+    .layout { display: grid; grid-template-columns: 380px 1fr; gap: 20px; }
+    .panel { padding: 20px; }
+    .controls { display: grid; gap: 16px; }
+    .section-title { font-size: 18px; margin: 0 0 12px; }
+    .field-group { display: grid; gap: 10px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label { font-size: 14px; color: #cbd5e1; display: grid; gap: 6px; }
+    input, select, button, textarea {
+      width: 100%; border: none; outline: none; border-radius: 12px;
+      padding: 11px 12px; font-size: 14px;
+    }
+    textarea, input, select {
+      background: rgba(30, 41, 59, 0.95); color: var(--text);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    textarea { min-height: 74px; resize: vertical; }
+    button {
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      color: white; cursor: pointer; font-weight: 600;
+      transition: transform .15s ease, opacity .15s ease;
+    }
+    button.secondary { background: rgba(51, 65, 85, 0.95); }
+    button.warn { background: linear-gradient(135deg, #f59e0b, #ea580c); }
+    button.good { background: linear-gradient(135deg, #22c55e, #16a34a); }
+    button:hover { transform: translateY(-1px); }
+    button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+    .action-buttons, .player-buttons { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .player-buttons { grid-template-columns: repeat(4, 1fr); }
+    .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 18px; }
+    .stat-card {
+      background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(148,163,184,.18);
+      border-radius: 16px; padding: 14px;
+    }
+    .stat-label { color: var(--muted); font-size: 13px; }
+    .stat-value { font-size: 26px; font-weight: 700; margin-top: 6px; }
+    .visual-area { min-height: 420px; display: grid; gap: 16px; }
+    .array-wrap {
+      background: rgba(15, 23, 42, 0.72); border-radius: 18px; padding: 18px;
+      border: 1px solid rgba(148, 163, 184, 0.15);
+    }
+    .array-track {
+      display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; min-height: 150px;
+    }
+    .cell-box { display: grid; gap: 8px; justify-items: center; }
+    .cell {
+      width: 82px; height: 82px; border-radius: 18px; display: flex; align-items: center; justify-content: center;
+      background: rgba(30, 41, 59, 0.98); border: 2px solid rgba(148,163,184,.25); font-size: 24px; font-weight: 700;
+      position: relative; transition: transform .35s ease, background .25s ease, border-color .25s ease, box-shadow .25s ease;
+    }
+    .cell.index-empty::after {
+      content: "空"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      color: #64748b; font-size: 16px; font-weight: 500;
+    }
+    .cell.active { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(56,189,248,.18); transform: translateY(-6px); }
+    .cell.move { border-color: var(--warn); background: rgba(120, 53, 15, .95); }
+    .cell.insert { border-color: var(--accent); background: rgba(20, 83, 45, .95); }
+    .cell.delete { border-color: var(--danger); background: rgba(127, 29, 29, .96); }
+    .cell.found { border-color: #facc15; background: rgba(113, 63, 18, .96); }
+    .index { color: var(--muted); font-size: 13px; }
+    .message-box, .legend, .steps-box {
+      background: rgba(15, 23, 42, .72); border: 1px solid rgba(148,163,184,.15); border-radius: 16px; padding: 16px;
+    }
+    .legend-items { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+    .tag { padding: 8px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+    .tag.active { background: rgba(56,189,248,.18); color: #7dd3fc; }
+    .tag.move { background: rgba(245,158,11,.18); color: #fbbf24; }
+    .tag.insert { background: rgba(34,197,94,.18); color: #86efac; }
+    .tag.delete { background: rgba(239,68,68,.18); color: #fca5a5; }
+    .tag.found { background: rgba(250,204,21,.18); color: #fde68a; }
+    .steps-box ol { margin: 10px 0 0 18px; padding: 0; color: #dbeafe; }
+    .steps-box li + li { margin-top: 8px; }
+    .complexity { font-weight: 700; color: #93c5fd; }
+    @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <section class="hero">
+      <h1>数组操作可视化</h1>
+      <div class="subtitle">支持数组 <strong>插入（指定位置）</strong>、<strong>删除</strong>、<strong>查找</strong> 的逐步动画演示。你可以修改初始数组，控制速度，暂停、单步执行或重置动画，并观察数组长度与容量变化。</div>
+    </section>
+
+    <div class="layout">
+      <aside class="panel controls">
+        <div>
+          <h2 class="section-title">1. 初始化数据</h2>
+          <div class="field-group">
+            <label>初始数组（逗号分隔）
+              <textarea id="initialData">3,8,12,21,34</textarea>
+            </label>
+            <label>初始容量
+              <input id="initialCapacity" type="number" min="1" value="8" />
+            </label>
+            <button class="good" id="applyInitialBtn">应用初始数据</button>
+          </div>
+        </div>
+
+        <div>
+          <h2 class="section-title">2. 执行操作</h2>
+          <div class="field-group">
+            <div class="row">
+              <label>目标位置
+                <input id="positionInput" type="number" min="0" value="2" />
+              </label>
+              <label>元素值
+                <input id="valueInput" type="text" value="99" />
+              </label>
+            </div>
+            <label>查找值
+              <input id="searchInput" type="text" value="21" />
+            </label>
+            <div class="action-buttons">
+              <button id="insertBtn">插入</button>
+              <button class="warn" id="deleteBtn">删除</button>
+              <button class="secondary" id="searchBtn">查找</button>
+              <button class="secondary" id="resetDataBtn">恢复默认数据</button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <h2 class="section-title">3. 动画控制</h2>
+          <div class="field-group">
+            <label>动画速度
+              <select id="speedSelect">
+                <option value="1100">慢</option>
+                <option value="700" selected>中</option>
+                <option value="320">快</option>
+              </select>
+            </label>
+            <div class="player-buttons">
+              <button class="secondary" id="playBtn">播放</button>
+              <button class="secondary" id="pauseBtn">暂停</button>
+              <button class="secondary" id="stepBtn">单步</button>
+              <button class="secondary" id="resetAnimBtn">重置</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="legend">
+          <div><strong>颜色说明</strong></div>
+          <div class="legend-items">
+            <span class="tag active">当前处理</span>
+            <span class="tag move">元素移动</span>
+            <span class="tag insert">新插入</span>
+            <span class="tag delete">待删除</span>
+            <span class="tag found">查找成功</span>
+          </div>
+        </div>
+      </aside>
+
+      <main class="panel">
+        <div class="stats">
+          <div class="stat-card"><div class="stat-label">当前长度</div><div class="stat-value" id="lengthStat">0</div></div>
+          <div class="stat-card"><div class="stat-label">当前容量</div><div class="stat-value" id="capacityStat">0</div></div>
+        </div>
+
+        <div class="visual-area">
+          <div class="array-wrap">
+            <div class="array-track" id="arrayTrack"></div>
+          </div>
+          <div class="message-box">
+            <div><strong>当前状态</strong></div>
+            <div class="hint" id="statusText">准备就绪：请先设置初始数组或直接点击某个操作按钮。</div>
+            <div class="complexity" id="complexityText">时间复杂度提示：暂无</div>
+          </div>
+          <div class="steps-box">
+            <div><strong>中文操作说明</strong></div>
+            <ol>
+              <li>在左侧输入初始数组和容量，点击“应用初始数据”。</li>
+              <li>选择插入、删除或查找操作，系统会自动生成逐步动画。</li>
+              <li>可使用“暂停 / 单步 / 重置”仔细观察每一步状态变化。</li>
+              <li>插入时若长度等于容量，会先演示容量扩容，再展示元素右移过程。</li>
+            </ol>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const defaultState = { data: [3, 8, 12, 21, 34], capacity: 8 };
+    let data = [...defaultState.data];
+    let capacity = defaultState.capacity;
+    let initialSnapshot = { data: [...data], capacity };
+    let steps = [];
+    let stepIndex = 0;
+    let playing = false;
+    let timer = null;
+
+    const el = {
+      initialData: document.getElementById('initialData'),
+      initialCapacity: document.getElementById('initialCapacity'),
+      positionInput: document.getElementById('positionInput'),
+      valueInput: document.getElementById('valueInput'),
+      searchInput: document.getElementById('searchInput'),
+      speedSelect: document.getElementById('speedSelect'),
+      applyInitialBtn: document.getElementById('applyInitialBtn'),
+      insertBtn: document.getElementById('insertBtn'),
+      deleteBtn: document.getElementById('deleteBtn'),
+      searchBtn: document.getElementById('searchBtn'),
+      resetDataBtn: document.getElementById('resetDataBtn'),
+      playBtn: document.getElementById('playBtn'),
+      pauseBtn: document.getElementById('pauseBtn'),
+      stepBtn: document.getElementById('stepBtn'),
+      resetAnimBtn: document.getElementById('resetAnimBtn'),
+      arrayTrack: document.getElementById('arrayTrack'),
+      lengthStat: document.getElementById('lengthStat'),
+      capacityStat: document.getElementById('capacityStat'),
+      statusText: document.getElementById('statusText'),
+      complexityText: document.getElementById('complexityText')
+    };
+
+    function parseInputArray(text) {
+      return text.split(',').map(s => s.trim()).filter(Boolean);
+    }
+
+    function makeStep(snapshot, meta = {}) {
+      return {
+        snapshot: [...snapshot],
+        capacity: meta.capacity ?? capacity,
+        activeIndex: meta.activeIndex ?? -1,
+        moveIndex: meta.moveIndex ?? -1,
+        insertIndex: meta.insertIndex ?? -1,
+        deleteIndex: meta.deleteIndex ?? -1,
+        foundIndex: meta.foundIndex ?? -1,
+        message: meta.message ?? '',
+        complexity: meta.complexity ?? '时间复杂度提示：暂无'
+      };
+    }
+
+    function render(step = makeStep(data, { capacity, message: '准备就绪', complexity: '时间复杂度提示：暂无' })) {
+      el.arrayTrack.innerHTML = '';
+      const total = Math.max(step.capacity, step.snapshot.length);
+      for (let i = 0; i < total; i++) {
+        const value = step.snapshot[i];
+        const box = document.createElement('div');
+        box.className = 'cell-box';
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        if (value === undefined) cell.classList.add('index-empty');
+        else cell.textContent = value;
+        if (i === step.activeIndex) cell.classList.add('active');
+        if (i === step.moveIndex) cell.classList.add('move');
+        if (i === step.insertIndex) cell.classList.add('insert');
+        if (i === step.deleteIndex) cell.classList.add('delete');
+        if (i === step.foundIndex) cell.classList.add('found');
+        const index = document.createElement('div');
+        index.className = 'index';
+        index.textContent = `索引 ${i}`;
+        box.appendChild(cell);
+        box.appendChild(index);
+        el.arrayTrack.appendChild(box);
+      }
+      el.lengthStat.textContent = step.snapshot.length;
+      el.capacityStat.textContent = step.capacity;
+      el.statusText.textContent = step.message;
+      el.complexityText.textContent = step.complexity;
+    }
+
+    function stopAutoPlay() {
+      playing = false;
+      if (timer) clearTimeout(timer);
+      timer = null;
+    }
+
+    function playbackTick() {
+      if (!playing) return;
+      if (stepIndex >= steps.length) {
+        stopAutoPlay();
+        return;
+      }
+      render(steps[stepIndex++]);
+      timer = setTimeout(playbackTick, Number(el.speedSelect.value));
+    }
+
+    function startPlayback() {
+      if (!steps.length || stepIndex >= steps.length) return;
+      stopAutoPlay();
+      playing = true;
+      playbackTick();
+    }
+
+    function resetAnimation() {
+      stopAutoPlay();
+      stepIndex = 0;
+      if (steps.length) render(steps[0]);
+      else render(makeStep(data, { capacity, message: '动画已重置。', complexity: '时间复杂度提示：暂无' }));
+    }
+
+    function commitNewState(newData, newCapacity) {
+      data = [...newData];
+      capacity = newCapacity;
+      initialSnapshot = { data: [...data], capacity };
+    }
+
+    function queueAndPlay(newSteps, finalData, finalCapacity) {
+      stopAutoPlay();
+      steps = newSteps;
+      stepIndex = 0;
+      commitNewState(finalData, finalCapacity);
+      render(steps[0]);
+      startPlayback();
+    }
+
+    function buildInsertSteps() {
+      const arr = [...data];
+      const pos = Number(el.positionInput.value);
+      const value = el.valueInput.value.trim();
+      if (!value) return alert('请输入要插入的元素值。');
+      if (!Number.isInteger(pos) || pos < 0 || pos > arr.length) return alert('插入位置必须在 0 到当前长度之间。');
+
+      const localSteps = [makeStep(arr, { capacity, activeIndex: pos, message: `准备在索引 ${pos} 插入元素 ${value}。`, complexity: '时间复杂度提示：插入平均/最坏 O(n)' })];
+      let cap = capacity;
+      if (arr.length >= cap) {
+        cap = Math.max(1, cap * 2);
+        localSteps.push(makeStep(arr, { capacity: cap, message: `容量不足，触发扩容：${capacity} → ${cap}。`, complexity: '时间复杂度提示：扩容拷贝为 O(n)' }));
+      }
+      arr.push(undefined);
+      for (let i = arr.length - 1; i > pos; i--) {
+        arr[i] = arr[i - 1];
+        localSteps.push(makeStep(arr.filter(v => v !== undefined), {
+          capacity: cap,
+          activeIndex: i - 1,
+          moveIndex: i,
+          message: `元素 ${arr[i]} 从索引 ${i - 1} 向右移动到索引 ${i}。`,
+          complexity: '时间复杂度提示：元素后移阶段为 O(n)'
+        }));
+      }
+      arr[pos] = value;
+      const finalArr = arr.filter(v => v !== undefined);
+      localSteps.push(makeStep(finalArr, { capacity: cap, insertIndex: pos, message: `插入完成：元素 ${value} 已放入索引 ${pos}。`, complexity: '时间复杂度提示：插入总复杂度 O(n)' }));
+      queueAndPlay(localSteps, finalArr, cap);
+    }
+
+    function buildDeleteSteps() {
+      const arr = [...data];
+      const pos = Number(el.positionInput.value);
+      if (!arr.length) return alert('数组为空，无法删除。');
+      if (!Number.isInteger(pos) || pos < 0 || pos >= arr.length) return alert('删除位置必须在有效索引范围内。');
+
+      const localSteps = [makeStep(arr, { capacity, deleteIndex: pos, message: `准备删除索引 ${pos} 的元素 ${arr[pos]}。`, complexity: '时间复杂度提示：删除平均/最坏 O(n)' })];
+      for (let i = pos; i < arr.length - 1; i++) {
+        arr[i] = arr[i + 1];
+        localSteps.push(makeStep(arr.slice(0, arr.length - 1), {
+          capacity,
+          activeIndex: i + 1,
+          moveIndex: i,
+          message: `后续元素左移：将原索引 ${i + 1} 的元素补到索引 ${i}。`,
+          complexity: '时间复杂度提示：删除后的搬移阶段为 O(n)'
+        }));
+      }
+      const removed = arr.pop();
+      localSteps.push(makeStep(arr, { capacity, message: `删除完成，当前尾部空出（移除过程结束）。`, complexity: '时间复杂度提示：删除总复杂度 O(n)' }));
+      queueAndPlay(localSteps, arr, capacity);
+    }
+
+    function buildSearchSteps() {
+      const arr = [...data];
+      const target = el.searchInput.value.trim();
+      if (!target) return alert('请输入要查找的值。');
+      const localSteps = [];
+      let found = -1;
+      for (let i = 0; i < arr.length; i++) {
+        localSteps.push(makeStep(arr, { capacity, activeIndex: i, message: `正在比较索引 ${i}：${arr[i]} ${arr[i] === target ? '==' : '!='} ${target}`, complexity: '时间复杂度提示：顺序查找最坏 O(n)' }));
+        if (arr[i] === target) {
+          found = i;
+          localSteps.push(makeStep(arr, { capacity, foundIndex: i, message: `查找成功：元素 ${target} 位于索引 ${i}。`, complexity: '时间复杂度提示：本次查找复杂度 O(i)' }));
+          break;
+        }
+      }
+      if (found === -1) localSteps.push(makeStep(arr, { capacity, message: `查找结束：数组中不存在元素 ${target}。`, complexity: '时间复杂度提示：顺序查找最坏 O(n)' }));
+      queueAndPlay(localSteps, arr, capacity);
+    }
+
+    function applyInitialData(fromDefault = false) {
+      const parsed = fromDefault ? [...defaultState.data] : parseInputArray(el.initialData.value);
+      const capInput = Number(fromDefault ? defaultState.capacity : el.initialCapacity.value);
+      if (capInput < parsed.length || capInput < 1) return alert('容量必须大于等于数组长度，且至少为 1。');
+      data = parsed;
+      capacity = capInput;
+      initialSnapshot = { data: [...data], capacity };
+      steps = [];
+      stepIndex = 0;
+      stopAutoPlay();
+      render(makeStep(data, { capacity, message: '初始数组已更新，可以开始操作。', complexity: '时间复杂度提示：初始化为 O(n)' }));
+    }
+
+    el.applyInitialBtn.addEventListener('click', () => applyInitialData(false));
+    el.resetDataBtn.addEventListener('click', () => {
+      el.initialData.value = defaultState.data.join(',');
+      el.initialCapacity.value = defaultState.capacity;
+      applyInitialData(true);
+    });
+    el.insertBtn.addEventListener('click', buildInsertSteps);
+    el.deleteBtn.addEventListener('click', buildDeleteSteps);
+    el.searchBtn.addEventListener('click', buildSearchSteps);
+    el.playBtn.addEventListener('click', startPlayback);
+    el.pauseBtn.addEventListener('click', stopAutoPlay);
+    el.stepBtn.addEventListener('click', () => {
+      stopAutoPlay();
+      if (!steps.length) return;
+      if (stepIndex < steps.length) render(steps[stepIndex++]);
+    });
+    el.resetAnimBtn.addEventListener('click', () => {
+      stopAutoPlay();
+      data = [...initialSnapshot.data];
+      capacity = initialSnapshot.capacity;
+      stepIndex = 0;
+      render(makeStep(data, { capacity, message: '已重置到最近一次操作前/初始化后的状态。', complexity: '时间复杂度提示：重置为 O(n)' }));
+    });
+
+    render(makeStep(data, { capacity, message: '默认数组已加载，可直接开始演示。', complexity: '时间复杂度提示：初始化为 O(n)' }));
+  </script>
+</body>
+</html>

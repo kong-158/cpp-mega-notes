@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>堆可视化</title>
+  <style>
+    :root {
+      --bg: #020617;
+      --panel: rgba(15, 23, 42, 0.84);
+      --line: rgba(148, 163, 184, 0.18);
+      --text: #e5eefc;
+      --muted: #94a3b8;
+      --blue: #38bdf8;
+      --green: #22c55e;
+      --orange: #f59e0b;
+      --red: #ef4444;
+      --purple: #a78bfa;
+      --shadow: 0 18px 40px rgba(0,0,0,.28);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--text);
+      font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(circle at top right, rgba(167,139,250,.12), transparent 24%), linear-gradient(135deg, #020617, #0f172a 55%, #111827);
+    }
+    .container { max-width: 1380px; margin: 0 auto; padding: 28px; }
+    .hero, .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); backdrop-filter: blur(8px); }
+    .hero { padding: 24px 28px; margin-bottom: 20px; }
+    h1 { margin: 0 0 10px; font-size: 32px; }
+    .subtitle, .hint { color: var(--muted); line-height: 1.7; }
+    .layout { display: grid; grid-template-columns: 400px 1fr; gap: 20px; }
+    .panel { padding: 20px; }
+    .controls { display: grid; gap: 16px; }
+    .section-title { margin: 0 0 12px; font-size: 18px; }
+    label { display: grid; gap: 6px; color: #cbd5e1; font-size: 14px; }
+    input, textarea, select, button { width: 100%; border: none; outline: none; border-radius: 12px; padding: 11px 12px; font-size: 14px; }
+    input, textarea, select { background: rgba(30,41,59,.96); color: var(--text); border: 1px solid var(--line); }
+    textarea { min-height: 78px; resize: vertical; }
+    button { color: white; cursor: pointer; font-weight: 700; transition: transform .15s ease, opacity .15s ease; }
+    button:hover { transform: translateY(-1px); }
+    button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+    .primary { background: linear-gradient(135deg, #0ea5e9, #2563eb); }
+    .secondary { background: rgba(51,65,85,.96); }
+    .good { background: linear-gradient(135deg, #22c55e, #16a34a); }
+    .warn { background: linear-gradient(135deg, #f59e0b, #ea580c); }
+    .danger { background: linear-gradient(135deg, #ef4444, #dc2626); }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .triple { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .player { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .toggle { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .toggle button.active { background: rgba(56,189,248,.16); border: 1px solid rgba(56,189,248,.45); color: #7dd3fc; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+    .stat-card, .viz-box, .message-box, .legend, .steps-box, .array-box {
+      background: rgba(15,23,42,.74); border: 1px solid var(--line); border-radius: 18px; padding: 16px;
+    }
+    .stat-label { color: var(--muted); font-size: 13px; }
+    .stat-value { margin-top: 6px; font-size: 25px; font-weight: 700; }
+    .viz-layout { display: grid; gap: 16px; }
+    svg { width: 100%; height: 390px; border-radius: 16px; background: rgba(2,6,23,.35); }
+    .edge { stroke: rgba(148,163,184,.45); stroke-width: 2.5; }
+    .node-circle { fill: rgba(30,41,59,.98); stroke: rgba(148,163,184,.28); stroke-width: 2; }
+    .node-text { fill: var(--text); font-size: 16px; font-weight: 700; text-anchor: middle; dominant-baseline: middle; }
+    .node-active .node-circle { fill: rgba(56,189,248,.18); stroke: var(--blue); }
+    .node-compare .node-circle { fill: rgba(245,158,11,.24); stroke: var(--orange); }
+    .node-swap .node-circle { fill: rgba(34,197,94,.2); stroke: var(--green); }
+    .node-root .node-circle { stroke: var(--purple); }
+    .array-track { display: flex; flex-wrap: wrap; gap: 12px; }
+    .cell-box { display: grid; gap: 8px; justify-items: center; }
+    .cell {
+      width: 80px; height: 80px; border-radius: 18px; display: flex; align-items: center; justify-content: center;
+      background: rgba(30,41,59,.98); border: 2px solid rgba(148,163,184,.25); font-size: 22px; font-weight: 700;
+    }
+    .cell.active { border-color: var(--blue); box-shadow: 0 0 0 4px rgba(56,189,248,.18); }
+    .cell.compare { border-color: var(--orange); background: rgba(120,53,15,.95); }
+    .cell.swap { border-color: var(--green); background: rgba(20,83,45,.95); }
+    .index { color: var(--muted); font-size: 13px; }
+    .legend-items { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+    .tag { padding: 8px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+    .tag.active { background: rgba(56,189,248,.18); color: #7dd3fc; }
+    .tag.compare { background: rgba(245,158,11,.18); color: #fcd34d; }
+    .tag.swap { background: rgba(34,197,94,.18); color: #86efac; }
+    .tag.root { background: rgba(167,139,250,.18); color: #c4b5fd; }
+    .complexity { font-weight: 700; color: #93c5fd; }
+    .steps-box ol { margin: 10px 0 0 18px; padding: 0; }
+    .steps-box li + li { margin-top: 8px; }
+    @media (max-width: 1120px) { .layout { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <section class="hero">
+      <h1>堆（Heap）可视化</h1>
+      <div class="subtitle">同时展示 <strong>树形结构视图</strong> 与 <strong>底层数组视图</strong>。支持 <strong>插入（sift up）</strong>、<strong>删除堆顶（sift down）</strong>、<strong>建堆（heapify）</strong>，并可在 <strong>最大堆 / 最小堆</strong> 间切换。</div>
+    </section>
+
+    <div class="layout">
+      <aside class="panel controls">
+        <div>
+          <h2 class="section-title">1. 初始化堆数据</h2>
+          <label>初始数组（逗号分隔）
+            <textarea id="initialData">42,29,18,14,7,18,12,11</textarea>
+          </label>
+          <button class="good" id="applyInitialBtn">应用初始数组</button>
+        </div>
+
+        <div>
+          <h2 class="section-title">2. 堆类型切换</h2>
+          <div class="toggle">
+            <button class="secondary active" id="maxHeapBtn">最大堆</button>
+            <button class="secondary" id="minHeapBtn">最小堆</button>
+          </div>
+        </div>
+
+        <div>
+          <h2 class="section-title">3. 堆操作</h2>
+          <div class="row">
+            <label>插入值
+              <input id="insertValue" type="number" value="55" />
+            </label>
+            <label>说明
+              <input type="text" value="插入后会自动执行 sift up" disabled />
+            </label>
+          </div>
+          <div class="triple" style="margin-top:10px;">
+            <button class="primary" id="insertBtn">插入</button>
+            <button class="danger" id="deleteTopBtn">删除堆顶</button>
+            <button class="warn" id="heapifyBtn">建堆</button>
+          </div>
+          <button class="secondary" id="resetDefaultBtn" style="margin-top:10px;">恢复默认数据</button>
+        </div>
+
+        <div>
+          <h2 class="section-title">4. 动画控制</h2>
+          <label>动画速度
+            <select id="speedSelect">
+              <option value="1200">慢</option>
+              <option value="700" selected>中</option>
+              <option value="320">快</option>
+            </select>
+          </label>
+          <div class="player" style="margin-top:10px;">
+            <button class="secondary" id="playBtn">播放</button>
+            <button class="secondary" id="pauseBtn">暂停</button>
+            <button class="secondary" id="stepBtn">单步</button>
+            <button class="secondary" id="resetAnimBtn">重置</button>
+          </div>
+        </div>
+
+        <div class="legend">
+          <div><strong>同步高亮说明</strong></div>
+          <div class="legend-items">
+            <span class="tag active">当前元素</span>
+            <span class="tag compare">比较对象</span>
+            <span class="tag swap">交换中的元素</span>
+            <span class="tag root">堆顶</span>
+          </div>
+        </div>
+      </aside>
+
+      <main class="panel">
+        <div class="stats">
+          <div class="stat-card"><div class="stat-label">当前堆大小</div><div class="stat-value" id="sizeStat">0</div></div>
+          <div class="stat-card"><div class="stat-label">堆类型</div><div class="stat-value" id="typeStat">最大堆</div></div>
+          <div class="stat-card"><div class="stat-label">堆顶元素</div><div class="stat-value" id="topStat">-</div></div>
+        </div>
+
+        <div class="viz-layout">
+          <div class="viz-box">
+            <div class="hint">树形结构视图</div>
+            <svg id="treeSvg" viewBox="0 0 900 390"></svg>
+          </div>
+          <div class="array-box">
+            <div><strong>底层数组视图</strong></div>
+            <div class="hint">树节点和数组下标会同步高亮。</div>
+            <div class="array-track" id="arrayTrack" style="margin-top:12px;"></div>
+          </div>
+        </div>
+
+        <div class="message-box" style="margin-top:16px;">
+          <div><strong>当前状态</strong></div>
+          <div class="hint" id="statusText">默认堆数据已加载，可开始操作。</div>
+          <div class="complexity" id="complexityText">时间复杂度提示：初始化展示为 O(n)</div>
+        </div>
+        <div class="steps-box" style="margin-top:16px;">
+          <div><strong>中文操作说明</strong></div>
+          <ol>
+            <li>可自由输入数组，然后点击“应用初始数组”。</li>
+            <li>点击“建堆”会从最后一个非叶子节点开始 heapify，逐步调整为合法堆。</li>
+            <li>插入操作会先将元素放到数组末尾，再执行 sift up；删除堆顶会把最后元素换到顶部，再执行 sift down。</li>
+            <li>切换最大堆/最小堆后，建议再次点击“建堆”，观察不同比较规则下的调整过程。</li>
+          </ol>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULTS = [42, 29, 18, 14, 7, 18, 12, 11];
+    let heap = [...DEFAULTS];
+    let heapType = 'max';
+    let snapshotHeap = [...heap];
+    let steps = [];
+    let stepIndex = 0;
+    let playing = false;
+    let timer = null;
+
+    const el = {
+      initialData: document.getElementById('initialData'),
+      applyInitialBtn: document.getElementById('applyInitialBtn'),
+      maxHeapBtn: document.getElementById('maxHeapBtn'),
+      minHeapBtn: document.getElementById('minHeapBtn'),
+      insertValue: document.getElementById('insertValue'),
+      insertBtn: document.getElementById('insertBtn'),
+      deleteTopBtn: document.getElementById('deleteTopBtn'),
+      heapifyBtn: document.getElementById('heapifyBtn'),
+      resetDefaultBtn: document.getElementById('resetDefaultBtn'),
+      speedSelect: document.getElementById('speedSelect'),
+      playBtn: document.getElementById('playBtn'),
+      pauseBtn: document.getElementById('pauseBtn'),
+      stepBtn: document.getElementById('stepBtn'),
+      resetAnimBtn: document.getElementById('resetAnimBtn'),
+      treeSvg: document.getElementById('treeSvg'),
+      arrayTrack: document.getElementById('arrayTrack'),
+      sizeStat: document.getElementById('sizeStat'),
+      typeStat: document.getElementById('typeStat'),
+      topStat: document.getElementById('topStat'),
+      statusText: document.getElementById('statusText'),
+      complexityText: document.getElementById('complexityText')
+    };
+
+    function parseNums(text) { return text.split(',').map(v => v.trim()).filter(Boolean).map(Number).filter(v => !Number.isNaN(v)); }
+    function better(a, b) { return heapType === 'max' ? a > b : a < b; }
+    function typeName() { return heapType === 'max' ? '最大堆' : '最小堆'; }
+    function makeStep(arr, meta = {}) {
+      return {
+        heap: [...arr],
+        active: meta.active ?? -1,
+        compare: meta.compare ?? -1,
+        swaps: [...(meta.swaps || [])],
+        message: meta.message || '',
+        complexity: meta.complexity || '时间复杂度提示：暂无'
+      };
+    }
+    function positions(length) {
+      const out = [];
+      for (let i = 0; i < length; i++) {
+        const depth = Math.floor(Math.log2(i + 1));
+        const first = 2 ** depth - 1;
+        const idx = i - first;
+        const count = 2 ** depth;
+        out.push({ x: 900 * ((idx + 1) / (count + 1)), y: 60 + depth * 90 });
+      }
+      return out;
+    }
+    function render(step = makeStep(heap, { message: '准备就绪' })) {
+      const arr = step.heap;
+      const pos = positions(arr.length);
+      el.treeSvg.innerHTML = '';
+      if (!arr.length) {
+        el.treeSvg.innerHTML = '<text x="450" y="195" fill="#94a3b8" text-anchor="middle" font-size="20">当前堆为空</text>';
+      } else {
+        for (let i = 0; i < arr.length; i++) {
+          const li = i * 2 + 1, ri = i * 2 + 2;
+          if (li < arr.length) drawLine(pos[i], pos[li]);
+          if (ri < arr.length) drawLine(pos[i], pos[ri]);
+        }
+        for (let i = 0; i < arr.length; i++) {
+          const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+          const cls = ['heap-node'];
+          if (i === 0) cls.push('node-root');
+          if (i === step.active) cls.push('node-active');
+          if (i === step.compare) cls.push('node-compare');
+          if (step.swaps.includes(i)) cls.push('node-swap');
+          g.setAttribute('class', cls.join(' '));
+          const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          c.setAttribute('cx', pos[i].x); c.setAttribute('cy', pos[i].y); c.setAttribute('r', 28); c.setAttribute('class', 'node-circle');
+          const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          t.setAttribute('x', pos[i].x); t.setAttribute('y', pos[i].y + 1); t.setAttribute('class', 'node-text'); t.textContent = arr[i];
+          g.appendChild(c); g.appendChild(t); el.treeSvg.appendChild(g);
+        }
+      }
+      function drawLine(a, b) {
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', a.x); line.setAttribute('y1', a.y + 26); line.setAttribute('x2', b.x); line.setAttribute('y2', b.y - 26); line.setAttribute('class', 'edge');
+        el.treeSvg.appendChild(line);
+      }
+      el.arrayTrack.innerHTML = '';
+      arr.forEach((value, i) => {
+        const box = document.createElement('div');
+        box.className = 'cell-box';
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        if (i === step.active) cell.classList.add('active');
+        if (i === step.compare) cell.classList.add('compare');
+        if (step.swaps.includes(i)) cell.classList.add('swap');
+        cell.textContent = value;
+        const index = document.createElement('div');
+        index.className = 'index';
+        index.textContent = `索引 ${i}`;
+        box.appendChild(cell); box.appendChild(index); el.arrayTrack.appendChild(box);
+      });
+      el.sizeStat.textContent = arr.length;
+      el.typeStat.textContent = typeName();
+      el.topStat.textContent = arr.length ? arr[0] : '-';
+      el.statusText.textContent = step.message;
+      el.complexityText.textContent = step.complexity;
+    }
+    function stopPlay() { playing = false; clearTimeout(timer); timer = null; }
+    function tick() { if (!playing) return; if (stepIndex >= steps.length) return stopPlay(); render(steps[stepIndex++]); timer = setTimeout(tick, Number(el.speedSelect.value)); }
+    function play() { if (!steps.length || stepIndex >= steps.length) return; stopPlay(); playing = true; tick(); }
+    function queueSteps(local, finalHeap) { stopPlay(); steps = local; stepIndex = 0; heap = [...finalHeap]; snapshotHeap = [...finalHeap]; render(steps[0]); play(); }
+
+    function siftDownSteps(arr, start, local, baseComplexity) {
+      let i = start;
+      while (true) {
+        const left = i * 2 + 1, right = i * 2 + 2;
+        let best = i;
+        if (left < arr.length) {
+          local.push(makeStep(arr, { active: i, compare: left, message: `比较父节点 ${arr[i]} 与左孩子 ${arr[left]}。`, complexity: baseComplexity }));
+          if (better(arr[left], arr[best])) best = left;
+        }
+        if (right < arr.length) {
+          local.push(makeStep(arr, { active: best, compare: right, message: `继续比较当前最优节点 ${arr[best]} 与右孩子 ${arr[right]}。`, complexity: baseComplexity }));
+          if (better(arr[right], arr[best])) best = right;
+        }
+        if (best === i) break;
+        [arr[i], arr[best]] = [arr[best], arr[i]];
+        local.push(makeStep(arr, { swaps: [i, best], message: `发生交换：索引 ${i} 与索引 ${best} 互换，继续向下调整。`, complexity: baseComplexity }));
+        i = best;
+      }
+    }
+    function heapifyOperation() {
+      const arr = [...heap];
+      const local = [makeStep(arr, { message: `开始 ${typeName()} 建堆（heapify）。`, complexity: '时间复杂度提示：建堆 heapify 为 O(n)' })];
+      for (let i = Math.floor(arr.length / 2) - 1; i >= 0; i--) {
+        local.push(makeStep(arr, { active: i, message: `从最后一个非叶子节点开始：当前处理索引 ${i}。`, complexity: '时间复杂度提示：建堆 heapify 为 O(n)' }));
+        siftDownSteps(arr, i, local, '时间复杂度提示：建堆 heapify 为 O(n)');
+      }
+      local.push(makeStep(arr, { message: `${typeName()} 建堆完成。`, complexity: '时间复杂度提示：本次 heapify 总复杂度 O(n)' }));
+      queueSteps(local, arr);
+    }
+    function insertOperation() {
+      const value = Number(el.insertValue.value);
+      if (Number.isNaN(value)) return alert('请输入有效插入值。');
+      const arr = [...heap, value];
+      const local = [makeStep(arr, { active: arr.length - 1, message: `新元素 ${value} 先插入数组末尾。`, complexity: '时间复杂度提示：堆插入平均/最坏为 O(log n)' })];
+      let i = arr.length - 1;
+      while (i > 0) {
+        const p = Math.floor((i - 1) / 2);
+        local.push(makeStep(arr, { active: i, compare: p, message: `执行 sift up：比较子节点 ${arr[i]} 与父节点 ${arr[p]}。`, complexity: '时间复杂度提示：sift up 为 O(log n)' }));
+        if (!better(arr[i], arr[p])) break;
+        [arr[i], arr[p]] = [arr[p], arr[i]];
+        local.push(makeStep(arr, { swaps: [i, p], message: `交换成功：${arr[p]} 上移，继续向上检查。`, complexity: '时间复杂度提示：sift up 为 O(log n)' }));
+        i = p;
+      }
+      local.push(makeStep(arr, { message: `插入完成：${value} 已满足 ${typeName()} 性质。`, complexity: '时间复杂度提示：堆插入总复杂度 O(log n)' }));
+      queueSteps(local, arr);
+    }
+    function deleteTopOperation() {
+      if (!heap.length) return alert('堆为空，无法删除堆顶。');
+      if (heap.length === 1) {
+        return queueSteps([
+          makeStep(heap, { active: 0, message: `当前只有一个元素 ${heap[0]}，删除后堆将为空。`, complexity: '时间复杂度提示：删除堆顶为 O(1)' }),
+          makeStep([], { message: '删除完成：堆已为空。', complexity: '时间复杂度提示：本次删除总复杂度 O(1)' })
+        ], []);
+      }
+      const arr = [...heap];
+      const removed = arr[0];
+      const last = arr.pop();
+      const local = [makeStep(arr.concat(last), { active: 0, compare: arr.length, message: `准备删除堆顶 ${removed}，将最后元素 ${last} 提到根部。`, complexity: '时间复杂度提示：删除堆顶平均/最坏为 O(log n)' })];
+      arr[0] = last;
+      local.push(makeStep(arr, { active: 0, message: `根节点已替换为 ${last}，开始 sift down。`, complexity: '时间复杂度提示：sift down 为 O(log n)' }));
+      siftDownSteps(arr, 0, local, '时间复杂度提示：sift down 为 O(log n)');
+      local.push(makeStep(arr, { message: `删除完成：原堆顶 ${removed} 已移除，堆重新有序。`, complexity: '时间复杂度提示：删除堆顶总复杂度 O(log n)' }));
+      queueSteps(local, arr);
+    }
+    function applyInitial(useDefault = false) {
+      heap = useDefault ? [...DEFAULTS] : parseNums(el.initialData.value);
+      snapshotHeap = [...heap];
+      steps = []; stepIndex = 0; stopPlay();
+      render(makeStep(heap, { message: '初始数组已更新。若想满足堆性质，请点击“建堆”。', complexity: '时间复杂度提示：初始化展示为 O(n)' }));
+    }
+    function setHeapType(type) {
+      heapType = type;
+      el.maxHeapBtn.classList.toggle('active', type === 'max');
+      el.minHeapBtn.classList.toggle('active', type === 'min');
+      render(makeStep(heap, { message: `已切换为${typeName()}。建议点击“建堆”观察重新调整。`, complexity: '时间复杂度提示：切换堆类型为 O(1)' }));
+    }
+
+    el.applyInitialBtn.addEventListener('click', () => applyInitial(false));
+    el.maxHeapBtn.addEventListener('click', () => setHeapType('max'));
+    el.minHeapBtn.addEventListener('click', () => setHeapType('min'));
+    el.insertBtn.addEventListener('click', insertOperation);
+    el.deleteTopBtn.addEventListener('click', deleteTopOperation);
+    el.heapifyBtn.addEventListener('click', heapifyOperation);
+    el.resetDefaultBtn.addEventListener('click', () => { el.initialData.value = DEFAULTS.join(','); applyInitial(true); });
+    el.playBtn.addEventListener('click', play);
+    el.pauseBtn.addEventListener('click', stopPlay);
+    el.stepBtn.addEventListener('click', () => { stopPlay(); if (stepIndex < steps.length) render(steps[stepIndex++]); });
+    el.resetAnimBtn.addEventListener('click', () => { stopPlay(); stepIndex = 0; heap = [...snapshotHeap]; render(makeStep(heap, { message: '已重置到最近一次初始化/操作完成后的堆状态。', complexity: '时间复杂度提示：重置为 O(n)' })); });
+
+    render(makeStep(heap, { message: '默认堆数据已加载，可开始操作。', complexity: '时间复杂度提示：初始化展示为 O(n)' }));
+  </script>
+</body>
+</html>

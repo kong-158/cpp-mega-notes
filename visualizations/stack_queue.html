@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>栈与队列可视化</title>
+  <style>
+    :root {
+      --bg: #020617;
+      --panel: rgba(15, 23, 42, 0.84);
+      --line: rgba(148, 163, 184, 0.18);
+      --text: #e5eefc;
+      --muted: #94a3b8;
+      --blue: #38bdf8;
+      --green: #22c55e;
+      --orange: #f59e0b;
+      --red: #ef4444;
+      --pink: #f472b6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--text);
+      font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+      background: linear-gradient(135deg, #020617, #0f172a 50%, #111827);
+    }
+    .container { max-width: 1320px; margin: 0 auto; padding: 28px; }
+    .hero, .panel {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 18px 40px rgba(0,0,0,.28);
+      backdrop-filter: blur(8px);
+    }
+    .hero { padding: 24px 28px; margin-bottom: 20px; }
+    h1 { margin: 0 0 10px; font-size: 32px; }
+    .subtitle, .hint { color: var(--muted); line-height: 1.7; }
+    .layout { display: grid; grid-template-columns: 390px 1fr; gap: 20px; }
+    .panel { padding: 20px; }
+    .controls { display: grid; gap: 16px; }
+    .section-title { margin: 0 0 12px; font-size: 18px; }
+    label { display: grid; gap: 6px; color: #cbd5e1; font-size: 14px; }
+    input, textarea, select, button {
+      width: 100%; border: none; outline: none; border-radius: 12px; padding: 11px 12px; font-size: 14px;
+    }
+    input, textarea, select { background: rgba(30,41,59,.96); color: var(--text); border: 1px solid var(--line); }
+    textarea { min-height: 68px; resize: vertical; }
+    button { font-weight: 700; cursor: pointer; color: white; transition: transform .15s ease, opacity .15s ease; }
+    button:hover { transform: translateY(-1px); }
+    button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+    .primary { background: linear-gradient(135deg, #0ea5e9, #2563eb); }
+    .good { background: linear-gradient(135deg, #22c55e, #16a34a); }
+    .warn { background: linear-gradient(135deg, #f59e0b, #ea580c); }
+    .danger { background: linear-gradient(135deg, #ef4444, #dc2626); }
+    .secondary { background: rgba(51,65,85,.96); }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .player { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .ops { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .stats-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 16px; }
+    .viz-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .stat-card, .box, .message-box, .legend, .steps-box {
+      background: rgba(15,23,42,.72); border: 1px solid var(--line); border-radius: 18px; padding: 16px;
+    }
+    .stat-title { color: var(--muted); font-size: 13px; }
+    .stat-value { margin-top: 6px; font-size: 26px; font-weight: 700; }
+    .box h3 { margin-top: 0; }
+    .stack-zone {
+      min-height: 320px; display: flex; flex-direction: column-reverse; align-items: center; justify-content: flex-start; gap: 10px;
+      padding: 12px; border-radius: 16px; background: rgba(2,6,23,.35);
+    }
+    .queue-zone {
+      min-height: 320px; display: flex; align-items: center; gap: 12px; overflow-x: auto;
+      padding: 12px; border-radius: 16px; background: rgba(2,6,23,.35);
+    }
+    .stack-item, .queue-item {
+      min-width: 90px; height: 72px; border-radius: 16px; display: flex; align-items: center; justify-content: center;
+      font-size: 22px; font-weight: 800; transition: .3s ease; border: 2px solid rgba(148,163,184,.25);
+      background: rgba(30,41,59,.96); position: relative;
+    }
+    .stack-item.active, .queue-item.active { border-color: var(--blue); box-shadow: 0 0 0 4px rgba(56,189,248,.18); transform: translateY(-5px); }
+    .stack-item.push, .queue-item.enqueue { border-color: var(--green); background: rgba(20,83,45,.96); }
+    .stack-item.pop, .queue-item.dequeue { border-color: var(--red); background: rgba(127,29,29,.96); }
+    .pointer {
+      position: absolute; top: -28px; left: 50%; transform: translateX(-50%);
+      font-size: 12px; font-weight: 700; white-space: nowrap; padding: 4px 8px; border-radius: 999px;
+      background: rgba(56,189,248,.18); color: #7dd3fc;
+    }
+    .qpointer {
+      position: absolute; bottom: -28px; font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 999px;
+    }
+    .front { left: 4px; background: rgba(244,114,182,.18); color: #f9a8d4; }
+    .rear { right: 4px; background: rgba(245,158,11,.18); color: #fcd34d; }
+    .legend-items { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+    .tag { padding: 8px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+    .tag.active { background: rgba(56,189,248,.18); color: #7dd3fc; }
+    .tag.push { background: rgba(34,197,94,.18); color: #86efac; }
+    .tag.pop { background: rgba(239,68,68,.18); color: #fca5a5; }
+    .tag.front { background: rgba(244,114,182,.18); color: #f9a8d4; }
+    .tag.rear { background: rgba(245,158,11,.18); color: #fcd34d; }
+    .complexity { font-weight: 700; color: #93c5fd; }
+    .steps-box ol { margin: 10px 0 0 18px; padding: 0; }
+    .steps-box li + li { margin-top: 8px; }
+    @media (max-width: 1080px) {
+      .layout { grid-template-columns: 1fr; }
+      .viz-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <section class="hero">
+      <h1>栈与队列并排可视化</h1>
+      <div class="subtitle">左侧为栈（垂直堆叠），右侧为队列（水平滑动）。支持 push / pop / enqueue / dequeue，并显示元素数量、栈顶、队首、队尾指针，同时支持逐步动画控制。</div>
+    </section>
+
+    <div class="layout">
+      <aside class="panel controls">
+        <div>
+          <h2 class="section-title">1. 初始化数据</h2>
+          <div class="row">
+            <label>初始栈（逗号分隔）
+              <textarea id="stackInit">1,3,5</textarea>
+            </label>
+            <label>初始队列（逗号分隔）
+              <textarea id="queueInit">A,B,C</textarea>
+            </label>
+          </div>
+          <button class="good" id="applyInitialBtn">应用初始数据</button>
+        </div>
+
+        <div>
+          <h2 class="section-title">2. 输入操作值</h2>
+          <div class="row">
+            <label>栈操作值
+              <input id="stackValue" type="text" value="9" />
+            </label>
+            <label>队列操作值
+              <input id="queueValue" type="text" value="D" />
+            </label>
+          </div>
+          <div class="ops" style="margin-top:10px;">
+            <button class="primary" id="pushBtn">Push（栈入栈）</button>
+            <button class="danger" id="popBtn">Pop（栈出栈）</button>
+            <button class="primary" id="enqueueBtn">Enqueue（入队）</button>
+            <button class="warn" id="dequeueBtn">Dequeue（出队）</button>
+          </div>
+          <button class="secondary" id="resetDefaultBtn" style="margin-top:10px;">恢复默认数据</button>
+        </div>
+
+        <div>
+          <h2 class="section-title">3. 动画控制</h2>
+          <label>动画速度
+            <select id="speedSelect">
+              <option value="1200">慢</option>
+              <option value="700" selected>中</option>
+              <option value="320">快</option>
+            </select>
+          </label>
+          <div class="player" style="margin-top:10px;">
+            <button class="secondary" id="playBtn">播放</button>
+            <button class="secondary" id="pauseBtn">暂停</button>
+            <button class="secondary" id="stepBtn">单步</button>
+            <button class="secondary" id="resetBtn">重置</button>
+          </div>
+        </div>
+
+        <div class="legend">
+          <div><strong>颜色与指针说明</strong></div>
+          <div class="legend-items">
+            <span class="tag active">当前处理</span>
+            <span class="tag push">入栈 / 入队</span>
+            <span class="tag pop">出栈 / 出队</span>
+            <span class="tag front">队首</span>
+            <span class="tag rear">队尾</span>
+          </div>
+        </div>
+      </aside>
+
+      <main class="panel">
+        <div class="stats-row">
+          <div class="stat-card"><div class="stat-title">栈元素数量</div><div class="stat-value" id="stackCount">0</div></div>
+          <div class="stat-card"><div class="stat-title">队列元素数量</div><div class="stat-value" id="queueCount">0</div></div>
+        </div>
+
+        <div class="viz-grid">
+          <div class="box">
+            <h3>栈（Stack）</h3>
+            <div class="hint">后进先出，栈顶在最上方。</div>
+            <div class="stack-zone" id="stackZone"></div>
+          </div>
+          <div class="box">
+            <h3>队列（Queue）</h3>
+            <div class="hint">先进先出，队首在左、队尾在右。</div>
+            <div class="queue-zone" id="queueZone"></div>
+          </div>
+        </div>
+
+        <div class="message-box" style="margin-top:16px;">
+          <div><strong>当前状态</strong></div>
+          <div class="hint" id="statusText">准备就绪，可开始演示栈和队列操作。</div>
+          <div class="complexity" id="complexityText">时间复杂度提示：暂无</div>
+        </div>
+        <div class="steps-box" style="margin-top:16px;">
+          <div><strong>中文操作说明</strong></div>
+          <ol>
+            <li>可以分别设置栈和队列的初始内容，并点击“应用初始数据”。</li>
+            <li>栈支持 push / pop；队列支持 enqueue / dequeue。</li>
+            <li>支持慢/中/快速度、暂停、单步执行和重置动画。</li>
+            <li>操作结束后会给出该操作的时间复杂度提示，一般基础操作均为 O(1)。</li>
+          </ol>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const defaults = { stack: ['1', '3', '5'], queue: ['A', 'B', 'C'] };
+    let stack = [...defaults.stack];
+    let queue = [...defaults.queue];
+    let snapshot = { stack: [...stack], queue: [...queue] };
+    let steps = [];
+    let idx = 0;
+    let playing = false;
+    let timer = null;
+
+    const el = {
+      stackInit: document.getElementById('stackInit'),
+      queueInit: document.getElementById('queueInit'),
+      applyInitialBtn: document.getElementById('applyInitialBtn'),
+      stackValue: document.getElementById('stackValue'),
+      queueValue: document.getElementById('queueValue'),
+      pushBtn: document.getElementById('pushBtn'),
+      popBtn: document.getElementById('popBtn'),
+      enqueueBtn: document.getElementById('enqueueBtn'),
+      dequeueBtn: document.getElementById('dequeueBtn'),
+      resetDefaultBtn: document.getElementById('resetDefaultBtn'),
+      speedSelect: document.getElementById('speedSelect'),
+      playBtn: document.getElementById('playBtn'),
+      pauseBtn: document.getElementById('pauseBtn'),
+      stepBtn: document.getElementById('stepBtn'),
+      resetBtn: document.getElementById('resetBtn'),
+      stackZone: document.getElementById('stackZone'),
+      queueZone: document.getElementById('queueZone'),
+      stackCount: document.getElementById('stackCount'),
+      queueCount: document.getElementById('queueCount'),
+      statusText: document.getElementById('statusText'),
+      complexityText: document.getElementById('complexityText')
+    };
+
+    function parseList(text) { return text.split(',').map(v => v.trim()).filter(Boolean); }
+    function makeStep(stackState, queueState, meta = {}) {
+      return {
+        stack: [...stackState], queue: [...queueState],
+        stackActive: meta.stackActive ?? -1, queueActive: meta.queueActive ?? -1,
+        stackMode: meta.stackMode || '', queueMode: meta.queueMode || '',
+        message: meta.message || '', complexity: meta.complexity || '时间复杂度提示：暂无'
+      };
+    }
+    function render(step = makeStep(stack, queue, { message: '准备就绪' })) {
+      el.stackZone.innerHTML = '';
+      el.queueZone.innerHTML = '';
+      step.stack.forEach((value, i) => {
+        const node = document.createElement('div');
+        node.className = 'stack-item';
+        if (i === step.stackActive) node.classList.add('active');
+        if (step.stackMode === 'push' && i === step.stack.length - 1) node.classList.add('push');
+        if (step.stackMode === 'pop' && i === step.stackActive) node.classList.add('pop');
+        node.textContent = value;
+        if (i === step.stack.length - 1) {
+          const p = document.createElement('div'); p.className = 'pointer'; p.textContent = 'Top'; node.appendChild(p);
+        }
+        el.stackZone.appendChild(node);
+      });
+      if (!step.stack.length) el.stackZone.innerHTML = '<div class="hint">栈为空</div>';
+
+      step.queue.forEach((value, i) => {
+        const node = document.createElement('div');
+        node.className = 'queue-item';
+        if (i === step.queueActive) node.classList.add('active');
+        if (step.queueMode === 'enqueue' && i === step.queue.length - 1) node.classList.add('enqueue');
+        if (step.queueMode === 'dequeue' && i === step.queueActive) node.classList.add('dequeue');
+        node.textContent = value;
+        if (i === 0) {
+          const p = document.createElement('div'); p.className = 'qpointer front'; p.textContent = 'Front'; node.appendChild(p);
+        }
+        if (i === step.queue.length - 1) {
+          const p = document.createElement('div'); p.className = 'qpointer rear'; p.textContent = 'Rear'; node.appendChild(p);
+        }
+        el.queueZone.appendChild(node);
+      });
+      if (!step.queue.length) el.queueZone.innerHTML = '<div class="hint">队列为空</div>';
+      el.stackCount.textContent = step.stack.length;
+      el.queueCount.textContent = step.queue.length;
+      el.statusText.textContent = step.message;
+      el.complexityText.textContent = step.complexity;
+    }
+    function stopPlay() { playing = false; clearTimeout(timer); timer = null; }
+    function tick() {
+      if (!playing) return;
+      if (idx >= steps.length) return stopPlay();
+      render(steps[idx++]);
+      timer = setTimeout(tick, Number(el.speedSelect.value));
+    }
+    function play() { if (!steps.length || idx >= steps.length) return; stopPlay(); playing = true; tick(); }
+    function queueSteps(newSteps, finalStack, finalQueue) { stopPlay(); steps = newSteps; idx = 0; stack = [...finalStack]; queue = [...finalQueue]; snapshot = { stack: [...stack], queue: [...queue] }; render(steps[0]); play(); }
+
+    function applyInitial(fromDefault = false) {
+      stack = fromDefault ? [...defaults.stack] : parseList(el.stackInit.value);
+      queue = fromDefault ? [...defaults.queue] : parseList(el.queueInit.value);
+      snapshot = { stack: [...stack], queue: [...queue] };
+      steps = []; idx = 0; stopPlay();
+      render(makeStep(stack, queue, { message: '初始栈和队列已更新。', complexity: '时间复杂度提示：初始化为 O(n)' }));
+    }
+
+    function pushStack() {
+      const value = el.stackValue.value.trim();
+      if (!value) return alert('请输入栈操作值。');
+      const s = [...stack];
+      const local = [makeStep(s, queue, { message: `准备将 ${value} 压入栈顶。`, complexity: '时间复杂度提示：Push 为 O(1)' })];
+      s.push(value);
+      local.push(makeStep(s, queue, { stackActive: s.length - 1, stackMode: 'push', message: `${value} 已入栈，成为新的栈顶。`, complexity: '时间复杂度提示：Push 总复杂度 O(1)' }));
+      queueSteps(local, s, queue);
+    }
+    function popStack() {
+      const s = [...stack];
+      if (!s.length) return alert('栈为空，无法 pop。');
+      const local = [makeStep(s, queue, { stackActive: s.length - 1, stackMode: 'pop', message: `准备弹出栈顶元素 ${s[s.length - 1]}。`, complexity: '时间复杂度提示：Pop 为 O(1)' })];
+      const removed = s.pop();
+      local.push(makeStep(s, queue, { message: `出栈完成：${removed} 已移除。`, complexity: '时间复杂度提示：Pop 总复杂度 O(1)' }));
+      queueSteps(local, s, queue);
+    }
+    function enqueueQueue() {
+      const value = el.queueValue.value.trim();
+      if (!value) return alert('请输入队列操作值。');
+      const q = [...queue];
+      const local = [makeStep(stack, q, { message: `准备将 ${value} 加入队尾。`, complexity: '时间复杂度提示：Enqueue 为 O(1)' })];
+      q.push(value);
+      local.push(makeStep(stack, q, { queueActive: q.length - 1, queueMode: 'enqueue', message: `${value} 已入队，成为新的队尾。`, complexity: '时间复杂度提示：Enqueue 总复杂度 O(1)' }));
+      queueSteps(local, stack, q);
+    }
+    function dequeueQueue() {
+      const q = [...queue];
+      if (!q.length) return alert('队列为空，无法 dequeue。');
+      const local = [makeStep(stack, q, { queueActive: 0, queueMode: 'dequeue', message: `准备从队首移除元素 ${q[0]}。`, complexity: '时间复杂度提示：Dequeue（抽象队列）为 O(1)' })];
+      const removed = q.shift();
+      local.push(makeStep(stack, q, { message: `出队完成：${removed} 已从队首移除。`, complexity: '时间复杂度提示：队列基本出队操作记为 O(1)' }));
+      queueSteps(local, stack, q);
+    }
+
+    el.applyInitialBtn.addEventListener('click', () => applyInitial(false));
+    el.resetDefaultBtn.addEventListener('click', () => { el.stackInit.value = defaults.stack.join(','); el.queueInit.value = defaults.queue.join(','); applyInitial(true); });
+    el.pushBtn.addEventListener('click', pushStack);
+    el.popBtn.addEventListener('click', popStack);
+    el.enqueueBtn.addEventListener('click', enqueueQueue);
+    el.dequeueBtn.addEventListener('click', dequeueQueue);
+    el.playBtn.addEventListener('click', play);
+    el.pauseBtn.addEventListener('click', stopPlay);
+    el.stepBtn.addEventListener('click', () => { stopPlay(); if (idx < steps.length) render(steps[idx++]); });
+    el.resetBtn.addEventListener('click', () => { stopPlay(); idx = 0; stack = [...snapshot.stack]; queue = [...snapshot.queue]; render(makeStep(stack, queue, { message: '已重置到最近一次初始化/操作完成后的状态。', complexity: '时间复杂度提示：重置为 O(n)' })); });
+
+    render(makeStep(stack, queue, { message: '默认栈和队列已加载，可开始操作。', complexity: '时间复杂度提示：初始化为 O(n)' }));
+  </script>
+</body>
+</html>

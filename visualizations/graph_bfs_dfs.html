@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>图的 BFS / DFS 可视化</title>
+  <style>
+    :root {
+      --bg: #020617; --panel: rgba(15,23,42,.84); --line: rgba(148,163,184,.18); --text: #e5eefc; --muted: #94a3b8;
+      --blue: #38bdf8; --green: #22c55e; --orange: #f59e0b; --red: #ef4444; --purple: #a78bfa; --shadow: 0 18px 40px rgba(0,0,0,.28);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; color: var(--text); font-family: "Segoe UI", "Microsoft YaHei", sans-serif; background: radial-gradient(circle at top right, rgba(167,139,250,.12), transparent 24%), linear-gradient(135deg, #020617, #0f172a 55%, #111827); }
+    .container { max-width: 1440px; margin: 0 auto; padding: 28px; }
+    .hero, .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); backdrop-filter: blur(8px); }
+    .hero { padding: 24px 28px; margin-bottom: 20px; }
+    h1 { margin: 0 0 10px; font-size: 32px; }
+    .subtitle, .hint { color: var(--muted); line-height: 1.7; }
+    .layout { display: grid; grid-template-columns: 420px 1fr; gap: 20px; }
+    .panel { padding: 20px; }
+    .controls { display: grid; gap: 16px; }
+    .section-title { margin: 0 0 12px; font-size: 18px; }
+    label { display: grid; gap: 6px; color: #cbd5e1; font-size: 14px; }
+    input, textarea, select, button { width: 100%; border: none; outline: none; border-radius: 12px; padding: 11px 12px; font-size: 14px; }
+    input, textarea, select { background: rgba(30,41,59,.96); color: var(--text); border: 1px solid var(--line); }
+    textarea { min-height: 90px; resize: vertical; }
+    button { color: white; cursor: pointer; font-weight: 700; transition: transform .15s ease, opacity .15s ease; }
+    button:hover { transform: translateY(-1px); } button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+    .primary { background: linear-gradient(135deg, #0ea5e9, #2563eb); }
+    .secondary { background: rgba(51,65,85,.96); }
+    .good { background: linear-gradient(135deg, #22c55e, #16a34a); }
+    .warn { background: linear-gradient(135deg, #f59e0b, #ea580c); }
+    .danger { background: linear-gradient(135deg, #ef4444, #dc2626); }
+    .toggle, .row, .player { display: grid; gap: 10px; }
+    .toggle { grid-template-columns: repeat(2, 1fr); }
+    .row { grid-template-columns: 1fr 1fr; } .player { grid-template-columns: repeat(4, 1fr); }
+    .toggle button.active { background: rgba(56,189,248,.16); border: 1px solid rgba(56,189,248,.45); color: #7dd3fc; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+    .stat-card, .box { background: rgba(15,23,42,.74); border: 1px solid var(--line); border-radius: 18px; padding: 16px; }
+    .stat-label { color: var(--muted); font-size: 13px; } .stat-value { margin-top: 6px; font-size: 24px; font-weight: 700; }
+    .main-grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 16px; }
+    svg { width: 100%; height: 520px; border-radius: 16px; background: rgba(2,6,23,.35); }
+    .edge { stroke: rgba(148,163,184,.45); stroke-width: 3; }
+    .edge.active { stroke: var(--orange); stroke-width: 4; }
+    .node circle { fill: rgba(30,41,59,.98); stroke: rgba(148,163,184,.28); stroke-width: 2.5; }
+    .node text { fill: var(--text); font-size: 16px; font-weight: 700; text-anchor: middle; dominant-baseline: middle; }
+    .node.current circle { fill: rgba(56,189,248,.18); stroke: var(--blue); }
+    .node.frontier circle { fill: rgba(245,158,11,.2); stroke: var(--orange); }
+    .node.visited circle { fill: rgba(34,197,94,.18); stroke: var(--green); }
+    .state-track { display: grid; gap: 12px; }
+    .chip-wrap { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .chip { padding: 8px 12px; border-radius: 999px; font-weight: 700; background: rgba(30,41,59,.98); border: 1px solid var(--line); }
+    .order { font-size: 18px; font-weight: 700; color: #bfdbfe; margin-top: 8px; word-break: break-all; }
+    .legend-items { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+    .tag { padding: 8px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+    .tag.current { background: rgba(56,189,248,.18); color: #7dd3fc; }
+    .tag.frontier { background: rgba(245,158,11,.18); color: #fcd34d; }
+    .tag.visited { background: rgba(34,197,94,.18); color: #86efac; }
+    .complexity { font-weight: 700; color: #93c5fd; margin-top: 8px; }
+    ol { margin: 10px 0 0 18px; padding: 0; } li + li { margin-top: 8px; }
+    @media (max-width: 1180px) { .layout, .main-grid { grid-template-columns: 1fr; } .stats { grid-template-columns: repeat(2, 1fr); } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <section class="hero">
+      <h1>图遍历：BFS / DFS 可视化</h1>
+      <div class="subtitle">支持 <strong>自定义节点和边</strong>、<strong>BFS/DFS 切换</strong>、<strong>有向/无向图切换</strong>。遍历过程中会逐步高亮节点与边，右侧同步显示 <strong>队列 / 栈</strong> 变化以及最终 <strong>遍历顺序序列</strong>。</div>
+    </section>
+    <div class="layout">
+      <aside class="panel controls">
+        <div>
+          <h2 class="section-title">1. 图初始化</h2>
+          <label>节点列表（逗号分隔）
+            <input id="nodesInput" type="text" value="A,B,C,D,E,F" />
+          </label>
+          <label style="margin-top:10px;">边列表（每行一条：起点 终点）
+            <textarea id="edgesInput">A B
+A C
+B D
+B E
+C F</textarea>
+          </label>
+          <button class="good" id="applyGraphBtn" style="margin-top:10px;">应用图结构</button>
+        </div>
+        <div>
+          <h2 class="section-title">2. 快速添加</h2>
+          <div class="row">
+            <label>新增节点
+              <input id="nodeName" type="text" value="G" />
+            </label>
+            <label>起始节点
+              <input id="startNode" type="text" value="A" />
+            </label>
+          </div>
+          <button class="primary" id="addNodeBtn" style="margin-top:10px;">添加节点</button>
+          <div class="row" style="margin-top:10px;">
+            <label>边起点
+              <input id="edgeFrom" type="text" value="E" />
+            </label>
+            <label>边终点
+              <input id="edgeTo" type="text" value="G" />
+            </label>
+          </div>
+          <button class="warn" id="addEdgeBtn" style="margin-top:10px;">添加边</button>
+        </div>
+        <div>
+          <h2 class="section-title">3. 模式切换</h2>
+          <div class="toggle" style="margin-bottom:10px;">
+            <button class="secondary active" id="bfsBtn">BFS</button>
+            <button class="secondary" id="dfsBtn">DFS</button>
+          </div>
+          <div class="toggle">
+            <button class="secondary active" id="undirectedBtn">无向图</button>
+            <button class="secondary" id="directedBtn">有向图</button>
+          </div>
+          <button class="primary" id="traverseBtn" style="margin-top:10px;">开始遍历</button>
+        </div>
+        <div>
+          <h2 class="section-title">4. 动画控制</h2>
+          <label>动画速度
+            <select id="speedSelect">
+              <option value="1200">慢</option>
+              <option value="700" selected>中</option>
+              <option value="320">快</option>
+            </select>
+          </label>
+          <div class="player" style="margin-top:10px;">
+            <button class="secondary" id="playBtn">播放</button>
+            <button class="secondary" id="pauseBtn">暂停</button>
+            <button class="secondary" id="stepBtn">单步</button>
+            <button class="secondary" id="resetAnimBtn">重置</button>
+          </div>
+        </div>
+        <div class="box">
+          <div><strong>中文操作说明</strong></div>
+          <ol>
+            <li>先输入节点和边，点击“应用图结构”生成图。</li>
+            <li>可继续通过“添加节点 / 添加边”局部修改图。</li>
+            <li>选择 BFS 或 DFS，并指定起始节点后点击“开始遍历”。</li>
+            <li>右侧会同步展示队列/栈的入队、出队或压栈、弹栈变化。</li>
+          </ol>
+        </div>
+      </aside>
+      <main class="panel">
+        <div class="stats">
+          <div class="stat-card"><div class="stat-label">遍历方式</div><div class="stat-value" id="algoStat">BFS</div></div>
+          <div class="stat-card"><div class="stat-label">图类型</div><div class="stat-value" id="typeStat">无向图</div></div>
+          <div class="stat-card"><div class="stat-label">节点数</div><div class="stat-value" id="nodeStat">0</div></div>
+          <div class="stat-card"><div class="stat-label">边数</div><div class="stat-value" id="edgeStat">0</div></div>
+        </div>
+        <div class="main-grid">
+          <div class="box">
+            <div><strong>图结构视图</strong></div>
+            <svg id="graphSvg" viewBox="0 0 760 520"></svg>
+          </div>
+          <div class="state-track">
+            <div class="box">
+              <div><strong id="frontierTitle">队列状态</strong></div>
+              <div class="chip-wrap" id="frontierTrack" style="margin-top:8px;"></div>
+            </div>
+            <div class="box">
+              <div><strong>遍历顺序</strong></div>
+              <div class="order" id="orderText">-</div>
+            </div>
+            <div class="box">
+              <div><strong>颜色说明</strong></div>
+              <div class="legend-items">
+                <span class="tag current">当前节点</span>
+                <span class="tag frontier">已发现待处理</span>
+                <span class="tag visited">已访问完成</span>
+              </div>
+            </div>
+            <div class="box">
+              <div><strong>当前状态</strong></div>
+              <div class="hint" id="statusText" style="margin-top:8px;">默认图已生成，可开始遍历。</div>
+              <div class="complexity" id="complexityText">时间复杂度提示：BFS / DFS 均为 O(V + E)</div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script>
+    let nodes = [];
+    let edges = [];
+    let directed = false;
+    let algo = 'bfs';
+    let snapshot = null;
+    let steps = [];
+    let stepIndex = 0;
+    let timer = null;
+    let playing = false;
+    const NS = 'http://www.w3.org/2000/svg';
+
+    const el = {
+      nodesInput: document.getElementById('nodesInput'), edgesInput: document.getElementById('edgesInput'), applyGraphBtn: document.getElementById('applyGraphBtn'),
+      nodeName: document.getElementById('nodeName'), startNode: document.getElementById('startNode'), addNodeBtn: document.getElementById('addNodeBtn'), edgeFrom: document.getElementById('edgeFrom'), edgeTo: document.getElementById('edgeTo'), addEdgeBtn: document.getElementById('addEdgeBtn'),
+      bfsBtn: document.getElementById('bfsBtn'), dfsBtn: document.getElementById('dfsBtn'), undirectedBtn: document.getElementById('undirectedBtn'), directedBtn: document.getElementById('directedBtn'), traverseBtn: document.getElementById('traverseBtn'),
+      speedSelect: document.getElementById('speedSelect'), playBtn: document.getElementById('playBtn'), pauseBtn: document.getElementById('pauseBtn'), stepBtn: document.getElementById('stepBtn'), resetAnimBtn: document.getElementById('resetAnimBtn'),
+      algoStat: document.getElementById('algoStat'), typeStat: document.getElementById('typeStat'), nodeStat: document.getElementById('nodeStat'), edgeStat: document.getElementById('edgeStat'),
+      graphSvg: document.getElementById('graphSvg'), frontierTitle: document.getElementById('frontierTitle'), frontierTrack: document.getElementById('frontierTrack'), orderText: document.getElementById('orderText'), statusText: document.getElementById('statusText'), complexityText: document.getElementById('complexityText')
+    };
+
+    function cloneGraph() { return { nodes: [...nodes], edges: edges.map(e => ({ ...e })), directed, algo }; }
+    function makeStep(meta = {}) {
+      return { graph: cloneGraph(), current: meta.current || null, activeEdge: meta.activeEdge || null, frontier: [...(meta.frontier || [])], visited: [...(meta.visited || [])], order: [...(meta.order || [])], message: meta.message || '', complexity: meta.complexity || '时间复杂度提示：BFS / DFS 均为 O(V + E)' };
+    }
+    function parseNodes(text) { return [...new Set(text.split(',').map(v => v.trim()).filter(Boolean))]; }
+    function parseEdges(text) { return text.split('\n').map(line => line.trim()).filter(Boolean).map(line => { const parts = line.split(/\s+/); return parts.length >= 2 ? { from: parts[0], to: parts[1] } : null; }).filter(Boolean); }
+    function edgeCount() { return edges.length; }
+    function updateStats() {
+      el.algoStat.textContent = algo.toUpperCase();
+      el.typeStat.textContent = directed ? '有向图' : '无向图';
+      el.nodeStat.textContent = nodes.length;
+      el.edgeStat.textContent = edgeCount();
+      el.frontierTitle.textContent = algo === 'bfs' ? '队列状态' : '栈状态';
+      el.bfsBtn.classList.toggle('active', algo === 'bfs'); el.dfsBtn.classList.toggle('active', algo === 'dfs');
+      el.undirectedBtn.classList.toggle('active', !directed); el.directedBtn.classList.toggle('active', directed);
+    }
+    function positions() {
+      const cx = 380, cy = 260, r = Math.min(180, 60 + nodes.length * 10);
+      const map = {};
+      nodes.forEach((node, i) => {
+        const angle = (Math.PI * 2 * i) / Math.max(nodes.length, 1) - Math.PI / 2;
+        map[node] = { x: cx + r * Math.cos(angle), y: cy + r * Math.sin(angle) };
+      });
+      return map;
+    }
+    function render(step = makeStep({ message: '准备就绪' })) {
+      nodes = [...step.graph.nodes]; edges = step.graph.edges.map(e => ({ ...e })); directed = step.graph.directed; algo = step.graph.algo;
+      updateStats();
+      const pos = positions();
+      el.graphSvg.innerHTML = '';
+      if (directed) {
+        const defs = document.createElementNS(NS, 'defs');
+        defs.innerHTML = '<marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="rgba(148,163,184,.7)"></path></marker>';
+        el.graphSvg.appendChild(defs);
+      }
+      edges.forEach(e => {
+        const line = document.createElementNS(NS, 'line');
+        line.setAttribute('x1', pos[e.from]?.x ?? 0); line.setAttribute('y1', pos[e.from]?.y ?? 0); line.setAttribute('x2', pos[e.to]?.x ?? 0); line.setAttribute('y2', pos[e.to]?.y ?? 0);
+        line.setAttribute('class', `edge${step.activeEdge && step.activeEdge.from === e.from && step.activeEdge.to === e.to ? ' active' : ''}`);
+        if (directed) line.setAttribute('marker-end', 'url(#arrow)');
+        el.graphSvg.appendChild(line);
+      });
+      const visitedSet = new Set(step.visited); const frontierSet = new Set(step.frontier);
+      nodes.forEach(node => {
+        const g = document.createElementNS(NS, 'g');
+        const cls = ['node']; if (visitedSet.has(node)) cls.push('visited'); if (frontierSet.has(node)) cls.push('frontier'); if (step.current === node) cls.push('current');
+        g.setAttribute('class', cls.join(' '));
+        g.innerHTML = `<circle cx="${pos[node].x}" cy="${pos[node].y}" r="28"></circle><text x="${pos[node].x}" y="${pos[node].y + 1}">${node}</text>`;
+        el.graphSvg.appendChild(g);
+      });
+      el.frontierTrack.innerHTML = step.frontier.length ? '' : '<span class="hint">空</span>';
+      step.frontier.forEach(v => { const chip = document.createElement('span'); chip.className = 'chip'; chip.textContent = v; el.frontierTrack.appendChild(chip); });
+      el.orderText.textContent = step.order.length ? step.order.join(' → ') : '-';
+      el.statusText.textContent = step.message;
+      el.complexityText.textContent = step.complexity;
+    }
+    function stopPlay() { playing = false; clearTimeout(timer); timer = null; }
+    function tick() { if (!playing) return; if (stepIndex >= steps.length) return stopPlay(); render(steps[stepIndex++]); timer = setTimeout(tick, Number(el.speedSelect.value)); }
+    function play() { if (!steps.length || stepIndex >= steps.length) return; stopPlay(); playing = true; tick(); }
+    function queueSteps(local) { stopPlay(); steps = local; stepIndex = 0; snapshot = JSON.parse(JSON.stringify(local[local.length - 1].graph)); render(steps[0]); play(); }
+
+    function neighborsOf(node) {
+      const list = [];
+      edges.forEach(e => {
+        if (e.from === node) list.push(e.to);
+        if (!directed && e.to === node) list.push(e.from);
+      });
+      return [...new Set(list)].sort();
+    }
+    function applyGraph() {
+      nodes = parseNodes(el.nodesInput.value);
+      edges = parseEdges(el.edgesInput.value).filter(e => nodes.includes(e.from) && nodes.includes(e.to));
+      steps = []; stepIndex = 0; stopPlay(); snapshot = cloneGraph();
+      render(makeStep({ message: '图结构已更新，可开始遍历。' }));
+    }
+    function addNode() {
+      const node = el.nodeName.value.trim(); if (!node) return alert('请输入节点名称。');
+      const set = new Set(parseNodes(el.nodesInput.value)); set.add(node); el.nodesInput.value = [...set].join(','); applyGraph();
+    }
+    function addEdge() {
+      const from = el.edgeFrom.value.trim(), to = el.edgeTo.value.trim(); if (!from || !to) return alert('请输入边的两个端点。');
+      const lines = el.edgesInput.value.trim() ? `${el.edgesInput.value.trim()}\n${from} ${to}` : `${from} ${to}`; el.edgesInput.value = lines; applyGraph();
+    }
+    function traverse() {
+      const start = el.startNode.value.trim(); if (!nodes.includes(start)) return alert('起始节点不存在，请先创建该节点。');
+      const local = []; const visited = new Set(); const order = []; const frontier = algo === 'bfs' ? [start] : [start];
+      visited.add(start);
+      local.push(makeStep({ frontier, visited: [], order, current: null, message: `${algo.toUpperCase()} 开始：将起始节点 ${start} 放入${algo === 'bfs' ? '队列' : '栈'}。` }));
+      while (frontier.length) {
+        const current = algo === 'bfs' ? frontier.shift() : frontier.pop();
+        local.push(makeStep({ current, frontier, visited: [...visited].filter(v => v !== current), order, message: `${algo === 'bfs' ? '出队' : '弹栈'}节点 ${current}，开始访问。` }));
+        order.push(current);
+        local.push(makeStep({ current, frontier, visited: [...visited], order, message: `访问节点 ${current}，将其加入遍历序列。` }));
+        neighborsOf(current).forEach(next => {
+          local.push(makeStep({ current, activeEdge: { from: current, to: next }, frontier, visited: [...visited], order, message: `检查边 ${current} → ${next}。` }));
+          if (!visited.has(next)) {
+            visited.add(next);
+            if (algo === 'bfs') frontier.push(next); else frontier.push(next);
+            local.push(makeStep({ current, activeEdge: { from: current, to: next }, frontier, visited: [...visited], order, message: `发现新节点 ${next}，已加入${algo === 'bfs' ? '队列' : '栈'}。` }));
+          }
+        });
+      }
+      local.push(makeStep({ frontier: [], visited: [...visited], order, message: `${algo.toUpperCase()} 遍历完成。`, complexity: '时间复杂度提示：BFS / DFS 均需要遍历所有顶点和边，因此为 O(V + E)' }));
+      queueSteps(local);
+    }
+
+    el.applyGraphBtn.addEventListener('click', applyGraph);
+    el.addNodeBtn.addEventListener('click', addNode);
+    el.addEdgeBtn.addEventListener('click', addEdge);
+    el.bfsBtn.addEventListener('click', () => { algo = 'bfs'; render(makeStep({ message: '已切换为 BFS。' })); });
+    el.dfsBtn.addEventListener('click', () => { algo = 'dfs'; render(makeStep({ message: '已切换为 DFS。' })); });
+    el.undirectedBtn.addEventListener('click', () => { directed = false; render(makeStep({ message: '已切换为无向图。' })); });
+    el.directedBtn.addEventListener('click', () => { directed = true; render(makeStep({ message: '已切换为有向图。' })); });
+    el.traverseBtn.addEventListener('click', traverse);
+    el.playBtn.addEventListener('click', play);
+    el.pauseBtn.addEventListener('click', stopPlay);
+    el.stepBtn.addEventListener('click', () => { stopPlay(); if (stepIndex < steps.length) render(steps[stepIndex++]); });
+    el.resetAnimBtn.addEventListener('click', () => { stopPlay(); stepIndex = 0; render(makeStep({ message: '已重置到当前图结构的初始状态。' })); });
+
+    applyGraph();
+  </script>
+</body>
+</html>

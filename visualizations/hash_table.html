@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>哈希表可视化</title>
+  <style>
+    :root {
+      --bg: #020617; --panel: rgba(15,23,42,.84); --line: rgba(148,163,184,.18); --text: #e5eefc; --muted: #94a3b8;
+      --blue: #38bdf8; --green: #22c55e; --orange: #f59e0b; --red: #ef4444; --purple: #a78bfa; --shadow: 0 18px 40px rgba(0,0,0,.28);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; color: var(--text); font-family: "Segoe UI", "Microsoft YaHei", sans-serif; background: radial-gradient(circle at top right, rgba(56,189,248,.12), transparent 25%), linear-gradient(135deg, #020617, #0f172a 55%, #111827); }
+    .container { max-width: 1420px; margin: 0 auto; padding: 28px; }
+    .hero, .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); backdrop-filter: blur(8px); }
+    .hero { padding: 24px 28px; margin-bottom: 20px; }
+    h1 { margin: 0 0 10px; font-size: 32px; }
+    .subtitle, .hint { color: var(--muted); line-height: 1.7; }
+    .layout { display: grid; grid-template-columns: 420px 1fr; gap: 20px; }
+    .panel { padding: 20px; }
+    .controls { display: grid; gap: 16px; }
+    .section-title { margin: 0 0 12px; font-size: 18px; }
+    label { display: grid; gap: 6px; color: #cbd5e1; font-size: 14px; }
+    input, textarea, select, button { width: 100%; border: none; outline: none; border-radius: 12px; padding: 11px 12px; font-size: 14px; }
+    input, textarea, select { background: rgba(30,41,59,.96); color: var(--text); border: 1px solid var(--line); }
+    textarea { min-height: 86px; resize: vertical; }
+    button { color: white; cursor: pointer; font-weight: 700; transition: transform .15s ease, opacity .15s ease; }
+    button:hover { transform: translateY(-1px); }
+    button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+    .primary { background: linear-gradient(135deg, #0ea5e9, #2563eb); }
+    .secondary { background: rgba(51,65,85,.96); }
+    .good { background: linear-gradient(135deg, #22c55e, #16a34a); }
+    .warn { background: linear-gradient(135deg, #f59e0b, #ea580c); }
+    .danger { background: linear-gradient(135deg, #ef4444, #dc2626); }
+    .toggle, .row, .player { display: grid; gap: 10px; }
+    .toggle { grid-template-columns: repeat(2, 1fr); }
+    .row { grid-template-columns: 1fr 1fr; }
+    .player { grid-template-columns: repeat(4, 1fr); }
+    .toggle button.active { background: rgba(56,189,248,.16); border: 1px solid rgba(56,189,248,.45); color: #7dd3fc; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+    .stat-card, .box { background: rgba(15,23,42,.74); border: 1px solid var(--line); border-radius: 18px; padding: 16px; }
+    .stat-label { color: var(--muted); font-size: 13px; }
+    .stat-value { margin-top: 6px; font-size: 24px; font-weight: 700; }
+    .viz-grid { display: grid; grid-template-columns: 1.2fr .8fr; gap: 16px; }
+    .bucket-list { display: grid; gap: 12px; }
+    .bucket { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: rgba(2,6,23,.35); }
+    .bucket-head { display: grid; grid-template-columns: 74px 1fr; align-items: center; }
+    .bucket-index { padding: 16px; text-align: center; font-weight: 700; background: rgba(30,41,59,.95); border-right: 1px solid var(--line); }
+    .bucket-cells { min-height: 62px; padding: 10px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .item { min-width: 56px; padding: 10px 12px; border-radius: 12px; text-align: center; font-weight: 700; background: rgba(30,41,59,.98); border: 2px solid rgba(148,163,184,.22); }
+    .item.active, .slot.active { border-color: var(--blue); box-shadow: 0 0 0 4px rgba(56,189,248,.16); }
+    .item.found, .slot.found { border-color: var(--green); background: rgba(20,83,45,.95); }
+    .item.deleted, .slot.deleted { border-color: var(--red); background: rgba(127,29,29,.9); }
+    .item.probe, .slot.probe { border-color: var(--orange); background: rgba(120,53,15,.95); }
+    .chain-arrow { color: var(--muted); font-weight: 700; }
+    .open-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 12px; }
+    .slot { min-height: 88px; border-radius: 16px; padding: 10px; background: rgba(2,6,23,.35); border: 1px solid var(--line); display: grid; align-content: start; gap: 8px; }
+    .slot-index { color: var(--muted); font-size: 12px; }
+    .slot-value { font-size: 20px; font-weight: 700; text-align: center; padding: 10px 0; border-radius: 12px; background: rgba(30,41,59,.96); }
+    .slot-value.empty { color: var(--muted); font-size: 14px; }
+    .slot-value.tomb { color: #fecaca; background: rgba(127,29,29,.72); }
+    .formula, .message-box, .legend { margin-top: 16px; }
+    .legend-items { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+    .tag { padding: 8px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+    .tag.active { background: rgba(56,189,248,.18); color: #7dd3fc; }
+    .tag.probe { background: rgba(245,158,11,.18); color: #fcd34d; }
+    .tag.found { background: rgba(34,197,94,.18); color: #86efac; }
+    .tag.deleted { background: rgba(239,68,68,.18); color: #fca5a5; }
+    .complexity { font-weight: 700; color: #93c5fd; margin-top: 8px; }
+    ol { margin: 10px 0 0 18px; padding: 0; } li + li { margin-top: 8px; }
+    @media (max-width: 1180px) { .layout, .viz-grid { grid-template-columns: 1fr; } .stats { grid-template-columns: repeat(2, 1fr); } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <section class="hero">
+      <h1>哈希表可视化</h1>
+      <div class="subtitle">支持 <strong>链地址法</strong> 与 <strong>开放地址法（线性探测）</strong> 切换，逐步演示 <strong>插入 / 查找 / 删除</strong>。你可以观察哈希函数计算、冲突处理过程，以及当前 <strong>负载因子</strong> 的变化。</div>
+    </section>
+    <div class="layout">
+      <aside class="panel controls">
+        <div>
+          <h2 class="section-title">1. 初始化数据</h2>
+          <label>初始键集合（逗号分隔，支持数字或字符串）
+            <textarea id="initialKeys">19, 27, 36, 10, 64, 82</textarea>
+          </label>
+          <div class="row" style="margin-top:10px;">
+            <label>表长
+              <input id="tableSize" type="number" min="3" max="17" value="7" />
+            </label>
+            <label>说明
+              <input type="text" value="默认哈希：字符编码和 % 表长" disabled />
+            </label>
+          </div>
+          <button class="good" id="applyInitialBtn" style="margin-top:10px;">应用初始数据</button>
+        </div>
+        <div>
+          <h2 class="section-title">2. 冲突处理方式</h2>
+          <div class="toggle">
+            <button class="secondary active" id="chainingBtn">链地址法</button>
+            <button class="secondary" id="openBtn">开放地址法</button>
+          </div>
+        </div>
+        <div>
+          <h2 class="section-title">3. 单次操作</h2>
+          <label>键值
+            <input id="keyInput" type="text" value="45" />
+          </label>
+          <div class="row" style="margin-top:10px;">
+            <button class="primary" id="insertBtn">插入</button>
+            <button class="warn" id="searchBtn">查找</button>
+          </div>
+          <button class="danger" id="deleteBtn" style="margin-top:10px;">删除</button>
+        </div>
+        <div>
+          <h2 class="section-title">4. 动画控制</h2>
+          <label>动画速度
+            <select id="speedSelect">
+              <option value="1200">慢</option>
+              <option value="700" selected>中</option>
+              <option value="320">快</option>
+            </select>
+          </label>
+          <div class="player" style="margin-top:10px;">
+            <button class="secondary" id="playBtn">播放</button>
+            <button class="secondary" id="pauseBtn">暂停</button>
+            <button class="secondary" id="stepBtn">单步</button>
+            <button class="secondary" id="resetAnimBtn">重置</button>
+          </div>
+        </div>
+        <div class="box">
+          <div><strong>中文操作说明</strong></div>
+          <ol>
+            <li>先输入初始键并设置表长，再点击“应用初始数据”。</li>
+            <li>切换“链地址法 / 开放地址法”可对比不同冲突处理方式。</li>
+            <li>插入和查找都会显示哈希计算过程；若发生冲突，会逐步展示挂链或线性探测。</li>
+            <li>每次操作结束后，下方会给出本次操作对应的时间复杂度提示。</li>
+          </ol>
+        </div>
+      </aside>
+      <main class="panel">
+        <div class="stats">
+          <div class="stat-card"><div class="stat-label">当前方法</div><div class="stat-value" id="methodStat">链地址法</div></div>
+          <div class="stat-card"><div class="stat-label">表长</div><div class="stat-value" id="sizeStat">7</div></div>
+          <div class="stat-card"><div class="stat-label">已存元素</div><div class="stat-value" id="countStat">0</div></div>
+          <div class="stat-card"><div class="stat-label">负载因子</div><div class="stat-value" id="loadStat">0.00</div></div>
+        </div>
+        <div class="viz-grid">
+          <div class="box">
+            <div><strong>哈希表结构视图</strong></div>
+            <div class="hint" id="viewHint">当前显示：链地址法</div>
+            <div id="structureView" style="margin-top:12px;"></div>
+          </div>
+          <div>
+            <div class="box formula">
+              <div><strong>哈希函数计算过程</strong></div>
+              <div class="hint" id="formulaText" style="margin-top:8px;">hash(key) = 字符编码和 % 表长</div>
+            </div>
+            <div class="box legend">
+              <div><strong>颜色说明</strong></div>
+              <div class="legend-items">
+                <span class="tag active">当前访问</span>
+                <span class="tag probe">冲突/探测</span>
+                <span class="tag found">命中/成功</span>
+                <span class="tag deleted">删除位置</span>
+              </div>
+            </div>
+            <div class="box message-box">
+              <div><strong>当前状态</strong></div>
+              <div class="hint" id="statusText" style="margin-top:8px;">默认数据已准备好，可开始操作。</div>
+              <div class="complexity" id="complexityText">时间复杂度提示：初始化展示为 O(n)</div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script>
+    const TOMBSTONE = '__DELETED__';
+    let mode = 'chaining';
+    let tableSize = 7;
+    let chainingTable = [];
+    let openTable = [];
+    let elementCount = 0;
+    let snapshot = null;
+    let steps = [];
+    let stepIndex = 0;
+    let timer = null;
+    let playing = false;
+
+    const el = {
+      initialKeys: document.getElementById('initialKeys'), tableSize: document.getElementById('tableSize'), applyInitialBtn: document.getElementById('applyInitialBtn'),
+      chainingBtn: document.getElementById('chainingBtn'), openBtn: document.getElementById('openBtn'), keyInput: document.getElementById('keyInput'),
+      insertBtn: document.getElementById('insertBtn'), searchBtn: document.getElementById('searchBtn'), deleteBtn: document.getElementById('deleteBtn'),
+      speedSelect: document.getElementById('speedSelect'), playBtn: document.getElementById('playBtn'), pauseBtn: document.getElementById('pauseBtn'), stepBtn: document.getElementById('stepBtn'), resetAnimBtn: document.getElementById('resetAnimBtn'),
+      methodStat: document.getElementById('methodStat'), sizeStat: document.getElementById('sizeStat'), countStat: document.getElementById('countStat'), loadStat: document.getElementById('loadStat'),
+      viewHint: document.getElementById('viewHint'), structureView: document.getElementById('structureView'), formulaText: document.getElementById('formulaText'), statusText: document.getElementById('statusText'), complexityText: document.getElementById('complexityText')
+    };
+
+    function deepCloneState() {
+      return { mode, tableSize, elementCount, chainingTable: chainingTable.map(bucket => [...bucket]), openTable: [...openTable] };
+    }
+    function restoreState(state) {
+      mode = state.mode; tableSize = state.tableSize; elementCount = state.elementCount; chainingTable = state.chainingTable.map(bucket => [...bucket]); openTable = [...state.openTable];
+    }
+    function makeStep(state, meta = {}) { return { state, activeBucket: meta.activeBucket ?? -1, activeCell: meta.activeCell ?? -1, probeIndex: meta.probeIndex ?? -1, foundIndex: meta.foundIndex ?? -1, deletedIndex: meta.deletedIndex ?? -1, formula: meta.formula || '', message: meta.message || '', complexity: meta.complexity || '时间复杂度提示：暂无' }; }
+    function normalizeKey(v) { return String(v).trim(); }
+    function parseKeys(text) { return text.split(',').map(normalizeKey).filter(Boolean); }
+    function keyCodeSum(key) { return [...key].reduce((sum, ch) => sum + ch.charCodeAt(0), 0); }
+    function hashOf(key) { const sum = keyCodeSum(key); return { sum, index: sum % tableSize }; }
+    function methodName() { return mode === 'chaining' ? '链地址法' : '开放地址法'; }
+    function complexityBy(op) {
+      if (mode === 'chaining') return `时间复杂度提示：${op} 平均 O(1)，冲突严重时最坏 O(n)`;
+      return `时间复杂度提示：${op} 平均 O(1)，装载率过高时最坏 O(n)`;
+    }
+    function computeCount(state) {
+      return state.mode === 'chaining' ? state.chainingTable.reduce((s, b) => s + b.length, 0) : state.openTable.filter(v => v && v !== TOMBSTONE).length;
+    }
+
+    function render(step) {
+      const state = step.state;
+      restoreState(state);
+      el.chainingBtn.classList.toggle('active', mode === 'chaining');
+      el.openBtn.classList.toggle('active', mode === 'open');
+      el.methodStat.textContent = methodName();
+      el.sizeStat.textContent = tableSize;
+      el.countStat.textContent = computeCount(state);
+      el.loadStat.textContent = (computeCount(state) / tableSize).toFixed(2);
+      el.viewHint.textContent = `当前显示：${methodName()}`;
+      el.formulaText.textContent = step.formula || 'hash(key) = 字符编码和 % 表长';
+      el.statusText.textContent = step.message;
+      el.complexityText.textContent = step.complexity;
+
+      if (mode === 'chaining') {
+        const wrap = document.createElement('div'); wrap.className = 'bucket-list';
+        state.chainingTable.forEach((bucket, idx) => {
+          const row = document.createElement('div'); row.className = 'bucket';
+          row.innerHTML = `<div class="bucket-head"><div class="bucket-index">桶 ${idx}</div><div class="bucket-cells"></div></div>`;
+          const cells = row.querySelector('.bucket-cells');
+          if (!bucket.length) cells.innerHTML = '<span class="hint">空链表</span>';
+          bucket.forEach((key, i) => {
+            const item = document.createElement('div'); item.className = 'item'; item.textContent = key;
+            if (idx === step.activeBucket && i === step.activeCell) item.classList.add('active');
+            if (idx === step.activeBucket && i === step.probeIndex) item.classList.add('probe');
+            if (idx === step.activeBucket && i === step.foundIndex) item.classList.add('found');
+            if (idx === step.activeBucket && i === step.deletedIndex) item.classList.add('deleted');
+            cells.appendChild(item);
+            if (i < bucket.length - 1) { const arrow = document.createElement('span'); arrow.className = 'chain-arrow'; arrow.textContent = '→'; cells.appendChild(arrow); }
+          });
+          if (idx === step.activeBucket && step.activeCell === bucket.length && bucket.length) {
+            const tail = document.createElement('div'); tail.className = 'item active'; tail.textContent = '?'; cells.appendChild(document.createElement('span')).className = 'chain-arrow'; cells.lastChild.textContent = '→'; cells.appendChild(tail);
+          }
+          wrap.appendChild(row);
+        });
+        el.structureView.innerHTML = ''; el.structureView.appendChild(wrap);
+      } else {
+        const grid = document.createElement('div'); grid.className = 'open-grid';
+        state.openTable.forEach((key, idx) => {
+          const slot = document.createElement('div'); slot.className = 'slot';
+          if (idx === step.activeBucket) slot.classList.add('active');
+          if (idx === step.probeIndex) slot.classList.add('probe');
+          if (idx === step.foundIndex) slot.classList.add('found');
+          if (idx === step.deletedIndex) slot.classList.add('deleted');
+          const valueClass = !key ? 'empty' : key === TOMBSTONE ? 'tomb' : '';
+          slot.innerHTML = `<div class="slot-index">槽位 ${idx}</div><div class="slot-value ${valueClass}">${!key ? 'EMPTY' : key === TOMBSTONE ? 'DELETED' : key}</div>`;
+          grid.appendChild(slot);
+        });
+        el.structureView.innerHTML = ''; el.structureView.appendChild(grid);
+      }
+    }
+
+    function stopPlay() { playing = false; clearTimeout(timer); timer = null; }
+    function tick() { if (!playing) return; if (stepIndex >= steps.length) return stopPlay(); render(steps[stepIndex++]); timer = setTimeout(tick, Number(el.speedSelect.value)); }
+    function play() { if (!steps.length || stepIndex >= steps.length) return; stopPlay(); playing = true; tick(); }
+    function queueSteps(local, finalState) { stopPlay(); steps = local; stepIndex = 0; snapshot = JSON.parse(JSON.stringify(finalState)); render(steps[0]); play(); }
+
+    function buildFromKeys(keys) {
+      chainingTable = Array.from({ length: tableSize }, () => []);
+      openTable = Array.from({ length: tableSize }, () => null);
+      elementCount = 0;
+      keys.forEach(key => {
+        if (mode === 'chaining') {
+          const { index } = hashOf(key); chainingTable[index].push(key);
+        } else {
+          const { index } = hashOf(key); let i = index;
+          for (let step = 0; step < tableSize; step++) {
+            if (!openTable[i] || openTable[i] === TOMBSTONE) { openTable[i] = key; break; }
+            i = (i + 1) % tableSize;
+          }
+        }
+        elementCount++;
+      });
+    }
+
+    function setMode(nextMode) {
+      mode = nextMode;
+      buildFromKeys(parseKeys(el.initialKeys.value));
+      const state = deepCloneState(); snapshot = JSON.parse(JSON.stringify(state)); steps = []; stepIndex = 0; stopPlay();
+      render(makeStep(state, { message: `已切换为${methodName()}，并按当前输入数据重新构建哈希表。`, complexity: '时间复杂度提示：重建展示为 O(n)' }));
+    }
+
+    function applyInitial() {
+      tableSize = Math.max(3, Number(el.tableSize.value) || 7);
+      el.tableSize.value = tableSize;
+      buildFromKeys(parseKeys(el.initialKeys.value));
+      const state = deepCloneState(); snapshot = JSON.parse(JSON.stringify(state)); steps = []; stepIndex = 0; stopPlay();
+      render(makeStep(state, { message: '初始数据已加载，可继续执行插入、查找或删除。', complexity: '时间复杂度提示：初始化构建为 O(n)' }));
+    }
+
+    function insertOperation() {
+      const key = normalizeKey(el.keyInput.value); if (!key) return alert('请输入有效键值。');
+      const { sum, index } = hashOf(key);
+      const local = []; const state = deepCloneState();
+      local.push(makeStep(JSON.parse(JSON.stringify(state)), { activeBucket: index, formula: `${key}：字符编码和 = ${sum}，${sum} % ${tableSize} = ${index}`, message: `计算哈希地址，准备插入键 ${key}。`, complexity: complexityBy('插入') }));
+      if (mode === 'chaining') {
+        const bucket = state.chainingTable[index];
+        if (bucket.length) {
+          bucket.forEach((v, i) => local.push(makeStep(JSON.parse(JSON.stringify(state)), { activeBucket: index, probeIndex: i, formula: `${key} 哈希到桶 ${index}，该桶已有元素，沿链表向后查看。`, message: `发生冲突：桶 ${index} 已有元素 ${v}，继续挂链到尾部。`, complexity: complexityBy('插入') })));
+        }
+        bucket.push(key); state.elementCount++;
+        local.push(makeStep(JSON.parse(JSON.stringify(state)), { activeBucket: index, foundIndex: bucket.length - 1, formula: `${key} 最终插入桶 ${index} 的链表尾部。`, message: `插入成功：键 ${key} 已挂接到桶 ${index}。`, complexity: complexityBy('插入') }));
+      } else {
+        if (computeCount(state) >= tableSize) return alert('哈希表已满，开放地址法无法继续插入。');
+        let i = index;
+        for (let step = 0; step < tableSize; step++) {
+          local.push(makeStep(JSON.parse(JSON.stringify(state)), { activeBucket: i, probeIndex: i, formula: `${key} 从槽位 ${index} 开始线性探测，第 ${step + 1} 次检查槽位 ${i}。`, message: !state.openTable[i] || state.openTable[i] === TOMBSTONE ? `找到可用槽位 ${i}。` : `槽位 ${i} 被 ${state.openTable[i]} 占用，继续探测。`, complexity: complexityBy('插入') }));
+          if (!state.openTable[i] || state.openTable[i] === TOMBSTONE) {
+            state.openTable[i] = key; state.elementCount++;
+            local.push(makeStep(JSON.parse(JSON.stringify(state)), { activeBucket: i, foundIndex: i, formula: `${key} 最终落在槽位 ${i}。`, message: `插入成功：键 ${key} 已放入槽位 ${i}。`, complexity: complexityBy('插入') }));
+            break;
+          }
+          i = (i + 1) % tableSize;
+        }
+      }
+      queueSteps(local, state);
+    }
+
+    function searchOperation() {
+      const key = normalizeKey(el.keyInput.value); if (!key) return alert('请输入要查找的键。');
+      const { sum, index } = hashOf(key); const state = deepCloneState(); const local = [];
+      local.push(makeStep(JSON.parse(JSON.stringify(state)), { activeBucket: index, formula: `${key}：字符编码和 = ${sum}，${sum} % ${tableSize} = ${index}`, message: `开始查找键 ${key}。`, complexity: complexityBy('查找') }));
+      if (mode === 'chaining') {
+        const bucket = state.chainingTable[index];
+        if (!bucket.length) local.push(makeStep(JSON.parse(JSON.stringify(state)), { activeBucket: index, message: `桶 ${index} 为空，查找失败。`, complexity: complexityBy('查找') }));
+        let found = false;
+        bucket.forEach((v, i) => {
+          local.push(makeStep(JSON.parse(JSON.stringify(state)), { activeBucket: index, probeIndex: i, message: `比较链表节点 ${v} 与目标 ${key}。`, complexity: complexityBy('查找') }));
+          if (v === key && !found) { found = true; local.push(makeStep(JSON.parse(JSON.stringify(state)), { activeBucket: index, foundIndex: i, message: `查找成功：在桶 ${index} 的第 ${i + 1} 个节点找到 ${key}。`, complexity: complexityBy('查找') })); }
+        });
+        if (!found) local.push(makeStep(JSON.parse(JSON.stringify(state)), { activeBucket: index, message: `已遍历桶 ${index} 的链表，未找到 ${key}。`, complexity: complexityBy('查找') }));
+      } else {
+        let i = index; let found = false;
+        for (let step = 0; step < tableSize; step++) {
+          local.push(makeStep(JSON.parse(JSON.stringify(state)), { activeBucket: i, probeIndex: i, message: `探测槽位 ${i}。`, formula: `${key} 从槽位 ${index} 开始线性探测，第 ${step + 1} 次检查槽位 ${i}。`, complexity: complexityBy('查找') }));
+          if (!state.openTable[i]) break;
+          if (state.openTable[i] === key) { found = true; local.push(makeStep(JSON.parse(JSON.stringify(state)), { activeBucket: i, foundIndex: i, message: `查找成功：在槽位 ${i} 找到 ${key}。`, complexity: complexityBy('查找') })); break; }
+          i = (i + 1) % tableSize;
+        }
+        if (!found) local.push(makeStep(JSON.parse(JSON.stringify(state)), { message: `查找结束：未找到键 ${key}。`, complexity: complexityBy('查找') }));
+      }
+      queueSteps(local, state);
+    }
+
+    function deleteOperation() {
+      const key = normalizeKey(el.keyInput.value); if (!key) return alert('请输入要删除的键。');
+      const { sum, index } = hashOf(key); const state = deepCloneState(); const local = [];
+      local.push(makeStep(JSON.parse(JSON.stringify(state)), { activeBucket: index, formula: `${key}：字符编码和 = ${sum}，${sum} % ${tableSize} = ${index}`, message: `开始删除键 ${key}。`, complexity: complexityBy('删除') }));
+      if (mode === 'chaining') {
+        const bucket = state.chainingTable[index]; const target = bucket.indexOf(key);
+        bucket.forEach((v, i) => local.push(makeStep(JSON.parse(JSON.stringify(state)), { activeBucket: index, probeIndex: i, message: `比较链表节点 ${v} 与待删除键 ${key}。`, complexity: complexityBy('删除') })));
+        if (target === -1) local.push(makeStep(JSON.parse(JSON.stringify(state)), { activeBucket: index, message: `删除失败：桶 ${index} 的链表中没有 ${key}。`, complexity: complexityBy('删除') }));
+        else {
+          bucket.splice(target, 1); state.elementCount--;
+          local.push(makeStep(JSON.parse(JSON.stringify(state)), { activeBucket: index, deletedIndex: target, message: `删除成功：已从桶 ${index} 的链表中移除 ${key}。`, complexity: complexityBy('删除') }));
+        }
+      } else {
+        let i = index; let found = false;
+        for (let step = 0; step < tableSize; step++) {
+          local.push(makeStep(JSON.parse(JSON.stringify(state)), { activeBucket: i, probeIndex: i, message: `探测槽位 ${i}，尝试删除 ${key}。`, complexity: complexityBy('删除') }));
+          if (!state.openTable[i]) break;
+          if (state.openTable[i] === key) {
+            state.openTable[i] = TOMBSTONE; state.elementCount--; found = true;
+            local.push(makeStep(JSON.parse(JSON.stringify(state)), { activeBucket: i, deletedIndex: i, message: `删除成功：槽位 ${i} 标记为 DELETED。`, complexity: complexityBy('删除') }));
+            break;
+          }
+          i = (i + 1) % tableSize;
+        }
+        if (!found) local.push(makeStep(JSON.parse(JSON.stringify(state)), { message: `删除结束：未找到键 ${key}。`, complexity: complexityBy('删除') }));
+      }
+      queueSteps(local, state);
+    }
+
+    el.applyInitialBtn.addEventListener('click', applyInitial);
+    el.chainingBtn.addEventListener('click', () => setMode('chaining'));
+    el.openBtn.addEventListener('click', () => setMode('open'));
+    el.insertBtn.addEventListener('click', insertOperation);
+    el.searchBtn.addEventListener('click', searchOperation);
+    el.deleteBtn.addEventListener('click', deleteOperation);
+    el.playBtn.addEventListener('click', play);
+    el.pauseBtn.addEventListener('click', stopPlay);
+    el.stepBtn.addEventListener('click', () => { stopPlay(); if (stepIndex < steps.length) render(steps[stepIndex++]); });
+    el.resetAnimBtn.addEventListener('click', () => { stopPlay(); stepIndex = 0; if (snapshot) render(makeStep(JSON.parse(JSON.stringify(snapshot)), { message: '已重置到最近一次初始化/操作完成后的哈希表状态。', complexity: '时间复杂度提示：重置展示为 O(n)' })); });
+
+    applyInitial();
+  </script>
+</body>
+</html>

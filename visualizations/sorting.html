@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>排序算法对比可视化</title>
+  <style>
+    :root {
+      --bg: #020617; --panel: rgba(15,23,42,.84); --line: rgba(148,163,184,.18); --text: #e5eefc; --muted: #94a3b8;
+      --blue: #38bdf8; --green: #22c55e; --orange: #f59e0b; --red: #ef4444; --purple: #a78bfa; --shadow: 0 18px 40px rgba(0,0,0,.28);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; color: var(--text); font-family: "Segoe UI", "Microsoft YaHei", sans-serif; background: radial-gradient(circle at top right, rgba(34,197,94,.10), transparent 24%), linear-gradient(135deg, #020617, #0f172a 55%, #111827); }
+    .container { max-width: 1480px; margin: 0 auto; padding: 28px; }
+    .hero, .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); backdrop-filter: blur(8px); }
+    .hero { padding: 24px 28px; margin-bottom: 20px; }
+    h1 { margin: 0 0 10px; font-size: 32px; }
+    .subtitle, .hint { color: var(--muted); line-height: 1.7; }
+    .layout { display: grid; grid-template-columns: 400px 1fr; gap: 20px; }
+    .panel { padding: 20px; }
+    .controls { display: grid; gap: 16px; }
+    .section-title { margin: 0 0 12px; font-size: 18px; }
+    label { display: grid; gap: 6px; color: #cbd5e1; font-size: 14px; }
+    input, textarea, select, button { width: 100%; border: none; outline: none; border-radius: 12px; padding: 11px 12px; font-size: 14px; }
+    input, textarea, select { background: rgba(30,41,59,.96); color: var(--text); border: 1px solid var(--line); }
+    button { color: white; cursor: pointer; font-weight: 700; transition: transform .15s ease, opacity .15s ease; }
+    button:hover { transform: translateY(-1px); } button:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+    .primary { background: linear-gradient(135deg, #0ea5e9, #2563eb); }
+    .secondary { background: rgba(51,65,85,.96); }
+    .good { background: linear-gradient(135deg, #22c55e, #16a34a); }
+    .warn { background: linear-gradient(135deg, #f59e0b, #ea580c); }
+    .player, .row { display: grid; gap: 10px; } .player { grid-template-columns: repeat(4, 1fr); } .row { grid-template-columns: 1fr 1fr; }
+    .stats, .compare-grid, .algo-grid { display: grid; gap: 12px; }
+    .stats { grid-template-columns: repeat(3, 1fr); margin-bottom: 16px; }
+    .compare-grid { grid-template-columns: repeat(3, 1fr); margin-top: 16px; }
+    .algo-grid { grid-template-columns: repeat(3, 1fr); }
+    .stat-card, .box, .algo-card { background: rgba(15,23,42,.74); border: 1px solid var(--line); border-radius: 18px; padding: 16px; }
+    .stat-label { color: var(--muted); font-size: 13px; } .stat-value { margin-top: 6px; font-size: 24px; font-weight: 700; }
+    .chart { height: 320px; display: flex; align-items: end; gap: 8px; padding: 12px; background: rgba(2,6,23,.35); border-radius: 16px; }
+    .bar-wrap { flex: 1; display: flex; flex-direction: column; justify-content: end; align-items: center; gap: 8px; }
+    .bar { width: 100%; max-width: 36px; border-radius: 12px 12px 6px 6px; background: linear-gradient(180deg, #60a5fa, #2563eb); transition: height .22s ease, background .22s ease, transform .22s ease; }
+    .bar.compare { background: linear-gradient(180deg, #fbbf24, #ea580c); transform: scaleY(1.03); }
+    .bar.swap { background: linear-gradient(180deg, #4ade80, #16a34a); }
+    .bar.sorted { background: linear-gradient(180deg, #c084fc, #7c3aed); }
+    .bar-label { font-size: 12px; color: var(--muted); }
+    .algo-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .badge { padding: 6px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: rgba(56,189,248,.14); color: #7dd3fc; }
+    .mini-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+    .mini { border-radius: 14px; padding: 12px; background: rgba(2,6,23,.35); }
+    .mini strong { display: block; font-size: 20px; margin-top: 6px; }
+    .complexity { font-weight: 700; color: #93c5fd; margin-top: 8px; }
+    .legend-items { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+    .tag { padding: 8px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+    .tag.compare { background: rgba(245,158,11,.18); color: #fcd34d; }
+    .tag.swap { background: rgba(34,197,94,.18); color: #86efac; }
+    .tag.sorted { background: rgba(192,132,252,.18); color: #d8b4fe; }
+    ol { margin: 10px 0 0 18px; padding: 0; } li + li { margin-top: 8px; }
+    @media (max-width: 1220px) { .layout, .algo-grid, .compare-grid { grid-template-columns: 1fr; } .stats { grid-template-columns: repeat(2, 1fr); } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <section class="hero">
+      <h1>快排 / 归并 / 堆排序 同步对比</h1>
+      <div class="subtitle">输入同一组数据后，页面会并排同步播放 <strong>快速排序</strong>、<strong>归并排序</strong>、<strong>堆排序</strong> 的柱状图动画，实时统计 <strong>比较次数</strong> 和 <strong>交换次数</strong>，并在结束后展示三种算法的 <strong>耗时对比</strong>。</div>
+    </section>
+    <div class="layout">
+      <aside class="panel controls">
+        <div>
+          <h2 class="section-title">1. 初始化数据</h2>
+          <label>初始数组（逗号分隔）
+            <textarea id="dataInput">35, 12, 48, 5, 27, 19, 42, 8, 31, 16</textarea>
+          </label>
+          <button class="good" id="applyDataBtn" style="margin-top:10px;">应用数据</button>
+        </div>
+        <div>
+          <h2 class="section-title">2. 排序操作</h2>
+          <div class="row">
+            <button class="primary" id="startBtn">开始同步排序</button>
+            <button class="warn" id="shuffleBtn">随机打乱</button>
+          </div>
+        </div>
+        <div>
+          <h2 class="section-title">3. 动画控制</h2>
+          <label>动画速度
+            <select id="speedSelect">
+              <option value="1200">慢</option>
+              <option value="700" selected>中</option>
+              <option value="260">快</option>
+            </select>
+          </label>
+          <div class="player" style="margin-top:10px;">
+            <button class="secondary" id="playBtn">播放</button>
+            <button class="secondary" id="pauseBtn">暂停</button>
+            <button class="secondary" id="stepBtn">单步</button>
+            <button class="secondary" id="resetAnimBtn">重置</button>
+          </div>
+        </div>
+        <div class="box">
+          <div><strong>图例说明</strong></div>
+          <div class="legend-items">
+            <span class="tag compare">当前比较</span>
+            <span class="tag swap">当前交换/写回</span>
+            <span class="tag sorted">已完成位置</span>
+          </div>
+        </div>
+        <div class="box">
+          <div><strong>中文操作说明</strong></div>
+          <ol>
+            <li>输入一组整数并点击“应用数据”。</li>
+            <li>点击“开始同步排序”后，三种算法会基于相同初始数组并排演示。</li>
+            <li>动画中会高亮当前比较的两个元素，并实时更新比较/交换统计。</li>
+            <li>排序结束后，下方会展示三种算法在本次运行中的耗时对比。</li>
+          </ol>
+        </div>
+      </aside>
+      <main class="panel">
+        <div class="stats">
+          <div class="stat-card"><div class="stat-label">数据长度</div><div class="stat-value" id="lengthStat">0</div></div>
+          <div class="stat-card"><div class="stat-label">同步步数</div><div class="stat-value" id="stepStat">0</div></div>
+          <div class="stat-card"><div class="stat-label">当前进度</div><div class="stat-value" id="progressStat">0%</div></div>
+        </div>
+        <div class="algo-grid" id="algoGrid"></div>
+        <div class="compare-grid" id="timeCompare"></div>
+        <div class="box" style="margin-top:16px;">
+          <div><strong>当前状态</strong></div>
+          <div class="hint" id="statusText" style="margin-top:8px;">默认数组已加载，可开始排序。</div>
+          <div class="complexity" id="complexityText">时间复杂度提示：快排平均 O(n log n)，归并 O(n log n)，堆排序 O(n log n)</div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <script>
+    const algoConfigs = [
+      { key: 'quick', name: '快速排序', badge: 'Quick Sort', complexity: '时间复杂度提示：快速排序平均 O(n log n)，最坏 O(n²)' },
+      { key: 'merge', name: '归并排序', badge: 'Merge Sort', complexity: '时间复杂度提示：归并排序稳定，时间复杂度 O(n log n)' },
+      { key: 'heap', name: '堆排序', badge: 'Heap Sort', complexity: '时间复杂度提示：堆排序时间复杂度 O(n log n)' }
+    ];
+    let baseData = [35, 12, 48, 5, 27, 19, 42, 8, 31, 16];
+    let runs = {};
+    let steps = [];
+    let stepIndex = 0;
+    let timer = null;
+    let playing = false;
+
+    const el = {
+      dataInput: document.getElementById('dataInput'), applyDataBtn: document.getElementById('applyDataBtn'), startBtn: document.getElementById('startBtn'), shuffleBtn: document.getElementById('shuffleBtn'),
+      speedSelect: document.getElementById('speedSelect'), playBtn: document.getElementById('playBtn'), pauseBtn: document.getElementById('pauseBtn'), stepBtn: document.getElementById('stepBtn'), resetAnimBtn: document.getElementById('resetAnimBtn'),
+      lengthStat: document.getElementById('lengthStat'), stepStat: document.getElementById('stepStat'), progressStat: document.getElementById('progressStat'), algoGrid: document.getElementById('algoGrid'), timeCompare: document.getElementById('timeCompare'), statusText: document.getElementById('statusText'), complexityText: document.getElementById('complexityText')
+    };
+
+    function parseNums(text) { return text.split(',').map(v => Number(v.trim())).filter(v => !Number.isNaN(v)); }
+    function makeAlgoCard(cfg) {
+      return `<div class="algo-card" id="card-${cfg.key}"><div class="algo-title"><strong>${cfg.name}</strong><span class="badge">${cfg.badge}</span></div><div class="chart" id="chart-${cfg.key}"></div><div class="mini-stats"><div class="mini">比较次数<strong id="cmp-${cfg.key}">0</strong></div><div class="mini">交换次数<strong id="swp-${cfg.key}">0</strong></div></div><div class="hint" id="msg-${cfg.key}">等待开始</div><div class="complexity" id="cpx-${cfg.key}">${cfg.complexity}</div></div>`;
+    }
+    el.algoGrid.innerHTML = algoConfigs.map(makeAlgoCard).join('');
+
+    function snapshot(arr, meta = {}, stats = {}) { return { arr: [...arr], compare: [...(meta.compare || [])], swap: [...(meta.swap || [])], sorted: [...(meta.sorted || [])], message: meta.message || '', comparisons: stats.comparisons || 0, swaps: stats.swaps || 0, complexity: meta.complexity || '' }; }
+    function makeRecorder(arr, complexity) {
+      const steps = []; const stats = { comparisons: 0, swaps: 0 };
+      return {
+        arr,
+        stats,
+        push(meta) { steps.push(snapshot(arr, { ...meta, complexity }, stats)); },
+        compare(i, j, message) { stats.comparisons++; steps.push(snapshot(arr, { compare: [i, j], message, complexity }, stats)); },
+        swap(i, j, message) { [arr[i], arr[j]] = [arr[j], arr[i]]; stats.swaps++; steps.push(snapshot(arr, { swap: [i, j], message, complexity }, stats)); },
+        write(indices, values, message) { indices.forEach((idx, k) => { arr[idx] = values[k]; }); stats.swaps += indices.length; steps.push(snapshot(arr, { swap: indices, message, complexity }, stats)); },
+        done(sorted = arr.map((_, i) => i), message = '排序完成') { steps.push(snapshot(arr, { sorted, message, complexity }, stats)); },
+        steps
+      };
+    }
+
+    function generateQuick(input) {
+      const arr = [...input]; const rec = makeRecorder(arr, algoConfigs[0].complexity); rec.push({ message: '快速排序初始化。' });
+      function qs(l, r) {
+        if (l >= r) return;
+        const pivot = arr[r]; rec.push({ compare: [r], message: `选择末尾元素 ${pivot} 作为枢轴。` });
+        let i = l;
+        for (let j = l; j < r; j++) {
+          rec.compare(j, r, `比较 arr[${j}]=${arr[j]} 与枢轴 ${pivot}。`);
+          if (arr[j] <= pivot) { if (i !== j) rec.swap(i, j, `小于等于枢轴，交换索引 ${i} 和 ${j}。`); i++; }
+        }
+        rec.swap(i, r, `将枢轴 ${pivot} 放到最终位置 ${i}。`);
+        qs(l, i - 1); qs(i + 1, r);
+      }
+      qs(0, arr.length - 1); rec.done(undefined, '快速排序完成。'); return rec.steps;
+    }
+    function generateMerge(input) {
+      const arr = [...input]; const rec = makeRecorder(arr, algoConfigs[1].complexity); rec.push({ message: '归并排序初始化。' });
+      function ms(l, r) {
+        if (l >= r) return;
+        const m = Math.floor((l + r) / 2); ms(l, m); ms(m + 1, r);
+        const left = arr.slice(l, m + 1), right = arr.slice(m + 1, r + 1); let i = 0, j = 0, k = l;
+        while (i < left.length && j < right.length) {
+          rec.compare(l + i, m + 1 + j, `比较左段 ${left[i]} 与右段 ${right[j]}。`);
+          if (left[i] <= right[j]) { rec.write([k], [left[i]], `写回 ${left[i]} 到位置 ${k}。`); i++; }
+          else { rec.write([k], [right[j]], `写回 ${right[j]} 到位置 ${k}。`); j++; }
+          k++;
+        }
+        while (i < left.length) { rec.write([k], [left[i]], `左段剩余元素 ${left[i]} 写回位置 ${k}。`); i++; k++; }
+        while (j < right.length) { rec.write([k], [right[j]], `右段剩余元素 ${right[j]} 写回位置 ${k}。`); j++; k++; }
+      }
+      ms(0, arr.length - 1); rec.done(undefined, '归并排序完成。'); return rec.steps;
+    }
+    function generateHeap(input) {
+      const arr = [...input]; const rec = makeRecorder(arr, algoConfigs[2].complexity); rec.push({ message: '堆排序初始化。' });
+      function siftDown(n, i) {
+        while (true) {
+          let largest = i, l = i * 2 + 1, r = i * 2 + 2;
+          if (l < n) { rec.compare(i, l, `比较父节点 ${arr[i]} 与左孩子 ${arr[l]}。`); if (arr[l] > arr[largest]) largest = l; }
+          if (r < n) { rec.compare(largest, r, `比较当前最大值 ${arr[largest]} 与右孩子 ${arr[r]}。`); if (arr[r] > arr[largest]) largest = r; }
+          if (largest === i) break;
+          rec.swap(i, largest, `交换索引 ${i} 与 ${largest}，继续下沉。`); i = largest;
+        }
+      }
+      for (let i = Math.floor(arr.length / 2) - 1; i >= 0; i--) siftDown(arr.length, i);
+      for (let end = arr.length - 1; end > 0; end--) { rec.swap(0, end, `将堆顶最大值交换到尾部位置 ${end}。`); siftDown(end, 0); }
+      rec.done(undefined, '堆排序完成。'); return rec.steps;
+    }
+    function buildRuns() {
+      const makers = { quick: generateQuick, merge: generateMerge, heap: generateHeap };
+      runs = {};
+      algoConfigs.forEach(cfg => {
+        const start = performance.now(); const algoSteps = makers[cfg.key](baseData); const elapsed = performance.now() - start;
+        runs[cfg.key] = { steps: algoSteps, elapsed };
+      });
+      const maxLen = Math.max(...algoConfigs.map(cfg => runs[cfg.key].steps.length));
+      steps = Array.from({ length: maxLen }, (_, i) => {
+        const frame = {};
+        algoConfigs.forEach(cfg => { frame[cfg.key] = runs[cfg.key].steps[Math.min(i, runs[cfg.key].steps.length - 1)]; });
+        return frame;
+      });
+      el.stepStat.textContent = steps.length;
+    }
+    function render(frameIndex = 0) {
+      const frame = steps[frameIndex] || {};
+      algoConfigs.forEach(cfg => {
+        const state = frame[cfg.key] || snapshot(baseData, { message: '等待开始', complexity: cfg.complexity });
+        const max = Math.max(...state.arr, 1);
+        const chart = document.getElementById(`chart-${cfg.key}`); chart.innerHTML = '';
+        state.arr.forEach((v, i) => {
+          const wrap = document.createElement('div'); wrap.className = 'bar-wrap';
+          const bar = document.createElement('div'); bar.className = 'bar'; bar.style.height = `${(v / max) * 240 + 24}px`;
+          if (state.compare.includes(i)) bar.classList.add('compare');
+          if (state.swap.includes(i)) bar.classList.add('swap');
+          if (state.sorted.includes(i)) bar.classList.add('sorted');
+          const label = document.createElement('div'); label.className = 'bar-label'; label.textContent = v;
+          wrap.appendChild(bar); wrap.appendChild(label); chart.appendChild(wrap);
+        });
+        document.getElementById(`cmp-${cfg.key}`).textContent = state.comparisons;
+        document.getElementById(`swp-${cfg.key}`).textContent = state.swaps;
+        document.getElementById(`msg-${cfg.key}`).textContent = state.message;
+        document.getElementById(`cpx-${cfg.key}`).textContent = state.complexity || cfg.complexity;
+      });
+      el.lengthStat.textContent = baseData.length;
+      el.progressStat.textContent = steps.length ? `${Math.round((Math.min(frameIndex + 1, steps.length) / steps.length) * 100)}%` : '0%';
+      el.statusText.textContent = steps.length ? '三种排序正在同步对比中。' : '默认数组已加载，可开始排序。';
+      el.complexityText.textContent = '时间复杂度提示：快排平均 O(n log n)，归并 O(n log n)，堆排序 O(n log n)';
+      renderTimeCompare();
+    }
+    function renderTimeCompare() {
+      el.timeCompare.innerHTML = algoConfigs.map(cfg => `<div class="stat-card"><div class="stat-label">${cfg.name} 本次耗时</div><div class="stat-value">${runs[cfg.key] ? runs[cfg.key].elapsed.toFixed(3) + ' ms' : '-'}</div></div>`).join('');
+    }
+    function stopPlay() { playing = false; clearTimeout(timer); timer = null; }
+    function tick() { if (!playing) return; if (stepIndex >= steps.length) return stopPlay(); render(stepIndex++); timer = setTimeout(tick, Number(el.speedSelect.value)); }
+    function play() { if (!steps.length || stepIndex >= steps.length) return; stopPlay(); playing = true; tick(); }
+    function applyData() { const nums = parseNums(el.dataInput.value); if (!nums.length) return alert('请输入至少一个有效数字。'); baseData = nums; steps = []; stepIndex = 0; stopPlay(); el.lengthStat.textContent = baseData.length; el.stepStat.textContent = 0; el.progressStat.textContent = '0%'; render(); }
+    function shuffleData() { baseData = [...baseData].sort(() => Math.random() - 0.5); el.dataInput.value = baseData.join(', '); applyData(); }
+    function startSort() { buildRuns(); stepIndex = 0; render(0); play(); }
+
+    el.applyDataBtn.addEventListener('click', applyData);
+    el.shuffleBtn.addEventListener('click', shuffleData);
+    el.startBtn.addEventListener('click', startSort);
+    el.playBtn.addEventListener('click', play);
+    el.pauseBtn.addEventListener('click', stopPlay);
+    el.stepBtn.addEventListener('click', () => { stopPlay(); if (stepIndex < steps.length) render(stepIndex++); });
+    el.resetAnimBtn.addEventListener('click', () => { stopPlay(); stepIndex = 0; render(0); });
+
+    applyData();
+  </script>
+</body>
+</html>
